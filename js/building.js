@@ -1,0 +1,334 @@
+// O prédio do ALL IN HUB, a partir da planta e das imagens do projeto.
+// Metros. x cresce para a rua, z cresce para o palco do auditório, y para cima.
+import { THREE, Batch, F, place, at, rnd, plant, vines, leafAt, green, picture, sign, glow, ao, makeMaterials } from './kit.js';
+import { TIER_X, TIER_H, arc } from './layouts.js';
+
+export const UP = 3.8, W = 21.5, D = 15;
+export const STAIR = { x0: 12.3, x1: 17.4, z0: 0.08, z1: 1.25 };
+const H = Math.PI / 2, CG = 3.5, CU = UP + 2.95;
+
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export const font = (w, s) => `${w} ${s}px Duplet, sans-serif`;
+export function wrap(g, text, x, y, max, lh) {
+  let line = '';
+  for (const word of text.split(' ')) { if (g.measureText(line + word).width > max && line) { g.fillText(line.trim(), x, y); y += lh; line = ''; } line += word + ' '; }
+  g.fillText(line.trim(), x, y); return y + lh;
+}
+
+export async function loadArt() {
+  const [white, color, dark, symbol] = await Promise.all(['logo-branca', 'logo-verde', 'logo-escura', 'simbolo'].map(n => loadImg(`assets/${n}.png`)));
+  await Promise.all([400, 600, 800].map(w => document.fonts.load(font(w, 40), 'Ação'))).catch(() => {});
+  return { white, color, dark, symbol };
+}
+
+export function build(art) {
+  const M = makeMaterials();
+  const G = { ext: new THREE.Group(), g0: new THREE.Group(), g1: new THREE.Group(), stair: new THREE.Group(), cap: new THREE.Group() };
+  const solids = [[], []], walls = [[], []], hot = [];
+  const b0 = new Batch(), b1 = new Batch(), ex = new Batch(), st = new Batch();
+  const solid = (lv, x0, z0, x1, z1) => solids[lv].push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
+  const wall = (lv, x0, z0, x1, z1) => { solid(lv, x0, z0, x1, z1); walls[lv].push([x0, z0, x1, z1]); };
+
+  // Parede reta com aberturas. mats = [face do lado menor, face do lado maior]
+  function wallX(b, lv, z, x0, x1, mats, y0, y1, open = [], t = 0.06) {
+    let a = x0;
+    const seg = (p, q, lo, hi) => { if (q - p > 0.01 && hi - lo > 0.01) { b.box(mats[0], p, lo, z - t, q, hi, z); b.box(mats[1], p, lo, z, q, hi, z + t); } };
+    for (const [p, q, h = 2.2] of [...open].sort((u, v) => u[0] - v[0])) { seg(a, p, y0, y1); wall(lv, a, z - t, p, z + t); seg(p, q, y0 + h, y1); a = q; }
+    seg(a, x1, y0, y1); wall(lv, a, z - t, x1, z + t);
+  }
+  function wallZ(b, lv, x, z0, z1, mats, y0, y1, open = [], t = 0.06) {
+    let a = z0;
+    const seg = (p, q, lo, hi) => { if (q - p > 0.01 && hi - lo > 0.01) { b.box(mats[0], x - t, lo, p, x, hi, q); b.box(mats[1], x, lo, p, x + t, hi, q); } };
+    for (const [p, q, h = 2.2] of [...open].sort((u, v) => u[0] - v[0])) { seg(a, p, y0, y1); wall(lv, x - t, a, x + t, p); seg(p, q, y0 + h, y1); a = q; }
+    seg(a, z1, y0, y1); wall(lv, x - t, a, x + t, z1);
+  }
+  // Divisória de vidro com montantes pretos
+  function glassWall(b, lv, ax, c, p0, p1, y0, y1, open = [], step = 1, band) {
+    const box = (m, u0, lo, u1, hi, t, clr) => ax === 'x' ? b.box(m, u0, lo, c - t, u1, hi, c + t, clr) : b.box(m, c - t, lo, u0, c + t, hi, u1, clr);
+    let a = p0;
+    const run = (p, q) => {
+      if (q - p < 0.05) return;
+      const n = Math.max(1, Math.round((q - p) / step));
+      for (let i = 0; i <= n; i++) { const u = p + (q - p) * i / n; box('paint', u - 0.025, y0, u + 0.025, y1, 0.03, '#1a1b1d'); }
+      box('glass', p, y0, q, y1, 0.008); if (band) box('reed', p, y0 + band[0], q, y0 + band[1], 0.012);
+      ax === 'x' ? wall(lv, p, c - 0.04, q, c + 0.04) : wall(lv, c - 0.04, p, c + 0.04, q);
+    };
+    for (const [p, q] of open) { run(a, p); box('paint', p, y0 + 2.2, q, y0 + 2.26, 0.03, '#1a1b1d'); box('glass', p, y0 + 2.26, q, y1, 0.008); a = q; }
+    run(a, p1); box('paint', p0, y1 - 0.05, p1, y1, 0.035, '#1a1b1d');
+  }
+  const led = (b, x0, y0, z0, x1, y1, z1, m = 'warm') => b.box(m, x0, y0, z0, x1, y1, z1);
+  const logo = (img, k = 1, halo) => picture(1024 * k, 360 * k, (g, w, h) => { const s = w * 0.86 / img.width, iw = img.width * s, ih = img.height * s; if (halo) { g.shadowColor = halo; g.shadowBlur = 40 * k; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); } g.shadowBlur = 0; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); });
+
+  /* ================= TÉRREO: recepção e café ================= */
+  b0.box('concrete', 0, -0.1, 0, W, 0, 4.8);
+  b0.box('carpet', 3.2, -0.1, 4.8, W, 0, D);
+  // paredes
+  b0.box('plaster', 7.6, 0, -0.12, W, CG, 0); wall(0, 0, -0.12, W, 0.02);
+  b0.box('black', 0, 0, -0.12, 7.6, 2.35, 0); b0.box('plaster', 0, 2.35, -0.12, 7.6, CG, 0);
+  wallX(b0, 0, 4.8, 3.2, W, ['wood', 'wood'], 0, CG, [[9.45, 10.85, 2.35], [13.25, 14.65, 2.35]]);
+  // portas do auditório, abertas para dentro
+  for (const [x, s] of [[9.45, 1], [10.85, -1], [13.25, 1], [14.65, -1]]) { b0.box('wood', x - 0.02 + (s > 0 ? 0 : 0), 0, 4.86, x + 0.02, 2.33, 5.52); b0.box('metal', x + s * 0.03, 0.85, 5.4, x + s * 0.045, 1.35, 5.42, '#b88a4a'); }
+  // fundo do café e serviços
+  b0.box('black', 0, 0, 0, 0.1, CG, 1.9); wall(0, 0, 0, 0.12, 4.8);
+  b0.box('black', 0, 0, 1.86, 2, 2.6, 1.94); b0.box('white', 0, 2.6, 1.86, 2, CG, 1.94); b0.box('black', 2, 2.3, 1.86, 3.2, CG, 1.94); b0.box('black', 2.0, 0, 1.9, 3.2, 2.3, 1.95, '#101112');
+  solid(0, 0, 1.86, 3.2, 1.98);
+  b0.box('tile', 3.14, 0, 1.9, 3.2, CG, 4.8); wall(0, 3.05, 1.9, 3.2, 4.8);
+  // balcão de bebidas
+  b0.box('black', 3.2, 0, 1.95, 3.85, 0.92, 4.74); b0.box('paint', 3.2, 0.92, 1.95, 3.88, 0.96, 4.74, '#232427'); solid(0, 3.2, 1.9, 3.9, 4.8);
+  b0.box('paint', 3.2, 0, 4.0, 3.95, 2.15, 4.74, '#3b3634'); b0.box('metal', 3.951, 0.9, 4.32, 3.96, 1.5, 4.5, '#6b6460');
+  for (const y of [1.45, 1.85, 2.25, 2.65]) b0.box('woodT', 3.2, y, 2.05, 3.44, y + 0.03, 3.85);
+  for (const z of [2.05, 2.5, 2.95, 3.4, 3.83]) b0.box('woodT', 3.2, 1.45, z, 3.44, 2.68, z + 0.025);
+  const bottles = ['#7a2230', '#274a2e', '#c9a14a', '#e7e1d4', '#b85a68', '#3a2a1c'];
+  for (const y of [1.48, 1.88, 2.28]) for (let z = 2.62; z < 3.75; z += 0.115) if (rnd() > 0.28 && Math.abs((z - 2.5) % 0.45) > 0.05) { const c = bottles[Math.floor(rnd() * 6)]; b0.cyl('metal', 3.33, y, z, y + 0.2, 0.033, c, undefined, 0.033, 8); b0.cyl('metal', 3.33, y + 0.2, z, y + 0.29, 0.03, c, undefined, 0.011, 8); }
+  vines(b0, 3.3, 2.0, 2.12, 3.48, 2.75, 2.42, 60, 0.11); vines(b0, 3.3, 2.0, 3.5, 3.48, 2.75, 3.78, 60, 0.11);
+  led(b0, 3.42, 2.61, 2.05, 3.44, 2.63, 3.85);
+  b0.box('slat', 5.25, 0, 1.95, 5.75, 1.02, 4.74); b0.box('paint', 5.1, 1.02, 1.88, 5.9, 1.07, 4.74, '#1e1f22'); solid(0, 5.1, 1.88, 5.9, 4.8); led(b0, 5.752, 0.98, 1.95, 5.765, 1.0, 4.74);
+  const stW = F.stool('#e2dccf', '#b17a45');
+  for (const z of [2.3, 2.95, 3.6, 4.25]) { place(b0, stW, 6.25, 0.08, z, -H); solid(0, 6.05, z - 0.18, 6.45, z + 0.18); }
+  // bancada na parede do grafite
+  b0.box('woodT', 1, 1.02, 0.02, 6.6, 1.07, 0.5); solid(0, 1, 0, 6.6, 0.95); const stK = F.stool();
+  for (let x = 1.4; x < 6.6; x += 0.7) place(b0, stK, x, 0.05, 0.68, Math.PI);
+  sign(G.g0, picture(2048, 512, (g, w, h) => {
+    g.fillStyle = '#17181a'; g.clearRect(0, 0, w, h); g.drawImage(art.symbol, 60, 130, 400, 227); g.textBaseline = 'alphabetic';
+    g.font = font(400, 142); g.fillStyle = '#f2eee6'; g.fillText('Grandes ', 540, 235); const o = g.measureText('Grandes ').width; g.font = font(600, 142); g.fillStyle = '#d29a5f'; g.fillText('oportunidades', 540 + o, 235);
+    g.font = font(400, 142); g.fillStyle = '#f2eee6'; g.fillText('passam por aqui', 540, 400);
+  }), 4.6, 1.72, 0.012, 4.4, 1.1, 0, { alpha: true });
+  // mesa orgânica com cadeiras de palhinha
+  { const s = new THREE.Shape(); s.moveTo(-1.35, -0.1); s.bezierCurveTo(-1.35, -0.85, -0.35, -0.8, 0, -0.42); s.bezierCurveTo(0.35, -0.2, 0.75, -0.55, 1.15, -0.25); s.bezierCurveTo(1.6, 0.2, 1.2, 0.85, 0.65, 0.72); s.bezierCurveTo(0.2, 0.6, 0.1, 0.3, -0.35, 0.42); s.bezierCurveTo(-0.9, 0.6, -1.35, 0.4, -1.35, -0.1);
+    b0.extrude('stone', s, 8.15, 0.97, 2.75, 0.045); for (const [x, z] of [[-0.75, -0.1], [0.75, 0.2]]) { b0.cyl('metal', 8.15 + x, 0, 2.75 + z, 0.97, 0.09, '#b9b4ac'); }
+    const cane = F.stool('#c88a4c', '#d8b98a'); solid(0, 6.85, 2.05, 9.5, 3.5);
+    for (const [x, z, a] of [[-1.0, -0.95, 0.15], [-0.3, -0.95, -0.2], [-1.65, 0.1, 1.5], [-0.75, 0.75, 3], [0.2, 0.85, 3.4], [0.9, -0.75, -0.1], [1.62, 0.3, -1.6], [0.95, 1.1, 3.0]]) place(b0, cane, 8.15 + x, 0.1, 2.75 + z, a);
+    solid(0, 6.3, 2.6, 6.9, 3.1); solid(0, 6.9, 1.6, 8.1, 2.1); solid(0, 8.8, 1.8, 9.3, 2.2); solid(0, 7.1, 3.3, 9.4, 4.05); }
+  // mesa alta comunitária
+  b0.slab('stone', 13.2, 0.98, 3, 4.9, 0.78, 0.06, 0.05); for (const x of [11.4, 15]) b0.box('paint', x - 0.05, 0, 2.8, x + 0.05, 0.98, 3.2, '#1c1d1f');
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) place(b0, stK, 11.1 + i * 0.7, 0.08, 3 + s * 0.52, s > 0 ? Math.PI : 0);
+  solid(0, 10.7, 2.3, 15.7, 3.7);
+  // sofá verde e mesas redondas
+  b0.box('soft', 9.3, 0, 0.02, 12.2, 0.42, 0.62, '#ddd6c9'); b0.box('soft', 9.3, 0.42, 0.02, 12.2, 0.92, 0.2, '#4f8a4a'); for (const x of [10.27, 11.23]) b0.box('soft', x - 0.006, 0.42, 0.2, x + 0.006, 0.92, 0.205, '#2c5a2c');
+  const bis = F.bistro(); for (const x of [10, 11.5]) { b0.cyl('paint', x, 0.71, 0.95, 0.74, 0.4, '#8b8886', undefined, 0.4, 32); b0.cyl('metal', x, 0, 0.95, 0.71, 0.035, '#8b8886'); b0.cyl('metal', x, 0, 0.95, 0.02, 0.22, '#8b8886'); place(b0, bis, x - 0.33, 0, 1.5, Math.PI - 0.35); place(b0, bis, x + 0.33, 0, 1.5, Math.PI + 0.35); }
+  solid(0, 9.2, 0, 12.3, 1.7);
+  plant(b0, 8.85, 0, 0.45, 1.35); solid(0, 8.6, 0.1, 9.1, 0.7);
+  plant(b0, 13.2, 0, 0.5, 0.9, '#2a2b2e'); plant(b0, 14, 0, 0.6, 0.8, '#2a2b2e'); solid(0, 12.9, 0.1, 14.4, 1.2);
+  // estar da recepção
+  const arm = F.armchair(); place(b0, arm, 17.75, 0, 2.7, -H - 0.25); place(b0, arm, 17.75, 0, 3.75, -H + 0.3); solid(0, 17.35, 2.35, 18.2, 4.1);
+  for (const [x, z] of [[16.75, 2.95], [16.6, 3.5]]) { b0.cyl('soft', x, 0.12, z, 0.44, 0.22, '#ebe6dc', undefined, 0.22, 28); b0.cyl('paint', x, 0.44, z, 0.455, 0.225, '#4a3a2c', undefined, 0.225, 28); for (let i = 0; i < 4; i++) b0.rod('paint', [x + Math.sin(i * H) * 0.23, 0, z + Math.cos(i * H) * 0.23], [x + Math.sin(i * H) * 0.23, 0.36, z + Math.cos(i * H) * 0.23], 0.01, '#1c1d1f'); solid(0, x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
+  plant(b0, 17.95, 0, 4.4, 1.05, '#d8d3c9'); solid(0, 17.7, 4.15, 18.2, 4.7);
+  // treliça com folhagem
+  for (let z = 1.65; z <= 4.76; z += 0.44) b0.box('paint', 18.38, 0, z - 0.012, 18.41, 1.12, z + 0.012, '#1a1b1d');
+  for (const y of [0.05, 0.4, 0.75, 1.1]) b0.box('paint', 18.37, y, 1.64, 18.42, y + 0.025, 4.75, '#1a1b1d');
+  vines(b0, 18.28, 0.95, 1.7, 18.5, 1.32, 4.7, 330, 0.12); vines(b0, 18.3, 0.4, 1.8, 18.48, 0.95, 2.7, 90, 0.11); vines(b0, 18.3, 0.35, 3.5, 18.48, 0.9, 4.3, 80, 0.11); solid(0, 18.3, 1.6, 18.48, 4.8);
+  b0.box('glass', 18.39, 0, 1.3, 18.4, 0.95, 1.62); b0.cyl('metal', 18.4, 0, 0.16, 1.05, 0.09, '#a9a6a2');
+  // balcão da recepção
+  b0.box('stone', 18.95, 0.45, 2.75, 20.75, 1.08, 3.4); b0.box('paint', 19, 0, 2.8, 20.7, 0.45, 3.35, '#33353a'); for (let x = 19.3; x < 20.6; x += 0.35) b0.box('paint', x, 0.03, 2.79, x + 0.01, 0.43, 2.8, '#17181a');
+  b0.box('metal', 19.5, 1.2, 3.28, 20.05, 1.52, 3.3, '#d4d4d4'); b0.box('metal', 19.74, 1.08, 3.25, 19.81, 1.22, 3.33, '#c4c4c4'); place(b0, F.office(), 19.8, 0, 4, Math.PI); solid(0, 18.9, 2.7, 20.8, 3.45); solid(0, 19.5, 3.7, 20.1, 4.3);
+  // letreiro e painel
+  sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), 18.35, 2.05, 4.725, 2.5, 0.88, Math.PI, { alpha: true }); glow(G.g0, 18.35, 2.05, 4.73, 3.6, 2, [0, Math.PI], 0xffd9a0, 0.4, true);
+  b0.box('paint', 15.55, 0.55, 4.68, 16.95, 2.75, 4.74, '#0c0d0f');
+  sign(G.g0, picture(700, 1100, (g, w, h) => poster(g, w, h, art, ['Evento bom', 'é o que gera', 'resultado'])), 16.25, 1.65, 4.675, 1.34, 2.12, Math.PI);
+  sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14; g.fillText('Auditório', w / 2, 66); }), 13.95, 2.62, 4.725, 1.2, 0.3, Math.PI, { alpha: true }).userData.go = 'auditorio';
+  sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#3a332b'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Plenária  ↑', w / 2, 66); }), 18.0, 2.25, 0.012, 1.1, 0.275, 0, { alpha: true }).userData.go = 'plenaria';
+  // teto técnico
+  const nc = new Batch();
+  nc.box('raw', 0, CG, 1.25, W, CG + 0.05, 4.8); nc.box('raw', 0, CG, 0, STAIR.x0, CG + 0.05, 1.25); nc.box('raw', STAIR.x1, CG, 0, W, CG + 0.05, 1.25);
+  nc.box('white', 5.9, 3.0, 0, STAIR.x0, 3.06, 1.25); nc.box('white', 5.9, 3.0, 1.2, STAIR.x0, CG, 1.26); nc.box('white', STAIR.x1, 3.0, 0, W, 3.06, 1.25); nc.box('white', STAIR.x1, 3, 1.2, W, CG, 1.26); nc.box('white', STAIR.x1 - 0.02, 3, 0, STAIR.x1, CG, 1.25);
+  led(nc, 6.4, 2.985, 0.6, 12.2, 3.0, 0.64, 'cool'); led(nc, 17.6, 2.985, 0.6, 21.3, 3.0, 0.64, 'cool');
+  for (let i = 0; i < 9; i++) nc.box('metal', 3.4, 3.3, 1.5 + i * 0.07, W, 3.33, 1.53 + i * 0.07, '#b7aea2');
+  nc.box('metal', 3.4, 3.1, 3.7, 17, 3.42, 4.2, '#a59d92'); for (let x = 4.5; x < 17; x += 1.4) nc.box('metal', x, 3.08, 3.68, x + 0.03, 3.44, 4.22, '#857d72');
+  for (let x = 6; x < 21; x += 3) nc.box('metal', x, 3.24, 1.3, x + 0.05, 3.28, 4.7, '#6f6960');
+  // luminária sinuosa
+  { const pts = []; for (let i = 0; i <= 150; i++) { const t = i / 150, w = t * Math.PI * 5.2; pts.push(new THREE.Vector3(20.6 - 14 * t + 0.95 * Math.sin(2 * w), 0, 2.95 + 1.12 * Math.cos(w))); }
+    const c = new THREE.CatmullRomCurve3(pts), n = 420, y0 = 2.62, y1 = 2.94, p = [], u = [], ix = [], L = c.getLength();
+    for (let i = 0; i <= n; i++) { const q = c.getPointAt(i / n); p.push(q.x, y0, q.z, q.x, y1, q.z); const s = i / n * L; u.push(s / 0.16, 0, s / 0.16, 2); if (i < n) ix.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const mesh = picture(128, 128, (k, w) => { k.fillStyle = '#c79a68'; k.fillRect(0, 0, w, w); k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) k.fillRect(i * 32 + 6, j * 32 + 6, 20, 20); });
+    G.g0.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: mesh, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.35, emissive: 0x6b4420, emissiveIntensity: 0.55 })));
+    for (const y of [y0, y1]) { const cc = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q.x, y, q.z))); G.g0.add(new THREE.Mesh(new THREE.TubeGeometry(cc, 420, 0.021, 6), M.warm)); }
+    for (let i = 6; i < 150; i += 16) nc.rod('metal', [pts[i].x, y1, pts[i].z], [pts[i].x, CG, pts[i].z], 0.004, '#777'); }
+
+  /* ================= TÉRREO: auditório ================= */
+  wallZ(b0, 0, 3.2, 4.8, D, ['white', 'wood'], 0, CG);
+  wallX(b0, 0, D - 0.06, 3.2, W, ['wood', 'wood'], 0, CG);
+  b0.box('plaster', W - 0.12, 0, 4.8, W - 0.06, CG, D); wall(0, W - 0.2, 4.8, W, D);
+  // cabine técnica
+  b0.box('wood', 10.95, 0, 4.86, 13.15, CG, 6.45); wall(0, 10.95, 4.86, 13.15, 6.45); b0.box('tv', 11.3, 1.1, 6.45, 12.8, 1.9, 6.46);
+  // palco
+  b0.box('woodT', 3.26, 0, 13.45, W - 0.12, 0.32, D - 0.1); solid(0, 3.2, 13.4, W, 13.75); led(b0, 3.3, 0.03, 13.43, W - 0.15, 0.05, 13.45);
+  glow(G.g0, 12.4, 0.012, 13.0, 18, 0.9, [-H, Math.PI], 0xffd9a0, 0.55);
+  // telão
+  b0.box('paint', 5.75, 0.5, 14.72, 19.35, 3.08, 14.86, '#050506');
+  const ledTex = picture(4096, 776, (g, w, h) => ledArt(g, w, h, art)); sign(G.g0, ledTex, 12.55, 1.79, 14.715, 13.5, 2.5, Math.PI);
+  for (const s of [[4.1, 0.7, 3.2], [4.55, 1.1, 2.9], [4.95, 0.6, 2.6], [20.1, 0.7, 3.1], [20.5, 1.1, 2.7], [20.9, 0.5, 3.3]]) led(b0, s[0], s[1], 14.84, s[0] + 0.035, s[2], 14.87, 'cool');
+  led(b0, 3.9, 2.85, 14.83, 5.2, 2.88, 14.86, 'cool'); led(b0, 19.9, 2.95, 14.83, 21.1, 2.98, 14.86, 'cool');
+  // forro de lâminas
+  nc.box('black', 3.2, CG, 4.8, W, CG + 0.05, D);
+  for (let i = 0; i < 31; i++) {
+    const x = 3.55 + i * 0.58; nc.box('paint', x, 3.12, 4.9, x + 0.05, 3.36, 14.6, '#4b4744');
+    for (let k = 0; k < 4; k++) { const z = 5.2 + k * 2.4 + (i % 2) * 1.1; if (z < 13.6) led(nc, x + 0.052, 3.13, z, x + 0.085, 3.16, z + 1.25); }
+  }
+  for (let z = 5.5; z < 14.5; z += 1.5) nc.box('paint', 3.2, 3.36, z, W, 3.44, z + 0.06, '#232120');
+  ao(G.g0, 0, 0, W, 4.74, 0); ao(G.g0, 3.26, 4.86, W - 0.12, 13.45, 0);
+
+  /* ================= ESCADA ================= */
+  { const cp = new Batch(); cp.box('white', 10.3, 3.5, -0.05, 10.36, CU, 1.4); cp.box('black', 10.3, CU, -0.05, STAIR.x1 + 0.1, CU + 0.04, 1.4); cp.box('white', 10.3, UP, 1.3, STAIR.x0, CU, 1.36); cp.box('plaster', 10.3, UP, -0.06, STAIR.x0, CU, 0); cp.flush(G.cap, M);
+    const n = 20, run = (STAIR.x1 - STAIR.x0) / n, rise = UP / n, len = Math.hypot(STAIR.x1 - STAIR.x0, UP), a = Math.atan2(UP, STAIR.x0 - STAIR.x1);
+    for (let i = 0; i < n; i++) st.box('paint', STAIR.x1 - (i + 1) * run - 0.03, (i + 1) * rise - 0.05, STAIR.z0 + 0.04, STAIR.x1 - i * run, (i + 1) * rise, STAIR.z1 - 0.04, '#26272a');
+    for (const z of [STAIR.z0, STAIR.z1 - 0.04]) { const g = new THREE.BoxGeometry(len, 0.26, 0.04); st.add('paint', g, new THREE.Matrix4().compose(new THREE.Vector3((STAIR.x0 + STAIR.x1) / 2, UP / 2 - 0.02, z + 0.02), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI), new THREE.Vector3(1, 1, 1)), '#1a1b1d'); }
+    st.rod('paint', [STAIR.x1, 0.98, STAIR.z1 - 0.02], [STAIR.x0, UP + 0.98, STAIR.z1 - 0.02], 0.02, '#1a1b1d');
+    const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute([STAIR.x1, 0.1, 0, STAIR.x0, UP + 0.1, 0, STAIR.x0, UP + 0.96, 0, STAIR.x1, 0.1, 0, STAIR.x0, UP + 0.96, 0, STAIR.x1, 0.96, 0], 3)); gl.computeVertexNormals(); st.add('glass', gl, at(0, 0, STAIR.z1 - 0.02));
+    // caixa da escada
+    st.box('plaster', STAIR.x0, 0, -0.06, STAIR.x1 + 0.1, CU, 0.001); st.box('white', STAIR.x1, CG, 0, STAIR.x1 + 0.08, CU, 1.25); st.box('white', STAIR.x0, CG, 1.25, STAIR.x1, CU, 1.31); nc.box('white', STAIR.x0 - 0.05, CG, 0, STAIR.x0, UP, 1.25);
+    led(st, STAIR.x0 + 0.2, CU - 0.02, 0.62, STAIR.x1 - 0.2, CU, 0.66, 'cool');
+    walls[0].push([STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1, 1]); walls[1].push([STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1, 1]); }
+
+  /* ================= ANDAR DE CIMA ================= */
+  const n1 = new Batch(), Y = UP;
+  for (const [a, c, d, e] of [[0, 1.25, W, D], [0, 0, STAIR.x0, 1.25], [STAIR.x1, 0, W, 1.25]]) n1.box('concrete', a, Y - 0.12, c, d, Y, e);
+  n1.box('carpetD', 0, Y, 0, 7.8, Y + 0.012, 10.6);
+  b1.box('plaster', 0, Y, -0.06, W, CU, 0); wall(1, 0, -0.12, W, 0.02);
+  // plenária
+  b1.box('white', -0.06, Y, 0, 0.0, CU, 10.6); wall(1, -0.1, 0, 0.05, 10.6);
+  b1.box('wood', 0, Y, 0, 7.8, CU, 0.04);
+  wallX(b1, 1, 10.62, 0, 13, ['wood', 'white'], Y, CU); wallZ(b1, 1, 7.88, 0, 10.6, ['wood', 'white'], Y, CU, [[0.12, 1.1, 2.25]]);
+  b1.box('wood', 7.0, Y, 0.1, 7.8, Y + 2.2, 0.14); b1.box('metal', 7.15, Y + 0.85, 0.15, 7.17, Y + 1.35, 0.17, '#5a3d20');
+  b1.box('paint', 6.55, Y, 10.545, 7.5, Y + 2.2, 10.56, '#8d5f35'); b1.box('wood', 6.58, Y, 10.53, 7.47, Y + 2.17, 10.55); b1.box('metal', 6.68, Y + 0.85, 10.5, 6.7, Y + 1.35, 10.52, '#5a3d20');
+  const strip = (mat, f0, f1, y0, y1, z0, z1, bt = b1, n = 22) => { // peça curva entre dois arcos
+    const p = [], q = (...v) => p.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]);
+    for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, c = z0 + (z1 - z0) * (i + 1) / n, A = [f0(a), f1(a)], C = [f0(c), f1(c)];
+      q([A[0], y1, a], [C[0], y1, c], [C[1], y1, c], [A[1], y1, a]); q([A[1], y0, a], [A[1], y1, a], [C[1], y1, c], [C[1], y0, c]); q([A[0], y1, a], [A[0], y0, a], [C[0], y0, c], [C[0], y1, c]); }
+    for (const [z, s] of [[z0, 1], [z1, -1]]) { const l = [f0(z), y0, z], r = [f1(z), y0, z], R = [f1(z), y1, z], Lh = [f0(z), y1, z]; s > 0 ? q(l, Lh, R, r) : q(l, r, R, Lh); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); bt.add(mat, g); };
+  for (let i = 0; i < 3; i++) { const e = z => arc(TIER_X[i], z) + 0.36; strip('carpetD', () => 0.0, e, Y, Y + TIER_H[i], 0.04, 10.56, n1); strip('warm', z => e(z) - 0.005, z => e(z) + 0.012, Y + TIER_H[i + 1] + 0.012, Y + TIER_H[i + 1] + 0.03, 0.05, 10.55, n1); }
+  // bancadas curvas (só no layout "Bancadas")
+  const desks = new THREE.Group(), db = new Batch();
+  TIER_X.forEach((xm, i) => { const y = Y + TIER_H[i] + 0.012; strip('stone', z => arc(xm, z) - 0.25, z => arc(xm, z) + 0.28, y + 0.72, y + 0.765, 1.6, 10.2, db); strip('wood', z => arc(xm, z) + 0.2, z => arc(xm, z) + 0.26, y + 0.08, y + 0.72, 1.62, 10.18, db); for (const z of [1.63, 10.12]) db.box('wood', arc(xm, z) - 0.22, y, z, arc(xm, z) + 0.25, y + 0.72, z + 0.05); });
+  db.flush(desks, M); G.g1.add(desks);
+  // telas e painel
+  const tvs = [];
+  for (const z of [3.85, 7.95]) { b1.box('paint', 7.72, Y + 0.95, z - 1.24, 7.8, Y + 2.42, z + 1.24, '#0a0b0c'); const c = document.createElement('canvas'); c.width = 1280; c.height = 740; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sign(G.g1, t, 7.712, Y + 1.685, z, 2.42, 1.4, -H); tvs.push({ c, t }); }
+  b1.box('paint', 7.7, Y + 0.55, 5.28, 7.8, Y + 2.65, 6.52, '#0a0b0c');
+  sign(G.g1, picture(640, 1100, (g, w, h) => poster(g, w, h, art, ['Experiência', 'fora da curva'])), 7.695, Y + 1.6, 5.9, 1.2, 2.06, -H);
+  sign(G.g1, picture(2048, 520, (g, w, h) => { g.drawImage(art.symbol, 30, 110, 420, 239); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c5a30'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.font = font(400, 118); g.fillStyle = '#2a2e31'; g.fillText('O cliente apresenta.', 560, 200); g.font = font(800, 178); g.fillStyle = '#0c5a30'; g.fillText('O Hub resolve.', 552, 380); }), 0.012, Y + 1.95, 5.9, 6.4, 1.62, H, { alpha: true });
+  // forro da plenária
+  n1.box('black', 0, CU, 0, 7.8, CU + 0.04, 10.6);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) n1.slab('white', 1.15 + i * 1.84, CU - 0.2, 1.4 + k * 1.97, 1.62, 1.78, 0.07, 0.2);
+  for (const x of [2.07, 3.91, 5.75]) { led(n1, x - 0.025, CU - 0.13, 0.3, x + 0.025, CU - 0.1, 10.3, 'cool'); glow(G.g1, x, CU - 0.21, 5.3, 0.9, 10, [H, 0], 0xfff0d8, 0.16, true); }
+  led(n1, 7.7, CU - 0.06, 0.1, 7.74, CU - 0.03, 10.5); glow(G.g1, 7.79, CU - 0.6, 5.3, 10.5, 1.15, [0, -H], 0xffc887, 0.75); glow(G.g1, 3.9, CU - 0.5, 10.53, 7.8, 1, [0, Math.PI], 0xffc887, 0.45); glow(G.g1, 3.9, CU - 0.5, 0.05, 7.8, 1, [0, 0], 0xffc887, 0.45); glow(G.g1, 0.01, CU - 0.5, 5.3, 10.5, 1, [0, H], 0xffdfb8, 0.4);
+  ao(G.g1, 0, 0, 7.8, 10.56, Y + 0.012, 0.5);
+  // hall
+  wallX(b1, 1, 1.28, 7.9, 10.4, ['white', 'white'], Y, CU); wallZ(b1, 1, 10.4, 1.28, 3.1, ['white', 'white'], Y, CU); solid(1, 7.9, 1.3, 10.4, 3.2);
+  wallZ(b1, 1, 13, 1.28, 3.2, ['white', 'white'], Y, CU, [[1.4, 2.5, 2.25]]); wall(1, STAIR.x0 + 0.02, 1.22, STAIR.x1, 1.33); wall(1, STAIR.x1, 0, STAIR.x1 + 0.08, 1.3);
+  wallX(b1, 1, 3.2, 7.9, 13, ['white', 'brick'], Y, CU);
+  sign(G.g1, picture(640, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Plenária', 20, 78); }), 9.2, Y + 1.75, 1.215, 1.5, 0.35, Math.PI, { alpha: true }).userData.go = 'plenaria';
+  sign(G.g1, picture(800, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Coworking', 20, 78); }), 11.7, Y + 1.75, 3.135, 1.85, 0.35, Math.PI, { alpha: true }).userData.go = 'coworking';
+  n1.box('white', 7.8, CU, 0, 13, CU + 0.04, 3.2); led(n1, 8.2, CU - 0.015, 0.62, 12.2, CU, 0.66, 'cool'); led(n1, 11.7, CU - 0.015, 1.4, 11.74, CU, 3, 'cool'); ao(G.g1, 7.95, 0, 12.3, 1.2, Y, 0.4);
+  // estúdio de podcast
+  wallZ(b1, 1, 13, 3.2, 6.1, ['woodT', 'white'], Y, CU);
+  glassWall(b1, 1, 'x', 7.1, 7.9, 13, Y, CU, [], 0.85, [0.7, 1.9]);
+  b1.box('raw', 7.94, Y, 3.26, 7.98, CU, 7.1);
+  { const c = '#ece7dc', x = 9.4, z = 5; b1.slab('woodT', x, Y + 0.72, z, 1.9, 0.9, 0.04, 0.4); for (const s of [-0.6, 0.6]) b1.cyl('paint', x + s, Y, z, Y + 0.72, 0.05, '#1c1d1f');
+    const of = F.armchair('#4d4f53'); for (const s of [-1, 1]) for (const k of [-0.45, 0.45]) { place(b1, of, x + k * 1.2, Y, z + s * 0.95, s > 0 ? Math.PI : 0, 0.92); b1.rod('paint', [x + k, Y + 0.76, z + s * 0.3], [x + k, Y + 1.02, z + s * 0.36], 0.008, '#111'); b1.cyl('paint', x + k, Y + 1.0, z + s * 0.38, Y + 1.17, 0.032, '#111', undefined, 0.032, 10); }
+    solid(1, 8.3, 3.8, 10.5, 6.2); const sofa = new Batch(); sofa.slab('soft', 0, 0.14, 0, 1.9, 0.85, 0.3, 0.35, c); sofa.box('soft', -0.8, 0.42, -0.42, 0.8, 0.8, -0.2, c); for (const s of [-1, 1]) sofa.cyl('soft', s * 0.8, 0.14, -0.2, 0.8, 0.2, c); place(b1, sofa, 12.2, Y, 4.6, -H - 0.3); solid(1, 11.7, 3.6, 12.9, 5.6); b1.cyl('paint', 11.3, Y, 5.3, Y + 0.4, 0.28, '#b17a45', undefined, 0.28, 28); solid(1, 11.05, 5.05, 11.55, 5.55); plant(b1, 12.6, Y, 3.6, 1); }
+  sign(G.g1, picture(1024, 512, (g, w) => { g.strokeStyle = g.fillStyle = '#fff6e8'; g.shadowColor = '#ffb45e'; g.shadowBlur = 34; g.lineWidth = 9; g.beginPath(); g.roundRect(170, 170, 684, 200, 40); g.stroke(); g.font = font(400, 132); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, 278); }), 10.4, Y + 1.9, 3.275, 2.2, 1.1, 0, { alpha: true }); glow(G.g1, 10.4, Y + 1.9, 3.27, 3.6, 2.4, [0, 0], 0xffa04c, 0.35, true);
+  n1.box('black', 7.9, CU, 3.2, 13, CU + 0.04, 7.1); for (let i = 0; i < 6; i++) { const g = new THREE.BoxGeometry(1.9, 0.03, 0.035); n1.add('cool', g, at(8.7 + i * 0.75, CU - 0.08, 4 + (i % 3) * 1.1, 0.75)); } ao(G.g1, 7.98, 3.26, 12.94, 7.06, Y, 0.5);
+  // sala de reunião
+  wallZ(b1, 1, 7.94, 7.1, 10.6, ['raw', 'raw'], Y, CU, [], 0.03);
+  glassWall(b1, 1, 'z', 13, 7.1, 10.6, Y, CU, [[7.25, 8.2]], 0.85, [0.6, 1.8]);
+  // porta do estúdio
+  glassWall(b1, 1, 'z', 13, 6.1, 7.1, Y, CU, [[6.12, 7.06]], 0.9);
+  b1.slab('stone', 10.6, Y + 0.71, 8.85, 2.6, 1.25, 0.045, 0.6); b1.slab('paint', 10.6, Y, 8.85, 1.4, 0.5, 0.71, 0.24, '#3a3734'); const of2 = F.office();
+  for (const k of [-0.75, 0, 0.75]) for (const s of [-1, 1]) place(b1, of2, 10.6 + k, Y, 8.85 + s * 0.98, s > 0 ? Math.PI : 0); place(b1, of2, 8.95, Y, 8.85, H); place(b1, of2, 12.2, Y, 8.85, -H); solid(1, 8.7, 7.75, 12.45, 9.95);
+  for (const [x, z] of [[9.9, 8.6], [10.9, 9.1], [11.4, 8.6]]) laptop(b1, x, Y + 0.755, z, z > 8.85 ? 0 : Math.PI);
+  b1.box('woodT', 7.98, Y + 0.35, 7.3, 8.38, Y + 0.85, 10.4); solid(1, 7.9, 7.2, 8.4, 10.5); b1.box('tv', 7.98, Y + 1.1, 7.95, 8.03, Y + 2.1, 9.75); led(b1, 8.0, Y + 2.4, 7.3, 8.02, Y + 2.42, 10.4); glow(G.g1, 7.985, Y + 2.0, 8.85, 3.1, 0.9, [0, H], 0xffc887, 0.6);
+  sign(G.g1, logo(art.dark), 10.6, Y + 1.6, 10.545, 3.1, 1.09, Math.PI, { alpha: true }); b1.box('plaster', 7.94, Y, 10.55, 13, CU, 10.56);
+  n1.box('white', 7.9, CU, 7.1, 13, CU + 0.04, 10.6); n1.box('paint', 9.1, CU - 0.42, 8.1, 12.1, CU - 0.2, 9.6, '#1c1d1f'); n1.box('warm', 9.14, CU - 0.43, 8.14, 12.06, CU - 0.42, 9.56); glow(G.g1, 10.6, Y + 0.012, 8.85, 4.6, 3.4, [-H, 0], 0xffd9a0, 0.22, true); ao(G.g1, 7.98, 7.14, 12.96, 10.54, Y, 0.5);
+  // coworking
+  n1.box('black', 13, CU, 1.25, W, CU + 0.04, 12.1); n1.box('black', STAIR.x1, CU, 0, W, CU + 0.04, 1.25);
+  n1.box('carpetD', 14.15, Y, 5.4, 18.05, Y + 0.01, 10.5); n1.box('carpetD', 18.45, Y, 2.9, 21.1, Y + 0.01, 10.5);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const x = 14.3 + i * 1.95, z = 2.7 + k * 2.5; if (i < 2 && k === 0) continue; n1.slab('felt', x, CU - 0.42, z, 1.65, 2.3, 0.07, 0.24); }
+  for (const x of [15.28, 17.23, 19.18]) for (let k = 0; k < 4; k++) if (!(x < 16 && k === 0)) { led(n1, x - 0.03, CU - 0.37, 1.8 + k * 2.5, x + 0.03, CU - 0.34, 3.5 + k * 2.5); }
+  for (const [x, z0, z1] of [[16.1, 5.5, 10.4], [19.75, 3, 10.4]]) { n1.box('paint', x - 0.03, CU - 0.85, z0, x + 0.03, CU - 0.79, z1, '#1c1d1f'); led(n1, x - 0.02, CU - 0.855, z0, x + 0.02, CU - 0.85, z1); for (const z of [z0 + 0.4, z1 - 0.4]) n1.rod('paint', [x, CU - 0.8, z], [x, CU, z], 0.005, '#111'); }
+  const bench = (x0, z0, x1, z1) => { b1.box('woodT', x0, Y + 0.7, z0, x1, Y + 0.74, z1); b1.box('paint', x0, Y + 0.66, z0, x1, Y + 0.7, z1, '#1c1d1f'); for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0 + 0.03, z1 - 0.03]) b1.box('paint', x - 0.03, Y, z - 0.03, x + 0.03, Y + 0.7, z + 0.03, '#1c1d1f'); };
+  for (const zc of [6.55, 9.35]) { bench(14.3, zc - 0.68, 17.9, zc + 0.68); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const x = 14.9 + i * 1.2; place(b1, of2, x, Y, zc + s * 0.98, s > 0 ? Math.PI : 0); (i + (s > 0 ? 1 : 0)) % 3 ? screen(b1, x, Y + 0.74, zc + s * 0.2, s > 0 ? 0 : Math.PI) : laptop(b1, x, Y + 0.74, zc + s * 0.36, s > 0 ? 0 : Math.PI); } solid(1, 14.25, zc - 1.2, 17.95, zc + 1.2); }
+  bench(19.1, 3.2, 20.4, 10.3); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const z = 3.8 + i * 1.18; place(b1, of2, 19.75 + s * 0.96, Y, z, s > 0 ? -H : H); i % 2 ? laptop(b1, 19.75 + s * 0.35, Y + 0.74, z, s * H) : screen(b1, 19.75 + s * 0.2, Y + 0.74, z, s * H); } solid(1, 18.55, 3.1, 20.95, 10.4);
+  // sala pequena com estante e copa, no centro
+  glassWall(b1, 1, 'z', 14.2, 1.3, 4, Y, CU, [], 0.9, [0.6, 1.9]); wallX(b1, 1, 4.03, 14.2, 17.5, ['white', 'brick'], Y, CU); wallZ(b1, 1, 17.5, 1.3, 4.1, ['raw', 'white'], Y, CU);
+  b1.cyl('paint', 15.85, Y, 2.6, Y + 0.72, 0.05, '#1c1d1f'); b1.cyl('stone', 15.85, Y + 0.72, 2.6, Y + 0.76, 0.6, '#fff', undefined, 0.6, 32); for (let i = 0; i < 4; i++) place(b1, F.armchair('#8a4b36'), 15.85 + Math.sin(i * H + 0.7) * 0.98, Y, 2.6 + Math.cos(i * H + 0.7) * 0.98, i * H + 0.7 + Math.PI, 0.9); n1.box('white', 14.2, CU - 0.02, 1.3, 17.5, CU, 4); led(n1, 14.6, CU - 0.035, 2.6, 17.1, CU - 0.02, 2.64, 'cool');
+  b1.box('paint', 14.2, Y + 2.25, 4.09, 17.5, CU, 4.5, '#3f6b3c'); b1.box('paint', 14.2, Y, 4.09, 14.3, CU, 4.5, '#3f6b3c'); b1.box('paint', 17.4, Y, 4.09, 17.5, CU, 4.5, '#3f6b3c'); b1.box('woodT', 14.3, Y + 0.02, 4.09, 17.4, Y + 0.9, 4.5); b1.box('woodT', 14.3, Y + 1.6, 4.09, 17.4, Y + 1.63, 4.38); led(b1, 14.3, Y + 1.58, 4.36, 17.4, Y + 1.595, 4.38); books(b1, 14.6, Y + 1.63, 4.22, 16, 'x'); vines(b1, 16.4, Y + 1.35, 4.2, 17.1, Y + 1.95, 4.42, 90, 0.12); glow(G.g1, 15.85, Y + 1.25, 4.1, 3.1, 0.65, [0, 0], 0xffc887, 0.7); solid(1, 14.2, 4, 17.5, 4.55);
+  // cabines
+  for (const x of [17.5, 19.5]) { glassWall(b1, 1, 'x', 1.85, x + 0.05, x + 1.95, Y, CU, [], 0.95, [0.6, 1.8]); b1.box('woodT', x + 0.3, Y + 0.72, 0.02, x + 1.6, Y + 0.76, 0.6); place(b1, of2, x + 0.95, Y, 1, Math.PI); laptop(b1, x + 0.95, Y + 0.76, 0.32, 0); } b1.box('white', 19.47, Y, 0, 19.53, CU, 1.85); solid(1, 17.5, 0, W, 1.9); plant(b1, 21, Y, 2.4, 1.2); solid(1, 20.75, 2.15, 21.3, 2.7);
+  // escritórios
+  glassWall(b1, 1, 'x', 12.1, 6.4, W, Y, CU, [[13.5, 14.5], [18.4, 19.4]], 0.95, [0.5, 1.9]); wallX(b1, 1, D - 0.06, 6.4, W, ['raw', 'raw'], Y, CU);
+  for (const x of [6.4, 8.05, 10.4, 12.8, 15.2, 17.7]) x === 6.4 ? wallZ(b1, 1, x, 10.6, D, ['white', 'plaster'], Y, CU) : wallZ(b1, 1, x, 12.1, D, ['plaster', 'plaster'], Y, CU, [], 0.03);
+  [[8.05, 10.4], [10.4, 12.8], [12.8, 15.2], [15.2, 17.7], [17.7, 21.4]].forEach(([a, c], i) => { const x = (a + c) / 2 + (i > 3 ? 0.6 : 0); office(b1, x, a, c, i); });
+  n1.box('white', 0, CU, 10.6, W, CU + 0.04, D); for (const x of [9.2, 11.6, 14, 16.4, 19.6]) for (const z of [13, 14]) led(n1, x - 0.8, CU - 0.015, z, x + 0.8, CU, z + 0.035); for (let x = 8; x < 21; x += 2.2) n1.cyl('warm', x, CU - 0.01, 11.35, CU, 0.06);
+  ao(G.g1, 13, 10.7, W, 12.1, Y, 0.4);
+  function office(b, x, x0, x1, i) {
+    const big = i > 3, z = 13.35; if (big) { b.slab('marble', x, Y + 0.71, z, 2.1, 0.9, 0.05, 0.42); } else b.box('woodT', x - 0.75, Y + 0.71, z - 0.33, x + 0.75, Y + 0.75, z + 0.33);
+    for (const s of [-1, 1]) { b.box('paint', x + s * 0.62 - 0.03, Y, z - 0.25, x + s * 0.62 + 0.03, Y + 0.71, z + 0.25, '#1c1d1f'); place(b, F.armchair(big ? '#8a4b36' : '#a5604a'), x + s * 0.42, Y, z - 0.85, 0, 0.88); }
+    place(b, of2, x, Y, z + 0.7, Math.PI); laptop(b, x, Y + 0.76, z + 0.05, 0); solid(1, x - 1.05, z - 1.2, x + 1.05, z + 1);
+    for (const y of [1.15, 1.6, 2.05]) { b.box('woodT', x0 + 0.06, Y + y, 14.62, x1 - 0.06, Y + y + 0.03, D - 0.12); led(b, x0 + 0.06, Y + y - 0.012, 14.64, x1 - 0.06, Y + y, 14.66); glow(G.g1, (x0 + x1) / 2, Y + y - 0.22, D - 0.125, x1 - x0 - 0.1, 0.42, [0, Math.PI], 0xffc887, 0.7); books(b, x0 + 0.25 + (y * 10 % 3) * 0.3, Y + y + 0.03, 14.76, 7, 'x'); }
+    for (let k = 0; k <= 3; k++) b.box('paint', x0 + 0.06 + (x1 - x0 - 0.12) * k / 3 - 0.012, Y, 14.6, x0 + 0.06 + (x1 - x0 - 0.12) * k / 3 + 0.012, CU, 14.63, '#1c1d1f');
+    b.box('woodT', x0 + 0.06, Y + 0.4, 14.55, x1 - 0.06, Y + 0.85, D - 0.12); vines(b, x1 - 0.6, Y + 1.3, 14.62, x1 - 0.2, Y + 1.95, 14.8, 40, 0.11);
+    if (big) { const c = '#ece7dc', s = new Batch(); s.slab('soft', 0, 0.12, 0, 1.6, 0.8, 0.3, 0.35, c); s.box('soft', -0.65, 0.4, -0.4, 0.65, 0.76, -0.2, c); place(b, s, x0 + 0.65, Y, 13.4, H); solid(1, x0, 12.6, x0 + 1.1, 14.3); b.add('soft', new THREE.SphereGeometry(0.12, 18, 12), at(x + 0.9, Y + 1.75, 14.76), '#d2572a'); }
+  }
+  // vista para a rua
+  glassWall(b1, 1, 'z', W - 0.04, 0, 12.05, Y, CU, [], 1.25); wall(1, W - 0.12, 12, W, D); b1.box('plaster', W - 0.14, Y, 12.1, W - 0.1, CU, D);
+
+  /* ================= FACHADA ================= */
+  const hY = 7.85;
+  ex.box('asphalt', W - 1, -0.32, -40, 70, -0.2, 45); ex.box('concrete', W, -0.2, -26, W + 2.5, -0.01, 8.3); ex.box('paint', W + 2.5, -0.22, -26, W + 2.58, 0.0, 8.3, '#1c1b1c');
+  ex.box('brick', W - 0.05, -0.3, 12.2, W + 0.5, hY + 0.35, D + 0.3); ex.box('brick', 0, -0.3, D, W + 0.49, hY + 0.35, D + 0.3);
+  ex.box('brick', W - 0.05, -0.3, 8, W + 0.16, UP + 0.1, 12.2); ex.box('brick', W - 0.05, -0.3, 7.75, W + 0.3, hY - 0.05, 8.05); ex.box('metal', W + 0.3, 1, 7.84, W + 0.36, 7, 7.9, '#7a2a24');
+  ex.box('brick', W - 0.05, -0.1, 4.4, W + 0.2, 3.4, 7.75);
+  ex.box('clad', W - 0.05, CU, 8.05, W + 0.14, hY, 12.2); ex.box('clad', W - 0.05, CU - 0.25, 0, W + 0.14, hY, 7.75);
+  ex.box('black', 0, CU + 0.1, 0, W, hY - 0.1, D); ex.box('clad', 12, 3, -0.4, W + 0.14, hY, -0.13);
+  // marquise
+  ex.box('paint', W, 3.05, -26, W + 2.4, 3.12, 7.9, '#4a3b38'); ex.box('clad', W, 3.12, -26, W + 2.42, 3.92, 7.95); ex.box('paint', W + 2.42, 3.05, -26, W + 2.46, 3.95, 7.95, '#3d2f2e');
+  for (let z = 6.6; z > -24; z -= 2.2) { ex.cyl('warm', W + 1.5, 3.035, z, 3.05, 0.07); glow(G.ext, W + 1.5, 0.002, z, 2.6, 2.6, [-H, 0], 0xffc887, 0.32, true); }
+  // entrada de vidro
+  for (const y of [[2.75, 3.05], [-0.02, 0.1]]) ex.box('paint', W - 0.06, y[0], 0, W + 0.1, y[1], 4.4, '#d9d4cc');
+  for (const z of [0, 4.35]) ex.box('paint', W - 0.06, 0, z, W + 0.1, 3, z + 0.08, '#d9d4cc'); ex.box('glass', W - 0.01, 0.1, 2.6, W + 0.01, 2.75, 4.35); ex.box('glass', W - 0.01, 0.1, 0.08, W + 0.01, 2.75, 0.45); ex.box('paint', W - 0.03, 0.1, 2.56, W + 0.03, 2.75, 2.6, '#1a1b1d'); ex.box('paint', W - 0.03, 0.1, 0.42, W + 0.03, 2.75, 0.46, '#1a1b1d');
+  wall(0, W - 0.05, 2.58, W + 0.1, 4.8); wall(0, W - 0.05, 0, W + 0.1, 0.45); solid(0, W + 0.02, 0, W + 0.2, 4.8);
+  const doors = [0.46, 2.56].map((z, i) => { const p = new THREE.Group(); p.position.set(W, 0, z); const b = new Batch(), s = i ? -1 : 1; b.box('glass', -0.01, 0.1, 0, 0.01, 2.72, s * 1.03); b.box('metal', 0.03, 0.7, s * 0.9, 0.05, 1.6, s * 0.93, '#c9c5be'); b.box('paint', -0.02, 0.08, 0, 0.02, 0.14, s * 1.03, '#1a1b1d'); b.flush(p, M); G.ext.add(p); return { p, s }; });
+  // cerca viva
+  ex.box('hedge', W + 0.25, -0.3, 8.3, W + 1.5, 2.75, 22); ex.box('stone', W + 1.4, -0.3, 8.2, W + 1.62, 0.02, 22);
+  for (let i = 0; i < 1500; i++) leafAt(ex, W + 1.44 + rnd() * 0.12, rnd() * 2.75, 8.3 + rnd() * 13, 0.13, 0.09, rnd() * 6, rnd() * 2, ['#22401d', '#2f5526', '#1a3316', '#3c6a30'][i % 4]);
+  for (let i = 0; i < 420; i++) leafAt(ex, W + 0.3 + rnd() * 1.2, 2.72 + rnd() * 0.08, 8.3 + rnd() * 13, 0.15, 0.1, rnd() * 6, rnd() * 1.4, '#2f5526');
+  // vizinhos, sem marca
+  for (let i = 0; i < 4; i++) { const z = -0.4 - i * 6; ex.box('brick', W, 3.9, z - 0.5, W + 0.55, 6.6, z, '#776'); ex.box('clad', W - 0.3, 3.9, z - 6, W, 6.1, z - 0.5); ex.box('warm', W - 0.6, 0.15, z - 5.7, W - 0.55, 2.7, z - 0.6); ex.box('glass', W, 0.1, z - 5.8, W + 0.02, 2.8, z - 0.5); for (let k = 0; k < 6; k++) ex.box('paint', W - 0.54, 0.3 + (k % 3) * 0.75, z - 5.4 + (k > 2 ? 2.6 : 0), W - 0.4, 0.34 + (k % 3) * 0.75, z - 3.3 + (k > 2 ? 2.6 : 0), '#5a4636'); ex.box('paint', W - 0.02, 0, z - 3.05, W + 0.05, 3, z - 2.95, '#1a1b1d'); }
+  ex.box('black', 0, 0, -30, W - 0.7, 6, -0.45);
+  // vagas
+  for (let i = 0; i < 9; i++) ex.box('paint', W + 5, -0.199, 7 - i * 2.7, W + 9.6, -0.196, 7.09 - i * 2.7, i ? '#d9d2c2' : '#c98a3a');
+  // letreiros
+  sign(G.ext, picture(2048, 720, (g, w) => { const s = w * 0.8 / art.color.width, iw = art.color.width * s, ih = art.color.height * s, x = (w - iw) / 2, y = (720 - ih) / 2; g.shadowColor = '#2dff5a'; g.shadowBlur = 90; g.globalAlpha = 0.85; g.drawImage(art.color, x, y, iw, ih); g.globalAlpha = 1; g.shadowBlur = 0; g.drawImage(art.color, x, y, iw, ih); }), W + 0.16, 7.18, 2.75, 4.1, 1.441, H, { alpha: true }); glow(G.ext, W + 0.15, 7.15, 2.75, 6.5, 2.4, [0, H], 0x35c95c, 0.3, true);
+  sign(G.ext, picture(1024, 640, (g, w) => { g.shadowColor = '#ffd58a'; g.shadowBlur = 26; g.strokeStyle = g.fillStyle = '#fff0cf'; g.lineWidth = 46; g.lineJoin = 'round'; const mk = () => { g.beginPath(); g.moveTo(235, 400); g.quadraticCurveTo(400, 100, 470, 95); g.lineTo(650, 380); g.moveTo(640, 250); g.lineTo(705, 190); g.lineTo(820, 400); g.stroke(); g.font = font(800, 118); g.textAlign = 'center'; g.fillText('ARENA MALL', w / 2, 560); }; mk(); g.shadowBlur = 0; g.strokeStyle = g.fillStyle = '#17130f'; g.lineWidth = 34; mk(); }), W + 0.515, 6, 13.72, 2.5, 1.56, H, { alpha: true });
+  led(ex, W + 0.15, CU - 0.27, 0, W + 0.16, CU - 0.25, 7.75);
+
+  b0.flush(G.g0, M); nc.flush(G.g0, M); b1.flush(G.g1, M); n1.flush(G.g1, M); ex.flush(G.ext, M); st.flush(G.stair, M);
+  for (const m of [...G.g0.children, ...G.g1.children]) if (m.userData.go) hot.push(m);
+  // forros e lajes não fazem sombra: a luz de apoio vem de cima
+  for (const m of G.g1.children) if (m.isMesh && [M.concrete, M.black, M.white].includes(m.material)) m.castShadow = false;
+  for (const m of G.g0.children) if (m.isMesh && [M.raw, M.black, M.white, M.metal].includes(m.material)) m.castShadow = false;
+  G.ext.traverse(m => { m.castShadow = false; });
+  return { G, M, solids, walls, hot, desks, tvs, doors };
+}
+
+function laptop(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('metal', -0.16, 0, -0.11, 0.16, 0.012, 0.11, '#9b9da0', m); b.box('metal', -0.16, 0.01, -0.125, 0.16, 0.22, -0.115, '#8b8d90', m); b.box('cool', -0.145, 0.025, -0.1145, 0.145, 0.205, -0.1135, undefined, m); }
+function screen(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('paint', -0.27, 0.12, -0.02, 0.27, 0.45, 0.01, '#1c1d20', m); b.box('tv', -0.255, 0.135, 0.01, 0.255, 0.435, 0.012, undefined, m); b.box('paint', -0.02, 0, -0.04, 0.02, 0.16, -0.02, '#1c1d20', m); b.box('paint', -0.11, 0, -0.08, 0.11, 0.012, 0.06, '#1c1d20', m); b.box('paint', -0.2, 0, 0.2, 0.2, 0.015, 0.32, '#2a2b2e', m); }
+function books(b, x, y, z, n) { const C = ['#1f2326', '#e9e4da', '#7b2f22', '#e9e4da', '#30343a', '#c9b48c', '#eeeae2']; for (let i = 0; i < n; i++) { const w = 0.028 + rnd() * 0.025, h = 0.19 + rnd() * 0.07; b.box('soft', x, y, z - 0.08, x + w, y + h, z + 0.08, C[Math.floor(rnd() * 7)]); x += w + 0.003; } }
+
+// Grade arquitetônica inclinada, da identidade do Hub
+export function grid(g, w, h, a = 0.5, step = 150) {
+  const q = g.createLinearGradient(0, h, w, 0); q.addColorStop(0, 'rgba(103,196,101,0)'); q.addColorStop(1, `rgba(103,196,101,${a})`); g.strokeStyle = q; g.lineWidth = 3;
+  for (let x = -h; x < w + h; x += step) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h * 0.42, 0); g.stroke(); }
+}
+function poster(g, w, h, art, lines) {
+  const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#0d1f16'); q.addColorStop(0.5, '#0a3a20'); q.addColorStop(1, '#07140d'); g.fillStyle = q; g.fillRect(0, 0, w, h); grid(g, w, h, 0.35, 120);
+  g.drawImage(art.symbol, 60, 80, 170, 97); g.fillStyle = '#f3f1ea'; g.font = font(800, 84); lines.forEach((l, i) => g.fillText(l, 58, 330 + i * 92));
+  g.save(); g.shadowColor = '#6dff74'; g.shadowBlur = 50; g.strokeStyle = '#8df08a'; g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w * 0.1, h * 0.95); g.lineTo(w * 0.42, h * 0.64); g.lineTo(w * 0.6, h * 0.8); g.lineTo(w * 0.72, h * 0.7); g.lineTo(w * 0.92, h * 0.95); g.stroke(); g.restore();
+}
+function ledArt(g, w, h, art) {
+  g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(w * 0.6, 0, w, h); q.addColorStop(0, 'rgba(0,96,46,0)'); q.addColorStop(0.45, '#00602e'); q.addColorStop(1, '#0fa04a'); g.fillStyle = q; g.fillRect(w * 0.6, 0, w * 0.4, h); g.save(); g.beginPath(); g.rect(w * 0.7, 0, w * 0.3, h); g.clip(); g.translate(w * 0.7, 0); grid(g, w * 0.3, h, 0.8, 170); g.restore();
+  [['Experiência', 'Se não entrega experiência fora da curva, não combina com o Hub.'], ['Eficiência', 'O cliente apresenta. O\u00a0Hub resolve.'], ['Potencialização', 'Evento bom é o que gera resultado.']].forEach(([t, s], i) => { const x = 130 + i * 830; g.strokeStyle = '#f6f1e6'; g.lineWidth = 16; g.beginPath(); g.roundRect(x, 90, 700, 596, 90); g.stroke(); g.fillStyle = i === 1 ? '#7ddc7a' : '#f6f1e6'; g.font = font(800, 78); g.fillText(t, x + 60, 270); g.fillStyle = '#e4e2db'; g.font = font(400, 50); wrap(g, s, x + 60, 370, 590, 66); });
+  g.drawImage(art.symbol, 2680, 80, 190, 108); g.fillStyle = '#f6f8f4'; g.font = font(400, 62); g.fillText('A plataforma de', 2680, 300); g.font = font(800, 126); g.fillText('Alta performance', 2674, 430); g.fillText('empresarial', 2674, 555); g.font = font(400, 62); g.fillText('do Norte do Brasil', 2680, 655);
+}

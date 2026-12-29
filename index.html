@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ALL IN HUB</title>
+<meta name="claude:search" content="Site oficial do ALL IN HUB, em Manaus, com o prédio inteiro em 3D. A pessoa entra pela porta, passeia pela recepção e pelo café, vai ao auditório ou sobe a escada até a plenária, vê os eventos realizados e troca os layouts de mesas e cadeiras. Também tem fotos dos ambientes, plantas dos layouts com lugares e um formulário para montar o pedido de evento. Visual em concreto claro, verde e preto. Tour virtual, espaço para eventos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="assets/fachada.jpg" as="image">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top" id="topo">
+  <a href="#inicio" class="logo"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341"></a>
+  <nav aria-label="Seções"><a href="#espacos">Espaços</a><a href="#layouts">Layouts</a><a href="#eventos">Eventos</a><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <div class="stage" id="stage">
+    <canvas id="cena" tabindex="-1" aria-label="Prédio do ALL IN HUB em 3D"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="hud-top"><h2 id="sala" aria-live="polite">Recepção</h2><button id="sair" type="button">Sair do passeio</button></div>
+      <canvas id="mapa" width="430" height="300" aria-hidden="true"></canvas>
+      <div class="painel" id="painel" data-arrows></div>
+      <div class="stick" id="stick" aria-hidden="true"><i></i></div>
+      <p class="dica" id="dica"></p>
+      <nav class="ir" id="ir" aria-label="Ir para um ambiente"></nav>
+    </div>
+    <div class="veu" id="veu"></div>
+  </div>
+  <div class="hero-text">
+    <h1>A plataforma de alta performance empresarial do Norte do Brasil</h1>
+    <p>Auditório, plenária, estúdio de podcast e coworking em um só prédio, em Manaus. Entre e conheça por dentro.</p>
+    <div class="acts"><button class="go" id="entrar" type="button" disabled>Entrar no Hub em 3D</button><a class="alt" href="#espacos">Ver fotos dos espaços</a></div>
+    <p class="carga" id="carga" role="status"><i id="barra"></i><span id="cargatxt">Montando o prédio em 3D</span></p>
+  </div>
+</section>
+
+<section class="espacos" id="espacos">
+  <div class="in">
+    <h2>Conheça cada ambiente por dentro</h2>
+    <p class="lead">Toque em visitar para entrar no ambiente pelo passeio 3D.</p>
+    <div class="mosaico" id="mosaico"></div>
+    <p class="nota">Imagens do projeto, meramente ilustrativas.</p>
+  </div>
+</section>
+
+<section class="layouts" id="layouts">
+  <div class="in">
+    <h2>Troque as mesas e cadeiras antes de reservar</h2>
+    <p class="lead">Escolha a sala e o formato. A planta e a contagem de lugares mudam na hora.</p>
+    <div class="troca" role="group" aria-label="Sala"><button type="button" data-room="auditorio" aria-pressed="true">Auditório</button><button type="button" data-room="plenaria" aria-pressed="false">Plenária</button></div>
+    <div class="planta"><figure id="planta"></figure>
+      <div class="lado"><h3 id="lnome"></h3><p class="num" id="lnum"></p><p id="luso"></p><div class="opcoes" id="lops"></div><button class="go" type="button" id="l3d">Ver em 3D</button><p class="nota">Lugares contados no modelo 3D, que tem medidas aproximadas da planta. A lotação final é confirmada pelo Hub.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pilares">
+  <div class="in">
+    <h2>O cliente apresenta. O Hub resolve.</h2>
+    <dl>
+      <div><dt>Experiência</dt><dd>Se não entrega experiência fora da curva, não combina com o Hub.</dd></div>
+      <div><dt>Eficiência</dt><dd>Telão de LED, som, iluminação e equipe técnica prontos para o seu evento. É chegar e acontecer.</dd></div>
+      <div><dt>Potencialização</dt><dd>Evento bom é o que gera resultado. O estúdio de podcast e os pacotes com atendimento dedicado prolongam o efeito do encontro.</dd></div>
+    </dl>
+    <p class="club">O Hub é aberto ao mercado. Membros do ALL IN Club têm prioridade e condições especiais.</p>
+  </div>
+</section>
+
+<section class="eventos" id="eventos">
+  <div class="in"><div class="cab"><h2>Eventos do ecossistema ALL IN</h2><div class="setas"><button type="button" id="ant" aria-label="Eventos anteriores">←</button><button type="button" id="prox" aria-label="Próximos eventos">→</button></div></div></div>
+  <div class="trilho" id="trilho" tabindex="0" aria-label="Lista de eventos"></div>
+  <div class="in"><button class="alt esc" type="button" id="ev3d">Ver nas telas da plenária em 3D</button></div>
+</section>
+
+<section class="pedido" id="pedido">
+  <div class="in">
+    <div><h2>Monte o pedido do seu evento</h2><p class="lead">Preencha o que já souber. O texto sai pronto para enviar ao Hub.</p>
+      <form id="form">
+        <label>Tipo de evento<select id="f-tipo"><option>Palestra ou convenção</option><option>Treinamento ou curso</option><option>Lançamento</option><option>Reunião ou conselho</option><option>Jantar ou premiação</option><option>Coquetel</option><option>Gravação de podcast</option></select></label>
+        <label>Sala<select id="f-sala"><option value="auditorio">Auditório</option><option value="plenaria">Plenária</option></select></label>
+        <label>Pessoas<input id="f-pessoas" type="number" inputmode="numeric" min="1" max="500" value="80"></label>
+        <label>Layout<select id="f-layout"></select></label>
+        <label>Data desejada<input id="f-data" type="date"></label>
+        <label>Seu nome ou empresa<input id="f-nome" type="text" autocomplete="organization"></label>
+        <label class="full">Observações<textarea id="f-obs" rows="3"></textarea></label>
+      </form>
+    </div>
+    <aside><p class="cabe" id="cabe" role="status"></p><pre id="texto"></pre><div class="acts"><button class="go" type="button" id="copiar">Copiar pedido</button><span id="links"></span></div><p class="nota" id="aviso" role="status"></p></aside>
+  </div>
+</section>
+</main>
+
+<footer><div class="in"><img src="assets/logo-verde.png" alt="ALL IN HUB" width="1200" height="341" loading="lazy"><p id="onde">Arena Mall, Av. Pedro Teixeira, 3077, Flores, Manaus, Amazonas</p><p>Se for pra ir, vai de All In!</p></div></footer>
+
+<script type="module" src="js/site.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
