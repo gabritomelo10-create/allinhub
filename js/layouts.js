@@ -156,30 +156,3 @@ const REC = [
 const build = list => list.map(l => { const o = { ...empty(), id: l.id, name: l.name, use: l.use, tags: l.tags, photos: l.photos || [], label: l.label, base: !!l.base }; l.make(o); o.seats = l.label ? 0 : l.places || o.chairs.length; return o; });
 export const LAYOUTS = { auditorio: build(AUD), plenaria: build(PLE), recepcao: build(REC) };
 export const seatLabel = l => l.label ? l.label : l.seats ? `${l.seats} lugares` : `${l.high.length} mesas bistrô`;
-
-// Mapa 2D em SVG, com o palco ou telão sempre no topo
-export function planSVG(room, l) {
-  const r = ROOMS[room], aud = room !== 'plenaria', rec = room === 'recepcao';
-  const W = aud ? r.x1 - r.x0 : r.z1 - r.z0, H = aud ? r.z1 - r.z0 : r.x1 - r.x0;
-  const P = (x, z) => aud ? [r.x1 - x, r.z1 - z] : [z - r.z0, r.x1 - x];
-  const turn = a => (aud ? 180 - a * 180 / Math.PI : a * 180 / Math.PI - 90);
-  const f = n => n.toFixed(2);
-  let s = `<rect class="room" width="${f(W)}" height="${f(H)}"/>`;
-  if (rec) {
-    const R = (c, a, b, d, e, x = '') => { const p = P(d, e); s += `<rect class="${c}" x="${f(p[0])}" y="${f(p[1])}" width="${f(d - a)}" height="${f(e - b)}" ${x}/>`; };
-    R('fix', 13.4, 0, 17.4, 1.25); R('fix', 3.2, 1.95, 3.85, 4.74); R('fix', 5.1, 1.88, 5.9, 4.74); R('fix', 18.95, 2.75, 20.75, 3.4); R('fix', 9.3, 0.02, 12.2, 0.62); R('fix', 18.37, 1.64, 18.45, 4.75);
-    for (const a of [8.95, 13.75]) R('led', a, 4.7, a + 1.4, 4.8);
-    if (l.base) { R('tb', 6.8, 2.1, 9.4, 3.4, 'rx=".6"'); R('tb', 10.75, 2.6, 15.65, 3.4); for (const x of [10, 11.5]) R('tb', x - 0.4, 0.75, x + 0.4, 1.35, 'rx=".3"'); for (let i = 0; i < 7; i++) for (const z of [2.25, 3.5]) R('ch', 10.9 + i * 0.7, z, 11.3 + i * 0.7, z + 0.36, 'rx=".12"'); for (const [x, z] of [[7.1, 1.65], [7.9, 1.65], [8.7, 1.7], [6.3, 2.6], [7.3, 3.5], [8.1, 3.6], [8.9, 3.6], [9.5, 2.8], [17.4, 2.4], [17.4, 3.45]]) R('ch', x, z, x + 0.42, z + 0.42, 'rx=".12"'); }
-  } else if (aud) s += `<rect class="stage" width="${f(W)}" height="1.3"/><rect class="led" x="2.5" y=".12" width="12.9" height=".22"/><rect class="wall" x="7.315" y="8.3" width="3.27" height="1.6"/>`;
-  else {
-    s += `<rect class="led" x="3.4" y=".12" width="4.9" height=".2"/>`;
-    for (let i = 0; i < 3; i++) { let d = ''; for (let z = 0; z <= 10.6; z += 0.53) { const p = P(arc(TIER_X[i], z) + 0.36, z); d += (d ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } s += `<path class="tier" d="${d}"/>`; }
-    if (l.desks) for (const xm of TIER_X) { let d = ''; for (let z = 1.6; z <= 10.2; z += 0.43) { const p = P(arc(xm, z), z); d += (d ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } s += `<path class="desk" d="${d}"/>`; }
-  }
-  for (const [x, z, a] of l.rect) { const p = P(x, z); s += `<rect class="tb" x="-.88" y="-.22" width="1.76" height=".44" transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(turn(a))})"/>`; }
-  for (const [x, z] of l.run) { const p = P(x, z); s += `<rect class="stage" x="${f(p[0] - 0.8)}" y="${f(p[1] - 3)}" width="1.6" height="6"/>`; }
-  for (const [x, z] of l.round) { const p = P(x, z); s += `<circle class="tb" cx="${f(p[0])}" cy="${f(p[1])}" r="${aud ? 0.75 : 0.38}"/>`; }
-  for (const [x, z] of l.high) { const p = P(x, z); s += `<circle class="tb" cx="${f(p[0])}" cy="${f(p[1])}" r=".34"/>`; }
-  for (const [x, z, a] of l.chairs) { const p = P(x, z); s += `<rect class="ch" x="-.23" y="-.23" width=".46" height=".46" rx=".12" transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(turn(a))})"/>`; }
-  return `<svg viewBox="-.15 -.15 ${f(W + 0.3)} ${f(H + 0.3)}" role="img" aria-label="${r.name} no layout ${l.name}, ${seatLabel(l)}">${s}</svg>`;
-}

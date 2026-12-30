@@ -8,7 +8,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 -
 const angle = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 // yaw 0 olha para +z; PI/2 olha para +x
 export const PLACES = {
-  recepcao: { name: 'Recepção', x: 21.05, z: 1.35, lv: 0, yaw: -1.22, pitch: 0.02 },
+  recepcao: { name: 'Recepção', x: 19.9, z: 1.3, lv: 0, yaw: -0.2, pitch: 0.02 },
   salao: { name: 'Recepção', x: 17.75, z: 1.75, lv: 0, yaw: -1.33, pitch: -0.1 }, // recepção vista de dentro, para ver os layouts
   auditorio: { name: 'Auditório', x: 12.05, z: 6.8, lv: 0, yaw: 0, pitch: 0 },
   plenaria: { name: 'Plenária', x: 6.75, z: 0.75, lv: 1, yaw: -0.36, pitch: -0.03 },
@@ -24,7 +24,7 @@ const VIEWS = {
   plenaria: { y: UP, top: [1, 0], pano: [0.55, UP + 2.45, 0.5], to: [6.4, UP + 0.75, 6.2] },
 };
 // ajustes para tela em pé
-const TALL = { recepcao: { yaw: -1.0 }, eventos: { x: 4.2, z: 3.85, yaw: Math.PI / 2, pitch: 0.12 } };
+const TALL = { recepcao: { yaw: -0.02 }, eventos: { x: 4.2, z: 3.85, yaw: Math.PI / 2, pitch: 0.12 } };
 const roomAt = (x, z, lv) => {
   if (lv === 0) return x > W0 ? 'rua' : z > 4.8 && x > 3.2 ? 'auditorio' : x > 10.6 ? 'recepcao' : 'cafe';
   if (x < 7.9 && z < 10.6) return 'plenaria'; if (x < 13 && z > 7.1 && z < 10.6) return 'reuniao'; if (x < 13 && z > 3.2 && z < 7.1) return 'estudio';

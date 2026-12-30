@@ -129,7 +129,7 @@ export function build(art) {
   b0.box('stone', 18.95, 0.45, 2.75, 20.75, 1.08, 3.4); b0.box('paint', 19, 0, 2.8, 20.7, 0.45, 3.35, '#33353a'); for (let x = 19.3; x < 20.6; x += 0.35) b0.box('paint', x, 0.03, 2.79, x + 0.01, 0.43, 2.8, '#17181a');
   b0.box('metal', 19.5, 1.2, 3.28, 20.05, 1.52, 3.3, '#d4d4d4'); b0.box('metal', 19.74, 1.08, 3.25, 19.81, 1.22, 3.33, '#c4c4c4'); place(b0, F.office(), 19.8, 0, 4, Math.PI); solid(0, 18.9, 2.7, 20.8, 3.45); solid(0, 19.5, 3.7, 20.1, 4.3);
   // letreiro e painel
-  sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), 18.35, 2.05, 4.725, 2.5, 0.88, Math.PI, { alpha: true }); glow(G.g0, 18.35, 2.05, 4.73, 3.6, 2, [0, Math.PI], 0xffd9a0, 0.4, true);
+  sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), 19.85, 2.05, 4.725, 2.1, 0.74, Math.PI, { alpha: true }); glow(G.g0, 19.85, 2.05, 4.73, 3, 1.8, [0, Math.PI], 0xffd9a0, 0.4, true);
   b0.box('paint', 15.55, 0.55, 4.68, 16.95, 2.75, 4.74, '#0c0d0f');
   sign(G.g0, picture(700, 1100, (g, w, h) => poster(g, w, h, art, ['Evento bom', 'é o que gera', 'resultado'])), 16.25, 1.65, 4.675, 1.34, 2.12, Math.PI);
   sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14; g.fillText('Auditório', w / 2, 66); }), 14.45, 2.62, 4.725, 1.2, 0.3, Math.PI, { alpha: true }).userData.go = 'auditorio';

@@ -1,4 +1,4 @@
-import { LAYOUTS, planSVG, seatLabel } from './layouts.js';
+import { LAYOUTS, seatLabel } from './layouts.js';
 import { EVENTS, FILMS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
@@ -19,52 +19,31 @@ $('mosaico').append(...SPACES.map(([id, img, name, text, cta]) => {
   return el('article', { className: id ? 'sala' : '' }, el('img', { src: `assets/${img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 720, loading: 'lazy' }), box);
 }));
 
-/* ---------- simulador e layouts ---------- */
+/* ---------- simulador, dentro do 3D ---------- */
 const SALAS = { auditorio: 'Auditório', plenaria: 'Plenária', recepcao: 'Recepção' };
-const chosen = { auditorio: 'escolar', plenaria: 'bancadas', recepcao: 'estar' }; let room = 'auditorio';
-const layoutOf = (r = room) => LAYOUTS[r].find(l => l.id === chosen[r]);
-const TIPOS = [['', 'Ainda não sei'], ['palestra', 'Palestra', 'Palestra ou convenção'], ['treino', 'Treinamento', 'Treinamento ou curso'], ['reuniao', 'Reunião', 'Reunião ou conselho'], ['dinamica', 'Dinâmica em grupo', 'Dinâmica em grupo'], ['lancamento', 'Lançamento', 'Lançamento'], ['jantar', 'Jantar', 'Jantar ou premiação'], ['coquetel', 'Coquetel', 'Coquetel']];
-const FAIXAS = [[10, 'Até 20', 20], [25, '21 a 40', 40], [45, '41 a 80', 80], [85, '81 a 120', 120], [125, '121 a 180', 180], [185, 'Mais de 180', 200]];
-const sim = { n: 80, tipo: '', todos: false };
-const ALL = Object.keys(LAYOUTS).flatMap(r => LAYOUTS[r].map(l => ({ r, l })));
+const chosen = { auditorio: 'escolar', plenaria: 'bancadas', recepcao: 'estar' };
+const layoutOf = r => LAYOUTS[r].find(l => l.id === chosen[r]);
+const TIPOS = [['', 'Qualquer encontro'], ['palestra', 'Palestra ou convenção'], ['treino', 'Treinamento ou curso'], ['reuniao', 'Reunião ou conselho'], ['dinamica', 'Dinâmica em grupo'], ['lancamento', 'Lançamento'], ['jantar', 'Jantar ou premiação'], ['coquetel', 'Coquetel']];
+const sim = { on: false, n: 80, tipo: '', auto: true }; // on: a pessoa já mexeu, então a lista mostra só o que serve; auto: a sala acompanha a régua até alguém escolher um formato
 const standing = l => !l.seats && !l.label;
-function matches() {
-  if (sim.todos) return ALL;
-  const ok = ALL.filter(({ l }) => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo))));
-  return ok.sort((a, b) => (standing(a.l) - standing(b.l)) || a.l.seats - b.l.seats);
+const matches = r => LAYOUTS[r].filter(l => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
+const simBox = el('div', { className: 'sim' }), simN = el('input', { type: 'range', min: 10, max: 200, step: 5, value: sim.n, id: 'sim-n' }), simQ = el('input', { type: 'number', min: 1, max: 999, inputMode: 'numeric', placeholder: '80' }), simOut = el('label', {}, el('span', { textContent: 'Quantas pessoas?' }), simQ), simT = el('select', {}, ...TIPOS.map(([v, t]) => el('option', { value: v, textContent: t }))), simRes = el('div', { className: 'res' });
+simT.setAttribute('aria-label', 'Tipo de encontro'); simBox.append(simOut, simT, simN);
+let simD = 0;
+function simShow() { if (document.activeElement !== simQ) simQ.value = sim.on ? sim.n : ''; const v = Math.min(200, Math.max(10, sim.n)); simN.value = v; simN.setAttribute('aria-valuetext', `${sim.n} pessoas`); simN.style.setProperty('--v', (v - 10) / 190 * 100 + '%'); }
+function simulate() {
+  sim.on = true; sim.tipo = simT.value; simShow(); const r = here, list = matches(r);
+  if (list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; clearTimeout(simD); simD = setTimeout(() => { tour.setLayout(r, chosen[r]); shot = 0; photo(); }, 160); }
+  simRes.replaceChildren(...results(r));
 }
-const fitText = l => l.label ? 'Apoio na chegada' : standing(l) ? 'Público em pé, o Hub confirma a lotação' : l.seats >= sim.n ? (l.seats === sim.n ? 'Lotação exata' : `${sim.n} pessoas e ${l.seats - sim.n} lugares livres`) : `Cabem ${l.seats} sentadas`;
-function drawLayout() {
-  const l = layoutOf(); $('planta').innerHTML = planSVG(room, l); $('lsala').textContent = SALAS[room]; $('lnome').textContent = l.name; $('lnum').textContent = seatLabel(l); $('luso').textContent = l.use;
-  const f = l.photos[0]; $('real').hidden = !f; if (f) { $('real-img').src = `assets/${f[0]}`; $('real-img').alt = f[1]; $('real-txt').textContent = f[1]; }
-  $('s-grade').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === `${room}-${l.id}`));
+simN.setAttribute('aria-label', 'Régua do número de pessoas'); simN.oninput = () => { sim.n = +simN.value; simulate(); }; simT.onchange = simulate; simShow();
+simQ.oninput = () => { const n = Math.floor(+simQ.value); if (n > 0) { sim.n = Math.min(n, 999); simulate(); } }; simQ.onblur = simShow;
+function toOrder(r) {
+  close3D(); $('f-sala').value = r; fillLayouts(); $('f-layout').value = chosen[r]; if (sim.on) $('f-pessoas').value = sim.n; if (sim.tipo) $('f-tipo').value = simT.selectedOptions[0].textContent; brief();
+  $('pedido').scrollIntoView({ behavior: 'instant' }); $('f-data').focus({ preventScroll: true });
 }
-function pick(r, id) { room = r; chosen[r] = id; drawLayout(); }
-function simulate(keep) {
-  const list = matches(), n = sim.n; $('s-n').value = n; $('s-out').textContent = n > 180 ? 'Mais de 180 pessoas' : `${n} pessoas`; $('s-n').style.setProperty('--v', (n - 10) / 190 * 100 + '%'); $('s-n').setAttribute('aria-valuetext', $('s-out').textContent);
-  $('s-faixas').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', n >= +b.dataset.a && n <= +b.dataset.b)); press($('s-tipos'), 't', sim.tipo);
-  const seated = list.filter(o => o.l.seats).length;
-  $('s-achou').textContent = sim.todos ? `Todos os ${list.length} formatos do Hub.` : list.length ? (seated ? `${seated} ${seated === 1 ? 'formato serve' : 'formatos servem'} para o seu grupo${list.length > seated ? ', além do coquetel em pé' : ''}. ${list.length > 8 ? 'Estes são os 8 que ficam mais cheios.' : 'Começamos pelo que fica mais cheio.'}` : 'Para esse público, o encontro em pé é o caminho. O Hub confirma a lotação.') : n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.';
-  $('s-tit').textContent = sim.todos ? 'Todos os formatos' : `Formatos para ${n > 180 ? 'mais de 180' : n} pessoas`; $('s-tit').parentElement.hidden = false;
-  $('s-grade').replaceChildren(...(sim.todos ? list : list.slice(0, 8)).map(({ r, l }) => {
-    const f = l.photos[0], pic = f ? el('img', { src: `assets/${f[0]}`, alt: '', loading: 'lazy' }) : el('span', { className: 'mini', innerHTML: planSVG(r, l) }); if (!f) pic.setAttribute('aria-hidden', 'true');
-    const b = el('button', { type: 'button' }, pic, el('b', { textContent: l.name }), el('span', { textContent: `${SALAS[r]}, ${seatLabel(l)}` }), el('small', { textContent: fitText(l) }));
-    b.dataset.k = `${r}-${l.id}`; b.onclick = () => { pick(r, l.id); $('s-planta').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }; return b;
-  }));
-  $('s-planta').hidden = $('s-tit').hidden = !list.length;
-  if (!keep && list.length) pick(list[0].r, list[0].l.id); else drawLayout();
-}
-$('s-faixas').append(...FAIXAS.map(([a, t, b]) => { const x = el('button', { type: 'button', textContent: t }); x.dataset.a = a === 10 ? 0 : a - 4; x.dataset.b = b; x.onclick = () => { sim.n = b; sim.todos = false; todos(); simulate(); }; return x; }));
-$('s-tipos').append(...TIPOS.map(([id, t]) => { const x = el('button', { type: 'button', textContent: t }); x.dataset.t = id; x.onclick = () => { sim.tipo = id; sim.todos = false; todos(); simulate(); }; return x; }));
-const todos = () => { $('s-todos').setAttribute('aria-pressed', sim.todos); $('s-todos').textContent = sim.todos ? 'Voltar aos que servem' : 'Ver todos os formatos'; };
-$('s-n').oninput = () => { sim.n = +$('s-n').value; sim.todos = false; todos(); simulate(); };
-$('s-todos').onclick = () => { sim.todos = !sim.todos; todos(); simulate(sim.todos); };
-$('l3d').onclick = () => { const r = room, id = chosen[r]; open3D(r === 'recepcao' ? 'salao' : r, () => { if (r === 'plenaria') tab = 'layouts'; tour.setLayout(r, id); panel(); photo(); }); };
-$('lpedir').onclick = () => {
-  $('f-sala').value = room; fillLayouts(); $('f-layout').value = chosen[room]; $('f-pessoas').value = sim.n; const t = TIPOS.find(v => v[0] === sim.tipo); if (t[2]) $('f-tipo').value = t[2]; brief();
-  $('pedido').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); $('f-data').focus({ preventScroll: true });
-};
-simulate();
+const openSim = () => open3D('auditorio', () => { if (matchMedia('(pointer: fine)').matches) simQ.focus({ preventScroll: true }); });
+$('s3d').onclick = $('sim-hero').onclick = openSim;
 
 /* ---------- eventos ---------- */
 let parado = reduced, film = 0; const cine = $('cine');
@@ -124,14 +103,24 @@ const PASS = 'Aqui é só passagem. Escolha auditório ou plenária para andar l
 const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária' }; // o resto do andar de cima é só passagem
 $('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
-function layoutPanel(r) {
-  const l = layoutOf(r), list = el('div', { className: 'lista' });
-  list.append(...LAYOUTS[r].map(o => btn(o.name, () => { chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); if (r === room) drawLayout(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
-  return [el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use }), list];
+function results(r) {
+  const l = layoutOf(r), fit = sim.on ? matches(r) : LAYOUTS[r], out = [], fim = el('div', { className: 'fim' });
+  if (fit.length) {
+    const list = el('div', { className: 'lista' }); list.append(...fit.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
+    out.push(el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list);
+  } else {
+    const other = FREE.find(o => o !== r && matches(o).length);
+    out.push(el('p', { className: 'nao', textContent: other ? `Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
+    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; tour.setLayout(other, chosen[other], true); tab = 'layouts'; tour.goTo(other); }));
+    out.push(fim);
+  }
+  if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' })); if (sim.on) fim.append(btn('Ver todos', () => { sim.on = false; sim.tipo = simT.value = ''; simShow(); panel(); }, undefined, 'Ver todos os formatos'));
+  return out;
 }
+function layoutPanel(r) { simRes.replaceChildren(...results(r)); return FREE.includes(r) ? [simBox, simRes] : [simRes]; }
 function panel() {
   const p = $('painel');
-  if (here === 'recepcao') p.replaceChildren(el('h3', { textContent: 'Boas-vindas ao Hub' }), el('p', { textContent: 'O auditório fica à esquerda e a plenária no andar de cima.' }), el('div', { className: 'lista ir2' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria'))), ...layoutPanel('recepcao'));
+  if (here === 'recepcao') p.replaceChildren(el('h3', { textContent: 'Boas-vindas ao Hub' }), el('p', { textContent: 'O auditório fica à esquerda e a plenária no andar de cima.' }), el('div', { className: 'lista ir2' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria'))), Object.assign(btn('Simular meu evento', () => tour.goTo('auditorio')), { className: 'madeira' }), ...layoutPanel('recepcao'));
   else if (here === 'auditorio') p.replaceChildren(...layoutPanel('auditorio'));
   else if (here === 'plenaria') {
     const tabs = el('div', { className: 'abas' }, btn('Eventos', () => { tab = 'eventos'; panel(); photo(); tour.goTo('eventos'); }, tab === 'eventos'), btn('Layouts', () => { tab = 'layouts'; panel(); photo(); tour.goTo('plenaria'); }, tab === 'layouts'));
@@ -163,7 +152,8 @@ function area() {
 function onView(v) { press($('visao'), 'v', v); $('hud').classList.toggle('vista', v !== 'andar'); }
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 7000); }
 function open3D(place = 'recepcao', then) {
-  if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o simulador continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
+  if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
+  for (const r in chosen) tour.setLayout(r, chosen[r], true); // o 3D abre com os layouts escolhidos na página
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : PASS); zoom(false); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
   if (place === 'recepcao' && !reduced && scrollY < 80) { body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
@@ -185,23 +175,23 @@ function map() {
   const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const n = Math.max(1, Math.hypot(x, y)); set(x / n, y / n); };
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); hint(); }); st.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0, 0); } }); }
 
-let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-barra').style.transform = `scaleX(${p / 100})`; };
+let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-anel').style.strokeDasharray = `${p} 100`; if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
-// espera o voo da abertura terminar, sem prender quem quiser entrar antes
-function filme() {
-  return new Promise(ok => {
-    const v = $('filme'); if (v.dataset.parado || v.ended || v.error || !v.src) { setTimeout(ok, 700); return; }
-    $('ja').hidden = false; $('ja').onclick = ok; v.onended = () => setTimeout(ok, 500); v.onerror = ok;
-    let t = v.currentTime; const vigia = setInterval(() => { if (!root.classList.contains('intro') || v.currentTime === t) { clearInterval(vigia); ok(); } t = v.currentTime; }, 2500);
-  }).then(() => $('filme').pause());
+// o voo termina em cima do Hub e a página inicial aparece no mesmo quadro, com as boas-vindas
+function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 3200); }
+$('pular').onclick = chegar;
+if (root.classList.contains('intro')) {
+  const v = $('filme'); v.onended = chegar; v.onerror = chegar;
+  // sem vídeo, ou com ele travado, a página abre do mesmo jeito
+  let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.currentTime === t && !document.hidden)) chegar(); t = v.currentTime; }, 2500);
 }
 async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
-    window.hub = tour; if (root.classList.contains('intro')) { $('ab-txt').textContent = 'Tudo pronto'; await filme(); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
+    window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o simulador continuam abaixo.'; $('entrar').hidden = true; }
+  } catch (err) { failed = true; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; $('entrar').hidden = true; }
 }
 load();
