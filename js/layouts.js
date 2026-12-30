@@ -106,7 +106,7 @@ export function planSVG(room, l) {
   const turn = a => (aud ? 180 - a * 180 / Math.PI : a * 180 / Math.PI - 90);
   const f = n => n.toFixed(2);
   let s = `<rect class="room" width="${f(W)}" height="${f(H)}"/>`;
-  if (aud) s += `<rect class="stage" width="${f(W)}" height="1.3"/><rect class="led" x="2.5" y=".12" width="12.9" height=".22"/><rect class="wall" x="7.8" y="8.3" width="2.25" height="1.6"/>`;
+  if (aud) s += `<rect class="stage" width="${f(W)}" height="1.3"/><rect class="led" x="2.5" y=".12" width="12.9" height=".22"/><rect class="wall" x="7.315" y="8.3" width="3.27" height="1.6"/>`;
   else {
     s += `<rect class="led" x="3.4" y=".12" width="4.9" height=".2"/>`;
     for (let i = 0; i < 3; i++) { let d = ''; for (let z = 0; z <= 10.6; z += 0.53) { const p = P(arc(TIER_X[i], z) + 0.36, z); d += (d ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } s += `<path class="tier" d="${d}"/>`; }
@@ -115,6 +115,6 @@ export function planSVG(room, l) {
   for (const [x, z, a] of l.rect) { const p = P(x, z); s += `<rect class="tb" x="-.88" y="-.22" width="1.76" height=".44" transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(turn(a))})"/>`; }
   for (const [x, z] of l.round) { const p = P(x, z); s += `<circle class="tb" cx="${f(p[0])}" cy="${f(p[1])}" r="${aud ? 0.75 : 0.38}"/>`; }
   for (const [x, z] of l.high) { const p = P(x, z); s += `<circle class="tb" cx="${f(p[0])}" cy="${f(p[1])}" r=".34"/>`; }
-  for (const [x, z, a] of l.chairs) { const p = P(x, z); s += `<rect class="ch" x="-.21" y="-.21" width=".42" height=".42" rx=".12" transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(turn(a))})"/>`; }
+  for (const [x, z, a] of l.chairs) { const p = P(x, z); s += `<rect class="ch" x="-.23" y="-.23" width=".46" height=".46" rx=".12" transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(turn(a))})"/>`; }
   return `<svg viewBox="-.15 -.15 ${f(W + 0.3)} ${f(H + 0.3)}" role="img" aria-label="${r.name} no layout ${l.name}, ${seatLabel(l)}">${s}</svg>`;
 }

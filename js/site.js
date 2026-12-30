@@ -82,7 +82,7 @@ const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria
 const FREE = ['auditorio', 'plenaria', 'estudio'];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
+  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
   hall: ['espaco-coworking.jpg'], coworking: ['espaco-coworking.jpg'], reuniao: ['espaco-reuniao.jpg'], escritorios: ['espaco-sala.jpg'],
 };
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
@@ -152,12 +152,20 @@ function map() {
 
 let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-barra').style.transform = `scaleX(${p / 100})`; };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
+// espera o voo da abertura terminar, sem prender quem quiser entrar antes
+function filme() {
+  return new Promise(ok => {
+    const v = $('filme'); if (v.dataset.parado || v.ended || v.error || !v.src) { setTimeout(ok, 700); return; }
+    $('ja').hidden = false; $('ja').onclick = ok; v.onended = () => setTimeout(ok, 500); v.onerror = ok;
+    let t = v.currentTime; const vigia = setInterval(() => { if (!root.classList.contains('intro') || v.currentTime === t) { clearInterval(vigia); ok(); } t = v.currentTime; }, 2500);
+  }).then(() => $('filme').pause());
+}
 async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
-    window.hub = tour; if (root.classList.contains('intro')) { await new Promise(f => setTimeout(f, 450)); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
+    window.hub = tour; if (root.classList.contains('intro')) { $('ab-txt').textContent = 'Tudo pronto'; await filme(); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
   } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
 }

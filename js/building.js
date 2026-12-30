@@ -65,9 +65,13 @@ export function build(art) {
   // paredes
   b0.box('plaster', 7.6, 0, -0.12, W, CG, 0); wall(0, 0, -0.12, W, 0.02);
   b0.box('black', 0, 0, -0.12, 7.6, 2.35, 0); b0.box('plaster', 0, 2.35, -0.12, 7.6, CG, 0);
-  wallX(b0, 0, 4.8, 3.2, W, ['wood', 'wood'], 0, CG, [[9.45, 10.85, 2.35], [13.25, 14.65, 2.35]]);
-  // portas do auditório, abertas para dentro
-  for (const [x, s] of [[9.45, 1], [10.85, -1], [13.25, 1], [14.65, -1]]) { b0.box('wood', x - 0.02 + (s > 0 ? 0 : 0), 0, 4.86, x + 0.02, 2.33, 5.52); b0.box('metal', x + s * 0.03, 0.85, 5.4, x + s * 0.045, 1.35, 5.42, '#b88a4a'); }
+  const DOORS = [[8.95, 10.35], [13.75, 15.15]]; // uma porta dupla de cada lado da cabine
+  wallX(b0, 0, 4.8, 3.2, W, ['wood', 'graphite'], 0, CG, DOORS.map(d => [...d, 2.2]));
+  // portas do auditório, abertas para dentro, com batente cinza
+  for (const [p, q] of DOORS) {
+    for (const [x, s] of [[p, 1], [q, -1]]) { b0.box('paint', x - 0.02, 0, 4.86, x + 0.02, 2.18, 5.55, '#83878a'); b0.box('metal', x + s * 0.03, 0.85, 5.42, x + s * 0.045, 1.35, 5.44, '#1c1d1f'); b0.box('paint', x - s * 0.07, 0, 4.86, x, 2.27, 4.885, '#a0a4a6'); }
+    b0.box('paint', p - 0.07, 2.2, 4.86, q + 0.07, 2.27, 4.885, '#a0a4a6');
+  }
   // fundo do café e serviços
   b0.box('black', 0, 0, 0, 0.1, CG, 1.9); wall(0, 0, 0, 0.12, 4.8);
   b0.box('black', 0, 0, 1.86, 2, 2.6, 1.94); b0.box('white', 0, 2.6, 1.86, 2, CG, 1.94); b0.box('black', 2, 2.3, 1.86, 3.2, CG, 1.94); b0.box('black', 2.0, 0, 1.9, 3.2, 2.3, 1.95, '#101112');
@@ -125,7 +129,7 @@ export function build(art) {
   sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), 18.35, 2.05, 4.725, 2.5, 0.88, Math.PI, { alpha: true }); glow(G.g0, 18.35, 2.05, 4.73, 3.6, 2, [0, Math.PI], 0xffd9a0, 0.4, true);
   b0.box('paint', 15.55, 0.55, 4.68, 16.95, 2.75, 4.74, '#0c0d0f');
   sign(G.g0, picture(700, 1100, (g, w, h) => poster(g, w, h, art, ['Evento bom', 'é o que gera', 'resultado'])), 16.25, 1.65, 4.675, 1.34, 2.12, Math.PI);
-  sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14; g.fillText('Auditório', w / 2, 66); }), 13.95, 2.62, 4.725, 1.2, 0.3, Math.PI, { alpha: true }).userData.go = 'auditorio';
+  sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14; g.fillText('Auditório', w / 2, 66); }), 14.45, 2.62, 4.725, 1.2, 0.3, Math.PI, { alpha: true }).userData.go = 'auditorio';
   sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#3a332b'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Plenária  ↑', w / 2, 66); }), 18.0, 2.25, 0.012, 1.1, 0.275, 0, { alpha: true }).userData.go = 'plenaria';
   // teto técnico
   const nc = new Batch();
@@ -146,11 +150,23 @@ export function build(art) {
     for (let i = 6; i < 150; i += 16) nc.rod('metal', [pts[i].x, y1, pts[i].z], [pts[i].x, CG, pts[i].z], 0.004, '#777'); }
 
   /* ================= TÉRREO: auditório ================= */
-  wallZ(b0, 0, 3.2, 4.8, D, ['white', 'wood'], 0, CG);
+  wallZ(b0, 0, 3.2, 4.8, D, ['white', 'white'], 0, CG); b0.box('paint', 3.26, 0, 11.6, 3.28, 2.15, 12.55, '#5d6063'); b0.box('metal', 3.28, 1.0, 11.68, 3.33, 1.03, 11.82, '#c9c9c9');
   wallX(b0, 0, D - 0.06, 3.2, W, ['wood', 'wood'], 0, CG);
   b0.box('plaster', W - 0.12, 0, 4.8, W - 0.06, CG, D); wall(0, W - 0.2, 4.8, W, D);
-  // cabine técnica
-  b0.box('wood', 10.95, 0, 4.86, 13.15, CG, 6.45); wall(0, 10.95, 4.86, 13.15, 6.45); b0.box('tv', 11.3, 1.1, 6.45, 12.8, 1.9, 6.46);
+  // ponto de controle: 3,27 m de comprimento, janela aberta e TV com moldura de madeira
+  {
+    const x0 = 10.415, x1 = x0 + 3.27, z0 = 4.86, z1 = 6.45, wx0 = x0 + 0.31, wx1 = x1 - 0.29, y0 = 0.86, y1 = 1.82, cx = (x0 + x1) / 2, C = '#5a5d61';
+    const p = (...a) => b0.box('paint', ...a, C);
+    p(x0, 0, z0, x0 + 0.1, CG, z1); p(x1 - 0.1, 0, z0, x1, CG, z1); p(x0 + 0.1, 0, z1 - 0.1, x1 - 0.1, y0, z1); p(x0 + 0.1, y1, z1 - 0.1, x1 - 0.1, CG, z1); p(x0 + 0.1, y0, z1 - 0.1, wx0, y1, z1); p(wx1, y0, z1 - 0.1, x1 - 0.1, y1, z1);
+    b0.box('paint', x0 + 0.1, 0, z0, x1 - 0.1, CG, z0 + 0.02, '#7b7e82'); wall(0, x0, z0, x1, z1);
+    b0.box('paint', x0 + 0.1, y0 - 0.12, z1 - 0.75, x1 - 0.1, y0 - 0.08, z1 - 0.1, '#1d1e20');
+    // mesa de som, monitores e caixa
+    b0.box('paint', cx - 0.45, y0 - 0.08, z1 - 0.6, cx + 0.35, y0 + 0.02, z1 - 0.2, '#141517'); for (let i = 0; i < 9; i++) b0.box('paint', cx - 0.4 + i * 0.085, y0 + 0.02, z1 - 0.5, cx - 0.375 + i * 0.085, y0 + 0.035, z1 - 0.3, i % 3 ? '#d8d8d4' : '#67c465');
+    screen(b0, cx - 0.85, y0 - 0.08, z1 - 0.4, Math.PI); screen(b0, cx + 0.8, y0 - 0.08, z1 - 0.4, Math.PI);
+    // TV
+    b0.box('woodT', cx - 0.76, 1.84, z1, cx + 0.76, 2.6, z1 + 0.03); b0.box('paint', cx - 0.64, 1.89, z1 + 0.03, cx + 0.64, 2.6, z1 + 0.07, '#08090a');
+    sign(G.g0, picture(1024, 568, (g, w, h) => { g.fillStyle = '#07140d'; g.fillRect(0, 0, w, h); grid(g, w, h, 0.4, 130); const lw = 620, lh = lw * art.white.height / art.white.width; g.drawImage(art.white, (w - lw) / 2, (h - lh) / 2, lw, lh); }), cx, 2.245, z1 + 0.073, 1.24, 0.69, 0);
+  }
   // palco
   b0.box('woodT', 3.26, 0, 13.45, W - 0.12, 0.32, D - 0.1); solid(0, 3.2, 13.4, W, 13.75); led(b0, 3.3, 0.03, 13.43, W - 0.15, 0.05, 13.45);
   glow(G.g0, 12.4, 0.012, 13.0, 18, 0.9, [-H, Math.PI], 0xffd9a0, 0.55);
@@ -206,8 +222,8 @@ export function build(art) {
   const tvs = [];
   for (const z of [3.85, 7.95]) { b1.box('paint', 7.72, Y + 0.95, z - 1.24, 7.8, Y + 2.42, z + 1.24, '#0a0b0c'); const c = document.createElement('canvas'); c.width = 1280; c.height = 740; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sign(G.g1, t, 7.712, Y + 1.685, z, 2.42, 1.4, -H); tvs.push({ c, t }); }
   b1.box('paint', 7.7, Y + 0.55, 5.28, 7.8, Y + 2.65, 6.52, '#0a0b0c');
-  sign(G.g1, picture(640, 1100, (g, w, h) => poster(g, w, h, art, ['Experiência', 'fora da curva'])), 7.695, Y + 1.6, 5.9, 1.2, 2.06, -H);
-  sign(G.g1, picture(2048, 520, (g, w, h) => { g.drawImage(art.symbol, 30, 110, 420, 239); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c5a30'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.font = font(400, 118); g.fillStyle = '#2a2e31'; g.fillText('O cliente apresenta.', 560, 200); g.font = font(800, 178); g.fillStyle = '#0c5a30'; g.fillText('O Hub resolve.', 552, 380); }), 0.012, Y + 1.95, 5.9, 6.4, 1.62, H, { alpha: true });
+  { const c = document.createElement('canvas'); c.width = 640; c.height = 1100; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sign(G.g1, t, 7.695, Y + 1.6, 5.9, 1.2, 2.06, -H); tvs.push({ c, t }); }
+  { const w = 3.7, h = w * art.dark.height / art.dark.width; sign(G.g1, picture(2048, Math.round(2048 * h / w), (g, W2, H2) => g.drawImage(art.dark, 0, 0, W2, H2)), 0.012, Y + 2.06, 5.3, w, h, H, { alpha: true }); }
   // forro da plenária
   n1.box('black', 0, CU, 0, 7.8, CU + 0.04, 10.6);
   for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) n1.slab('white', 1.15 + i * 1.84, CU - 0.2, 1.4 + k * 1.97, 1.62, 1.78, 0.07, 0.2);
@@ -218,9 +234,25 @@ export function build(art) {
   wallX(b1, 1, 1.28, 7.9, 10.4, ['white', 'white'], Y, CU); wallZ(b1, 1, 10.4, 1.28, 3.1, ['white', 'white'], Y, CU); solid(1, 7.9, 1.3, 10.4, 3.2);
   wallZ(b1, 1, 13, 1.28, 3.2, ['white', 'white'], Y, CU, [[1.4, 2.5, 2.25]]); wall(1, STAIR.x0 + 0.02, 1.22, STAIR.x1, 1.33); wall(1, STAIR.x1, 0, STAIR.x1 + 0.08, 1.3);
   wallX(b1, 1, 3.2, 7.9, 13, ['white', 'brick'], Y, CU);
-  sign(G.g1, picture(640, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Plenária', 20, 78); }), 9.2, Y + 1.75, 1.215, 1.5, 0.35, Math.PI, { alpha: true }).userData.go = 'plenaria';
+  sign(G.g1, picture(640, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Plenária', 20, 78); }), 8.72, Y + 1.75, 1.215, 1.5, 0.35, Math.PI, { alpha: true }).userData.go = 'plenaria';
   sign(G.g1, picture(800, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Coworking', 20, 78); }), 11.7, Y + 1.75, 3.135, 1.85, 0.35, Math.PI, { alpha: true }).userData.go = 'coworking';
   n1.box('white', 7.8, CU, 0, 13, CU + 0.04, 3.2); led(n1, 8.2, CU - 0.015, 0.62, 12.2, CU, 0.66, 'cool'); led(n1, 11.7, CU - 0.015, 1.4, 11.74, CU, 3, 'cool'); ao(G.g1, 7.95, 0, 12.3, 1.2, Y, 0.4);
+  // sala de máquinas, TI e servidores
+  {
+    b1.box('paint', 7.96, Y, 1.34, 10.34, Y + 0.02, 3.14, '#5b6064'); for (let x = 8.56; x < 10.3; x += 0.6) b1.box('paint', x, Y + 0.02, 1.34, x + 0.008, Y + 0.022, 3.14, '#3a3d40'); for (const z of [1.94, 2.54]) b1.box('paint', 7.96, Y + 0.02, z, 10.34, Y + 0.022, z + 0.008, '#3a3d40');
+    for (let r = 0; r < 3; r++) { const x = 8.05 + r * 0.64, f = 2.3; b1.box('paint', x, Y + 0.02, f, x + 0.6, Y + 2.05, 3.1, '#1b1d20'); b1.box('paint', x + 0.04, Y + 0.08, f - 0.012, x + 0.56, Y + 2.0, f, '#0c0d0f');
+      for (let u = 0; u < 17; u++) { const y = Y + 0.13 + u * 0.108; b1.box('paint', x + 0.06, y, f - 0.03, x + 0.54, y + 0.09, f - 0.012, u % 5 === 3 ? '#4a4e53' : '#2a2d31'); for (let k = 0; k < 4; k++) if (rnd() > 0.25) b1.box('paint', x + 0.1 + k * 0.035, y + 0.035, f - 0.034, x + 0.115 + k * 0.035, y + 0.05, f - 0.03, rnd() > 0.2 ? '#6dff74' : '#58b7ff'); }
+      for (let k = 0; k < 3; k++) b1.box('paint', x + 0.1 + k * 0.15, Y + 2.05, 2.55, x + 0.2 + k * 0.15, Y + 2.07, 2.95, '#6d7277'); b1.rod('paint', [x + 0.45, Y + 2.05, 3.0], [x + 0.45, Y + 2.5, 3.0], 0.025, '#2f7a46'); }
+    b1.box('metal', 7.98, Y + 2.5, 2.88, 10.34, Y + 2.53, 3.1, '#8d9296');
+    // nobreaks, quadro elétrico, ar-condicionado e bancada de apoio
+    for (const x of [10.0]) for (const z of [2.42, 2.78]) { b1.box('paint', x, Y + 0.02, z, x + 0.3, Y + 0.75, z + 0.3, '#2b2e32'); b1.box('paint', x - 0.006, Y + 0.55, z + 0.05, x, Y + 0.68, z + 0.25, '#67c465'); }
+    b1.box('paint', 7.96, Y + 1.0, 1.55, 8.08, Y + 1.75, 2.05, '#c9ccce'); b1.box('soft', 8.5, Y + 2.35, 1.34, 9.4, Y + 2.65, 1.56, '#f1f1ee');
+    b1.box('woodT', 9.95, Y + 0.72, 1.36, 10.34, Y + 0.75, 2.2); screen(b1, 10.18, Y + 0.75, 1.8, -H);
+    glow(G.g1, 9.0, Y + 0.03, 2.15, 2.2, 0.7, [-H, 0], 0x6dff74, 0.25);
+    // porta no corredor
+    b1.box('paint', 9.55, Y, 1.205, 10.35, Y + 2.15, 1.222, '#7a7f83'); b1.box('metal', 9.62, Y + 1.0, 1.17, 9.74, Y + 1.03, 1.205, '#c9c9c9');
+    sign(G.g1, picture(512, 128, (g, w) => { g.fillStyle = '#ffffff'; g.font = font(600, 62); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TI e servidores', w / 2, 66); }), 9.95, Y + 1.65, 1.2, 0.72, 0.18, Math.PI, { alpha: true });
+  }
   // estúdio de podcast
   wallZ(b1, 1, 13, 3.2, 6.1, ['white', 'white'], Y, CU);
   glassWall(b1, 1, 'x', 7.1, 7.9, 13, Y, CU, [], 0.85, [0.7, 1.9]);

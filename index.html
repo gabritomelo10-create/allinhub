@@ -11,10 +11,17 @@
 </head>
 <body>
 <div class="abertura" id="abertura">
+  <video id="filme" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+  <script>
+    // voo da Arena da Amazônia até a porta do Hub; só carrega para quem entra pela abertura
+    if (document.documentElement.classList.contains('intro')) { const v = document.getElementById('filme'); v.muted = true;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg'; v.dataset.parado = 1; }
+      else { v.poster = 'assets/abertura-inicio.jpg'; v.src = innerWidth < innerHeight ? 'assets/abertura-celular.mp4' : 'assets/abertura.mp4'; v.play().catch(() => { v.dataset.parado = 1; v.poster = 'assets/fachada-noite.jpg'; v.removeAttribute('src'); v.load(); }); } }
+  </script>
   <div class="ab-meio"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341">
     <div class="ab-barra"><i id="ab-barra"></i></div>
-    <p role="status">Preparando sua visita em 3D</p></div>
-  <button type="button" id="pular" onclick="document.documentElement.classList.remove('intro')">Ir direto para o site</button>
+    <p role="status" id="ab-txt">Preparando sua visita em 3D</p></div>
+  <div class="ab-acts"><button type="button" class="go" id="ja" hidden>Entrar agora</button><button type="button" id="pular" onclick="document.documentElement.classList.remove('intro');document.getElementById('filme').pause()">Ir direto para o site</button></div>
 </div>
 <header class="top" id="topo">
   <a href="#inicio" class="logo"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341"></a>

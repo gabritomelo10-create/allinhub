@@ -82,7 +82,7 @@ export function makeMaterials() {
     felt: std({ map: tiled(256, 256, 0.7, 0.7, (g, w, h) => { mineral('#b8b0a6', 0.04)(g, w, h); speckle(g, w, h, 9000, 0.22, 2); }), roughness: 1 }),
     marble: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#2f5a48', 0.12)(g, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,232,220,${0.08 + rnd() * 0.3})`; g.lineWidth = 0.6 + rnd() * 2.5; let x = rnd() * w, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h) g.lineTo(x += (rnd() - 0.45) * 50, y += 30); g.stroke(); } }), roughness: 0.14 }),
     leaf: std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
-    black: std({ color: 0x17181a, roughness: 0.7 }),
+    black: std({ color: 0x17181a, roughness: 0.7 }), graphite: std({ color: 0x5e6165, roughness: 0.85 }),
     clad: std({ map: tiled(64, 256, 1, 1.2, (g, w, h) => { g.fillStyle = '#1b1b1e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = '#26262a'; g.fillRect(0, i * h / 12, w, 12); g.fillStyle = '#0e0e10'; g.fillRect(0, i * h / 12 + 16, w, 3); } }), roughness: 0.6 }),
     glass: std({ color: 0xcfe0dc, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
     reed: std({ color: 0x8a7f74, transparent: true, opacity: 0.5, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }),
@@ -163,10 +163,11 @@ function bent(w, h, t, depth, seg = 8) { // encosto curvo
 }
 const K = '#1c1d1f', K2 = '#2a2b2e';
 export const F = {
-  chair() {
-    const b = new Batch(); b.slab('paint', 0, 0.44, 0, 0.46, 0.44, 0.035, 0.08, K2);
-    b.add('paint', bent(0.45, 0.27, 0.022, 0.05), at(0, 0.7, -0.24), K2);
-    for (const s of [-1, 1]) { b.rod('paint', [s * 0.21, 0.02, 0.2], [s * 0.21, 0.45, 0.14], 0.011, K); b.rod('paint', [s * 0.21, 0.02, -0.24], [s * 0.21, 0.76, -0.21], 0.011, K); b.rod('paint', [s * 0.21, 0.02, 0.2], [s * 0.21, 0.02, -0.24], 0.011, K); }
+  chair() { // cadeira do auditório: 46 cm de largura, 46 de profundidade, 77 de altura
+    const b = new Batch(); b.slab('paint', 0, 0.42, 0.02, 0.43, 0.42, 0.05, 0.1, K2);
+    b.add('paint', bent(0.41, 0.26, 0.035, 0.03), at(0, 0.6, -0.205), K2);
+    for (const s of [-1, 1]) { b.rod('paint', [s * 0.218, 0, 0.215], [s * 0.2, 0.42, 0.13], 0.011, K); b.rod('paint', [s * 0.218, 0, -0.215], [s * 0.2, 0.7, -0.205], 0.011, K); b.rod('paint', [s * 0.2, 0.7, -0.205], [s * 0.1, 0.759, -0.21], 0.011, K); }
+    b.rod('paint', [-0.1, 0.759, -0.21], [0.1, 0.759, -0.21], 0.011, K);
     return b;
   },
   office() {

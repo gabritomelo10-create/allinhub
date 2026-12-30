@@ -86,7 +86,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     for (const k of ['chairs', 'rect', 'round', 'high']) { const p = S[k]; if (!p) continue; const list = l[k]; p.from = p.cur.map(v => v.slice());
       p.to = p.cur.map((v, i) => { const t = list[i]; if (!t) return [v[0], v[1], v[2], v[3], 0]; return [t[0], S.y(t[0], t[1]), t[1], t[2] || 0, 1]; });
       p.from.forEach((f, i) => { if (f[4] === 0) { const t = p.to[i]; f[0] = t[0]; f[1] = t[1]; f[2] = t[2]; f[3] = t[3]; } else p.to[i][3] = f[3] + angle(f[3], p.to[i][3]); }); }
-    dyn[room] = [...l.chairs.map(([x, z]) => [x - 0.2, z - 0.2, x + 0.2, z + 0.2]), ...l.rect.map(([x, z, a]) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = 0.85 * c + 0.2 * s, d = 0.85 * s + 0.2 * c; return [x - w, z - d, x + w, z + d]; }), ...l.round.map(([x, z]) => { const r = room === 'auditorio' ? 0.7 : 0.35; return [x - r, z - r, x + r, z + r]; }), ...l.high.map(([x, z]) => [x - 0.28, z - 0.28, x + 0.28, z + 0.28])];
+    dyn[room] = [...l.chairs.map(([x, z]) => [x - 0.23, z - 0.23, x + 0.23, z + 0.23]), ...l.rect.map(([x, z, a]) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = 0.85 * c + 0.2 * s, d = 0.85 * s + 0.2 * c; return [x - w, z - d, x + w, z + d]; }), ...l.round.map(([x, z]) => { const r = room === 'auditorio' ? 0.7 : 0.35; return [x - r, z - r, x + r, z + r]; }), ...l.high.map(([x, z]) => [x - 0.28, z - 0.28, x + 0.28, z + 0.28])];
     if (room === 'plenaria') { B.desks.visible = l.desks; }
     grids = [null, null]; anim[room] = instant || reduced ? 1 : 0; if (anim[room]) step(room, 1); if (!free(me.x, me.z, me.lv)) { const f = nearest(me.x, me.z, me.lv); if (f) { me.x = f[0]; me.z = f[1]; } }
   }
@@ -199,15 +199,16 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
 
   /* ---------- telas de eventos ---------- */
   const pics = {}; let ev = 0;
-  function drawEvent() {
-    const e = events[ev], [a, b] = B.tvs, w = a.c.width, h = a.c.height, g = a.c.getContext('2d'), t = b.c.getContext('2d'), im = e.photo && pics[e.photo];
-    g.fillStyle = '#081a10'; g.fillRect(0, 0, w, h);
-    if (im) { const wide = im.width / im.height, cov = Math.max(w / im.width, h / im.height), con = Math.min(w / im.width, h / im.height); if (wide > 2.4 || wide < 1) { g.filter = 'blur(26px) brightness(.55)'; g.drawImage(im, (w - im.width * cov) / 2, (h - im.height * cov) / 2, im.width * cov, im.height * cov); g.filter = 'none'; g.drawImage(im, (w - im.width * con) / 2, (h - im.height * con) / 2, im.width * con, im.height * con); } else g.drawImage(im, (w - im.width * cov) / 2, (h - im.height * cov) / 2, im.width * cov, im.height * cov); }
-    else { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, e.tone === 'green' ? '#00602e' : '#101312'); q.addColorStop(1, e.tone === 'green' ? '#0f8a42' : '#0a3a20'); g.fillStyle = q; g.fillRect(0, 0, w, h); grid(g, w, h, 0.6, 150); g.globalAlpha = 0.95; g.drawImage(art.symbol, w / 2 - 210, h / 2 - 119, 420, 239); g.globalAlpha = 1; }
-    t.fillStyle = '#0c0f0d'; t.fillRect(0, 0, w, h); grid(t, w, h, 0.28, 150); t.fillStyle = '#8edb8b'; t.font = font(600, 46); t.fillText(e.date, 80, 170); t.fillStyle = '#f4f2ec'; t.font = font(800, 104); const y = wrap(t, e.title, 76, 300, w - 150, 112); t.font = font(400, 50); t.fillStyle = '#d5d6d0'; wrap(t, e.text, 80, y + 6, w - 160, 68);
-    a.t.needsUpdate = b.t.needsUpdate = true;
+  // cada tela mostra uma foto diferente do evento; sem foto, entra a arte do Hub
+  function screenArt(o, src, e) {
+    const g = o.c.getContext('2d'), w = o.c.width, h = o.c.height, im = pics[src]; g.fillStyle = '#081a10'; g.fillRect(0, 0, w, h);
+    if (im) { const k = Math.max(w / im.width, h / im.height), fx = h > w ? e.focus ?? 0.5 : 0.5; g.drawImage(im, clamp(w / 2 - im.width * k * fx, w - im.width * k, 0), (h - im.height * k) * 0.3, im.width * k, im.height * k); }
+    else { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, e.tone === 'green' ? '#00602e' : '#101312'); q.addColorStop(1, e.tone === 'green' ? '#0f8a42' : '#0a3a20'); g.fillStyle = q; g.fillRect(0, 0, w, h); grid(g, w, h, 0.6, 150); const s = Math.min(420, w * 0.55); g.globalAlpha = 0.95; g.drawImage(art.symbol, (w - s) / 2, h / 2 - s * 0.285, s, s * 0.57); g.globalAlpha = 1; }
+    o.t.needsUpdate = true;
   }
-  for (const e of events) if (e.photo) { const i = new Image(); i.onload = () => { pics[e.photo] = i; if (events[ev] === e) drawEvent(); }; i.src = e.photo; }
+  const shots = e => e.photo ? [e.photo, ...(e.more || [])] : [];
+  function drawEvent() { const e = events[ev], s = shots(e), [a, b, c] = B.tvs; screenArt(a, s[0], e); screenArt(c, s[1] || s[0], e); screenArt(b, s[2] || s[0], e); }
+  for (const e of events) for (const src of shots(e).slice(0, 3)) { const i = new Image(); i.onload = () => { pics[src] = i; if (events[ev] === e) drawEvent(); }; i.src = src; }
   const setEvent = i => { ev = (i + events.length) % events.length; drawEvent(); onEvent(ev); };
 
   /* ---------- controles ---------- */
