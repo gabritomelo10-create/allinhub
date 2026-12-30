@@ -33,7 +33,7 @@ export async function createFacade(X, abertura = false) {
     const d = mat(await tex('assets/fachada-dentro.jpg'), new THREE.Matrix4().multiplyMatrices(o.projectionMatrix, o.matrixWorldInverse));
     wall(d, F - 3.4, -2.2, 9.6, -1.3, 6.5); // uma tela só, recuada: os móveis não deformam quando a câmera anda
     const ferro = new THREE.MeshBasicMaterial({ color: 0x14100d, side: THREE.DoubleSide, toneMapped: false }); for (const z of [1.52, 2.78]) wall(ferro, F - 0.03, z - 0.025, z + 0.025, 0, V[2]); wall(ferro, F - 0.03, V[0], V[1], 2.2, 2.24); wall(ferro, F - 0.03, V[0], V[1], 0, 0.05);
-    wall(new THREE.MeshBasicMaterial({ color: 0x1a120d, side: THREE.DoubleSide, toneMapped: false }), F + 0.01, V[1], 13.55, 2.2, 2.75);
+    wall(new THREE.MeshBasicMaterial({ color: 0x1a120d, side: THREE.DoubleSide, toneMapped: false }), F + 0.01, V[1], 8.78, 2.03, 2.75);
     wall(new THREE.MeshBasicMaterial({ color: 0x070707, side: THREE.DoubleSide, toneMapped: false }), F + 0.02, 4.6, 7.66, 1.93, 2.75); // sob a marquise a foto não enxerga a parede
   }
   // marquise
