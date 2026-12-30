@@ -3,14 +3,14 @@
 import { THREE, LEVE } from './kit.js';
 
 const PW = 1920, PH = 1080, FOCO = 1610, CEU = 316; // foco da câmera do drone, em pixels; altura da faixa de céu
-export const ARQUIVOS = [...['perto', 'longe'].map(n => `assets/fachada-${n}${LEVE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1'];
+export const ARQUIVOS = [...['perto', 'longe'].map(n => `assets/fachada-${n}${LEVE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp?v=2', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1'];
 // as imagens são abertas fora da linha principal, para a página não engasgar
 const tex = src => new Promise((ok, no) => { const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' }); l.load(src, b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; ok(t); }, undefined, no); });
 const TIPO = { uint16: Uint16Array, uint8: Uint8Array };
 
 // abertura: true monta também a recepção e o coworking por trás dos vidros, para o fundo da página
 export async function createFacade(X, abertura = false) {
-  const [perto, longe, ceuT, dentro, bin] = await Promise.all([...ARQUIVOS.slice(0, 3).map(tex), abertura ? tex(ARQUIVOS[3]) : null, fetch(ARQUIVOS[4]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })]);
+  const [perto, longe, ceuT, marca, simbolo, dentro, bin] = await Promise.all([...ARQUIVOS.slice(0, 3).map(tex), tex('assets/logo-branca.png'), tex('assets/simbolo.png'), abertura ? tex(ARQUIVOS[3]) : null, fetch(ARQUIVOS[4]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })]);
   const n = new DataView(bin).getUint32(0, true), partes = Object.fromEntries(JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))).map(p => [p.n, { ...p, a: new TIPO[p.t](bin, 4 + n + p.o, p.c) }]));
   const drone = new THREE.PerspectiveCamera(2 * Math.atan(PH / 2 / FOCO) * 180 / Math.PI, PW / PH, 1, 400);
   drone.position.set(X + 24.5, 9, 4.6); drone.rotation.set(-0.1755, Math.PI / 2, 0, 'YXZ'); drone.updateMatrixWorld(); drone.updateProjectionMatrix();
@@ -18,10 +18,34 @@ export async function createFacade(X, abertura = false) {
   const basico = o => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, ...o }); luzes.push(m); return m; };
   const peca = (q, m, cor) => { const g = new THREE.BufferGeometry(), p = partes[q + 'p']; g.setAttribute('position', new THREE.BufferAttribute(p.a, 3, true)); g.setIndex(new THREE.BufferAttribute(partes[q + 'i'].a, 1)); if (cor) g.setAttribute('color', new THREE.BufferAttribute(partes[q + 'c'].a, 3, true)); else g.setAttribute('uv', new THREE.BufferAttribute(partes[q + 'u'].a, 2, true)); const o = new THREE.Mesh(g, m); o.position.set(p.lo[0] - 21.5 + X, p.lo[1], p.lo[2]); o.scale.set(...p.d); o.frustumCulled = false; group.add(o); return o; };
   peca('A', basico({ map: perto })); peca('E', basico({ map: longe })); peca('F', basico({ vertexColors: true }), true);
+  const faixa = (pos, cor, idx, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, basico({ vertexColors: true, ...o })); m.frustumCulled = false; group.add(m); return m; };
+  // insulfilm preto nas janelas do coworking: o interior aparece só como uma sugestão, com um leve reflexo do céu em cima
+  faixa([F - 0.03, 3.6, 0.16, F - 0.03, 3.6, 7.62, F - 0.03, 5.05, 7.62, F - 0.03, 5.05, 0.16], [0.002, 0.002, 0.003, 0.002, 0.002, 0.003, 0.005, 0.007, 0.011, 0.005, 0.007, 0.011], [0, 1, 2, 0, 2, 3], { transparent: true, opacity: 0.93, depthWrite: false }).renderOrder = 4;
+  // telão de LED ao lado da porta: a marca do Hub em loop de 10 segundos, desenhada na hora, sem baixar vídeo
+  const relogio = { value: 0 }, led = new THREE.Mesh(new THREE.PlaneGeometry(2.92, 2.66), new THREE.ShaderMaterial({ uniforms: { t: relogio, marca: { value: marca }, simbolo: { value: simbolo } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t; uniform sampler2D marca, simbolo; varying vec2 u;
+float arte(sampler2D m, vec2 p, float larg, float prop){ vec2 q = p / vec2(larg, larg / prop) + 0.5; vec2 d = step(vec2(0.0), q) * step(q, vec2(1.0)); return texture2D(m, clamp(q, 0.0, 1.0)).a * d.x * d.y; }
+void main(){
+  vec2 p = (u - 0.5) * vec2(2.92, 2.6); float f = fract(t / 10.0), g = 6.2831853 * f, dg = p.x * 0.55 + p.y;
+  float ondas = 0.5 + 0.5 * sin(dg * 3.2 - g * 3.0), fio = smoothstep(0.985, 1.0, sin((p.x * 0.55 + abs(fract(p.x * 0.45 + 0.5) - 0.5) * 1.6 - p.y) * 7.0 + g * 4.0));
+  vec3 escuro = mix(vec3(0.0, 0.028, 0.012), vec3(0.0, 0.13, 0.05), ondas) + vec3(0.05, 0.5, 0.1) * fio * 0.35;
+  vec3 claro = mix(vec3(0.03, 0.36, 0.07), vec3(0.12, 0.62, 0.12), ondas) + fio * 0.1;
+  float corre = dg / 2.1; // cortina na diagonal, troca a cena duas vezes por volta
+  float cena = smoothstep(corre - 0.03, corre + 0.03, mix(-1.2, 1.2, smoothstep(0.42, 0.5, f))) * (1.0 - smoothstep(corre - 0.03, corre + 0.03, mix(-1.2, 1.2, smoothstep(0.92, 1.0, f))));
+  float cresce = 1.0 + 0.05 * sin(g), a = arte(marca, p, 2.35 * cresce, 3.519), b = arte(simbolo, p, 2.0 * (1.0 + 0.05 * cos(g)), 1.76);
+  float brilho = exp(-pow((dg - mix(-3.0, 3.0, fract(f * 2.0) * 1.4 - 0.1)) * 3.0, 2.0));
+  vec3 c = mix(mix(escuro, vec3(0.92), a), mix(claro, vec3(0.95), b), cena) + brilho * 0.16 * vec3(0.5, 1.0, 0.5);
+  vec2 k = smoothstep(vec2(0.0), vec2(0.012), u) * smoothstep(vec2(0.0), vec2(0.012), 1.0 - u); gl_FragColor = vec4(c * k.x * k.y, 1.0);
+  #include <colorspace_fragment>
+}` })); led.rotation.y = Math.PI / 2; led.position.set(F + 0.1, 1.38, 6.1); led.frustumCulled = false; led.onBeforeRender = () => { relogio.value = performance.now() / 1000 % 10; }; group.add(led);
+  // luz verde do telão na calçada
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: relogio }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float t; varying vec2 u; void main(){ float d = u.y * u.y * (1.0 - smoothstep(0.1, 0.5, abs(u.x - 0.5))); float s = smoothstep(4.4, 5.0, t) * (1.0 - smoothstep(9.4, 10.0, t)); gl_FragColor = vec4(vec3(0.12, 0.55, 0.14) * d * (0.18 + 0.3 * s), 1.0); }' })); m.rotation.set(-Math.PI / 2, 0, 0); const g = new THREE.Group(); g.add(m); g.rotation.y = Math.PI / 2; g.position.set(F + 1.2, 0.02, 6.1); m.renderOrder = 5; group.add(g); }
+  // telha ondulada da marquise
+  { const pos = [], cor = [], idx = []; let n = 0; for (let z = -14; z < 8.56; z += 0.03, n += 2) { const f = z * Math.PI / 0.18, y = 0.03 * Math.sin(f), c = 0.011 + 0.017 * (0.5 + 0.5 * Math.cos(f)) ** 2, v = Math.exp(-((z - 4) ** 2) / 5) * 0.012; pos.push(F, 3.525 + y, z, X + 2.53, 3.325 + y, z); cor.push(c, c * 0.95 + v, c * 0.9, c * 0.7, c * 0.66 + v * 0.3, c * 0.62); if (n) idx.push(n - 2, n - 1, n + 1, n - 2, n + 1, n); } faixa(pos, cor, idx); }
   // projeta uma imagem em um plano, vista de uma câmera fixa
   const projeta = (map, cam, corte, luz, x, z0, z1, y0, y1) => {
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: map }, pv: { value: new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse) }, corte: { value: corte }, luz }, vertexShader: 'uniform mat4 pv; varying vec4 q; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); q = pv * w; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `uniform sampler2D map; uniform float corte, luz; varying vec4 q; void main(){ vec2 u = q.xy / q.w * 0.5 + 0.5; u.y = 1.0 - (1.0 - u.y) / corte; if (corte < 1.0) u.x += 0.16 * luz; vec3 c = texture2D(map, clamp(u, 0.004, 0.996)).rgb; if (corte < 1.0) c = mix(vec3(0.006, 0.008, 0.009), c * (1.0 + 1.5 * luz), smoothstep(-0.03, 0.05, u.y)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}` });
+      fragmentShader: `uniform sampler2D map; uniform float corte, luz; varying vec4 q; void main(){ vec2 u = q.xy / q.w * 0.5 + 0.5; u.y = 1.0 - (1.0 - u.y) / corte; if (corte < 1.0) u.x = abs(u.x + 0.16 * luz); vec3 c = texture2D(map, clamp(u, 0.004, 0.996)).rgb; if (corte < 1.0) c = mix(vec3(0.006, 0.008, 0.009), c * (1.0 + 1.5 * luz), smoothstep(-0.03, 0.05, u.y)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}` });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, y0, z0, x, y0, z1, x, y1, z1, x, y0, z0, x, y1, z1, x, y1, z0], 3)); const o = new THREE.Mesh(g, m); o.frustumCulled = false; group.add(o); return o;
   };
   const noite = { value: abertura ? 0 : 1 }; projeta(ceuT, drone, CEU / PH, noite, -80, -260, 260, -60, 160);
@@ -36,7 +60,7 @@ export async function createFacade(X, abertura = false) {
   }
   const claro = luzes.map(m => m.color.clone());
   return {
-    group, drone, texturas: [perto, longe, ceuT, dentro].filter(Boolean),
+    group, drone, texturas: [perto, longe, ceuT, marca, simbolo, dentro].filter(Boolean),
     // de frente para o Hub: é daqui que começa a entrada no prédio
     fov: (w, h) => 2 * Math.atan(Math.max(9, 9 * h / w) / 2 / 16.98) * 180 / Math.PI,
     pose: cam => { cam.position.set(X + 17.2, 4.1, 3.9); cam.rotation.set(0, Math.PI / 2, 0); },

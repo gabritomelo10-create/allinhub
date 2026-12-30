@@ -14,8 +14,8 @@ export async function criaFundo(tela, area) {
   function mede() {
     w = area.clientWidth; h = area.clientHeight; if (!w || !h) return; r.setSize(w, h, false);
     const H = PE.matches ? h * 0.64 : Math.max(h, w * 9 / 16), W = H * 16 / 9; A = [1610 * H / 1080, W / 2 - (W - w) * (PE.matches ? 0.36 : 0.5), PE.matches ? H / 2 : h / 2];
-    const m = PE.matches ? Math.min(w * 0.94 / (ESQUERDA - DIREITA), h * 0.46 / TOPO) : Math.min(h * 0.86 / TOPO, w * 0.57 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
-    B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: h * 0.1 + TOPO * m } : { m, x: w * 0.985, y: Math.min(h * 0.95, h * 0.5 + TOPO * m * 0.56) }; // onde fica, na tela, o pé direito do Hub
+    const m = PE.matches ? Math.min(w * 0.84 / (ESQUERDA - DIREITA), h * 0.46 / TOPO) : Math.min(h * 0.66 / TOPO, w * 0.45 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
+    B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: h * 0.1 + TOPO * m } : { m, x: w * 0.985, y: h * 0.5 + TOPO * m * 0.51 }; // onde fica, na tela, o pé direito do Hub
   }
   new ResizeObserver(() => { mede(); mexe?.(); }).observe(area); mede();
   function camera(e, x, y, perto) { // e: 0 = foto, 1 = de frente para o Hub; perto: avanço até a porta quando a pessoa entra
@@ -26,19 +26,20 @@ export async function criaFundo(tela, area) {
   }
   const suave = t => t * t * t * (t * (t * 6 - 15) + 10);
   let vista = true, rodando = false, ultimo = 0, chega = 0, sai = 0, mexendo = true, mx = 0, my = 0, x = 0, y = 0, puxa = null, giro = 0, parado = false, antes = 0, tempos = [];
-  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && (dentro() ? sai < 1 : (!parado && mexendo) || sai > 0);
+  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && (dentro() ? sai < 1 : !parado || sai > 0);
   // aparelho que não acompanha: primeiro baixa a resolução, depois para e fica como imagem, já no enquadramento final
   function folego(t) {
     const d = t - antes; antes = t; if (d > 400) return; tempos.push(d); if (tempos.length < 30) return;
-    const meio = tempos.sort((a, b) => a - b)[15]; tempos = []; if (meio < 45) return;
+    const meio = tempos.sort((a, b) => a - b)[15]; tempos = []; if (meio < (mexendo ? 45 : 110)) return;
     if (nitidez > 0.8) { nitidez = Math.max(0.75, nitidez * 0.6); r.setPixelRatio(nitidez); mede(); } else if (chega === 1) parado = true;
   }
+  // com a câmera parada, só o telão se mexe: menos quadros
   function quadro(t) {
-    if (!livre()) { rodando = false; return; } requestAnimationFrame(quadro); if (LEVE && t - ultimo < 30) return; folego(t); const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t; 
+    if (!livre()) { rodando = false; return; } requestAnimationFrame(quadro); if (t - ultimo < (mexendo ? LEVE ? 30 : 0 : LEVE ? 60 : 38)) return; folego(t); const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t; 
     chega = Math.min(1, chega + dt / 3.6); sai = dentro() ? Math.min(1, sai + dt / 0.9) : 0;
     if (!puxa) giro *= Math.exp(-dt * 0.5);
     const ax = Math.max(-1, Math.min(1, mx * 0.8 + giro)), ay = my * 0.7, k = 1 - Math.exp(-dt * (puxa ? 9 : 2.6)); x += (ax - x) * k; y += (ay - y) * k;
-    mexendo = chega < 1 || sai > 0 || !!puxa || Math.abs(ax - x) + Math.abs(ay - y) + Math.abs(giro) > 0.002; // parada, a fachada não gasta nada do aparelho
+    mexendo = chega < 1 || sai > 0 || !!puxa || Math.abs(ax - x) + Math.abs(ay - y) + Math.abs(giro) > 0.002; 
     camera(suave(chega), x, y, sai * sai); r.render(cena, cam);
   }
   const acorda = () => { if (!rodando && livre()) { rodando = true; ultimo = performance.now(); requestAnimationFrame(quadro); } };
