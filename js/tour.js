@@ -1,6 +1,6 @@
 // Passeio: câmera, caminhada, rotas, troca de layouts e telas da plenária.
 import { THREE, F, merged } from './kit.js';
-import { build, loadArt, UP, STAIR, font, wrap, grid } from './building.js';
+import { build, loadArt, telaMarca, UP, STAIR, font, wrap, grid } from './building.js';
 import { LAYOUTS, tierHeight } from './layouts.js';
 import { createFacade } from './facade.js';
 
@@ -13,7 +13,6 @@ export const PLACES = {
   salao: { name: 'Recepção', x: 17.75, z: 1.75, lv: 0, yaw: -1.33, pitch: -0.1 }, // recepção vista de dentro, para ver os layouts
   auditorio: { name: 'Auditório', x: 12.05, z: 6.8, lv: 0, yaw: 0, pitch: 0 },
   plenaria: { name: 'Plenária', x: 6.75, z: 0.75, lv: 1, yaw: -0.36, pitch: -0.03 },
-  eventos: { name: 'Plenária', x: 3.42, z: 7.05, lv: 1, yaw: Math.PI / 2, pitch: -0.07 },
 };
 // Só nestas salas a pessoa anda por conta própria. O resto do prédio é passagem.
 export const LIVRES = ['auditorio', 'plenaria'];
@@ -27,15 +26,15 @@ const VIEWS = {
 // nomes que aparecem na vista de cima: x0, z0, x1, z1; vale o primeiro que contém o ponto
 const NOMES = [[
   [10.4, 4.8, 13.7, 6.45, 'Cabine de controle'], [3.2, 13.45, 21.4, 14.95, 'Palco'], [3.2, 4.8, 21.4, 13.45, 'Auditório'],
-  [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Lounge'], [0, 1.9, 3.2, 4.8, 'Banheiros'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
+  [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Lounge'], [0, 1.9, 1.45, 4.38, 'Copa de apoio'], [0, 8.36, 1.95, 10.36, 'Banheiro acessível'], [0, 1.9, 3.2, 10.36, 'Banheiros'], [0, 10.36, 3.2, 13.6, 'Apoio da equipe'], [0, 13.6, 3.2, 15, 'Depósito de cadeiras'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
 ], [
   [0, 0, 7.9, 10.6, 'Plenária'], [7.9, 1.28, 10.4, 3.2, 'TI e servidores'], [7.9, 3.2, 13, 7.1, 'Estúdio'], [7.9, 7.1, 13, 10.6, 'Sala de reunião'],
-  [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 17.5, 4.05, 'Sala de conversa'], [17.5, 0, 19.5, 1.85, 'Cabine individual'], [19.5, 0, 21.5, 1.85, 'Cabine individual'],
-  [6.4, 12.1, 8.05, 15, 'Sala'], [8.05, 12.1, 10.4, 15, 'Escritório'], [10.4, 12.1, 12.8, 15, 'Escritório'], [12.8, 12.1, 15.2, 15, 'Escritório'], [15.2, 12.1, 17.7, 15, 'Escritório'], [17.7, 12.1, 21.5, 15, 'Escritório'],
-  [6.4, 10.6, 21.5, 12.1, 'Circulação'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 1.3, 21.5, 10.6, 'Coworking'],
+  [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 17.5, 2.2, 'Cabine 1'], [14.2, 2.2, 17.5, 3.1, 'Cabine 2'], [14.2, 3.1, 17.5, 4.05, 'Cabine 3'], [17.5, 0, 21.5, 2.3, 'Sala de reunião'],
+  ...[6.4, 8.65, 10.9, 13.15, 15.4].map((x, i) => [x, 12.1, x + 2.25, 15, `Escritório ${i + 1}`]), [17.65, 12.1, 21.5, 15, 'Escritório 6'],
+  [6.4, 10.6, 21.5, 12.1, 'Circulação'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 4.05, 21.5, 10.6, 'Coworking'], [17.5, 2.3, 21.5, 4.05, 'Coworking'], [13, 1.3, 14.2, 4.05, 'Circulação'],
 ]];
 // ajustes para tela em pé
-const TALL = { recepcao: { yaw: -0.02 }, eventos: { x: 4.2, z: 3.85, yaw: Math.PI / 2, pitch: 0.12 } };
+const TALL = { recepcao: { yaw: -0.02 } };
 const roomAt = (x, z, lv) => {
   if (lv === 0) return x > W0 ? 'rua' : z > 4.8 && x > 3.2 ? 'auditorio' : x > 10.6 ? 'recepcao' : 'cafe';
   if (x < 7.9 && z < 10.6) return 'plenaria'; if (x < 13 && z > 7.1 && z < 10.6) return 'reuniao'; if (x < 13 && z > 3.2 && z < 7.1) return 'estudio';
@@ -43,7 +42,7 @@ const roomAt = (x, z, lv) => {
 };
 const W0 = 21.5;
 
-export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked, onView, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], events, reduced }) {
+export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], reduced }) {
   const art = await loadArt();
   const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.6 : 2);
@@ -175,7 +174,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
       moving = 1;
     } else if (settle) { const e = 1 - Math.exp(-dt * 5); yaw += angle(yaw, settle.yaw) * e; pitch += (settle.pitch - pitch) * e; if (Math.abs(angle(yaw, settle.yaw)) < 0.004) settle = null; }
     bob += dt * moving * 8; const ty = floor() + EYE; camY += (ty - camY) * (1 - Math.exp(-dt * 14));
-    cam.position.set(me.x, camY + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
+    cam.position.set(me.x, camY + Math.max(0, -zoom) * 0.75 + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
   }
   let settle = null, view = 'andar', orbit = 0;
   const at3 = new THREE.Vector3();
@@ -197,11 +196,11 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
       const base = Math.atan2(...v.top);
       // gira a sala 90 graus quando ela aproveita melhor a tela deitada ou em pé
       if (quarter === null) quarter = fitTop(v, base + Math.PI / 2, t).d < fitTop(v, base, t).d * 0.88 ? Math.PI / 2 : 0;
-      const f = fitTop(v, base + quarter + orbit, shown); cam.position.copy(f.p); cam.lookAt(at3.copy(f.p).add(f.f));
+      const f = fitTop(v, base + quarter + orbit, shown); cam.position.copy(f.p).addScaledVector(f.f, f.d * zoom * (zoom < 0 ? 0.6 : 0.5)); cam.lookAt(at3.copy(cam.position).add(f.f));
     }
   }
   function setView(v) {
-    if (v !== 'andar' && (!VIEWS[room] || me.lv === 's')) return; if (v !== 'andar') walk = settle = null; view = v; orbit = orbitTo = 0; nomear(); quarter = shown = null; lens(); visible(); if (v === 'andar') camY = floor() + EYE; shadowDirty = 2; onView(v);
+    if (v !== 'andar' && (!VIEWS[room] || me.lv === 's')) return; if (v !== 'andar') walk = settle = null; view = v; orbit = orbitTo = 0; zoom = zoomTo = 0; nomear(); quarter = shown = null; lens(); visible(); if (v === 'andar') camY = floor() + EYE; shadowDirty = 2; onView(v);
   }
   function visible() {
     const inn = mode === 'dentro', r = inn ? roomAt(me.x, me.z, me.lv === 's' ? (me.x > 15 ? 0 : 1) : me.lv) : 'rua', st = me.lv === 's';
@@ -211,19 +210,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     light(r); if (inn && r !== room) { room = r; onRoom(r); }
   }
 
-  /* ---------- telas de eventos ---------- */
-  const pics = {}; let ev = 0;
-  // cada tela mostra uma foto diferente do evento; sem foto, entra a arte do Hub
-  function screenArt(o, src, e) {
-    const g = o.c.getContext('2d'), w = o.c.width, h = o.c.height, im = pics[src]; g.fillStyle = '#081a10'; g.fillRect(0, 0, w, h);
-    if (im) { const k = Math.max(w / im.width, h / im.height), fx = h > w ? e.focus ?? 0.5 : 0.5; g.drawImage(im, clamp(w / 2 - im.width * k * fx, w - im.width * k, 0), (h - im.height * k) * 0.3, im.width * k, im.height * k); }
-    else { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, e.tone === 'green' ? '#00602e' : '#101312'); q.addColorStop(1, e.tone === 'green' ? '#0f8a42' : '#0a3a20'); g.fillStyle = q; g.fillRect(0, 0, w, h); grid(g, w, h, 0.6, 150); const s = Math.min(420, w * 0.55); g.globalAlpha = 0.95; g.drawImage(art.symbol, (w - s) / 2, h / 2 - s * 0.285, s, s * 0.57); g.globalAlpha = 1; }
-    o.t.needsUpdate = true;
-  }
-  const shots = e => e.photo ? [e.photo, ...(e.more || [])] : [];
-  function drawEvent() { const e = events[ev], s = shots(e), [a, b, c] = B.tvs; screenArt(a, s[0], e); screenArt(c, s[1] || s[0], e); screenArt(b, s[2] || s[0], e); }
-  for (const e of events) for (const src of shots(e).slice(0, 3)) { const i = new Image(); i.onload = () => { pics[src] = i; if (events[ev] === e) drawEvent(); }; i.src = src; }
-  const setEvent = i => { ev = (i + events.length) % events.length; drawEvent(); onEvent(ev); };
+  ['marca', 'frase', 'lema'].forEach((tipo, i) => { const { c, t } = B.tvs[i]; telaMarca(c.getContext('2d'), c.width, c.height, art, tipo); t.needsUpdate = true; }); // telas da plenária
 
   /* ---------- controles ---------- */
   const el = canvasEl.parentElement; let drag = null; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -258,8 +245,23 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
 
   /* ---------- quadro ---------- */
   function size() { const r = el.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); renderer.setSize(w, h, false); cam.aspect = w / h; quarter = null; lens(); need = true; }
-  const inside = () => cam.aspect > 1 ? 62 : 74;
-  function lens() { if (mode === 'fora' || mode === 'voo') cam.fov = rua.fov(el.clientWidth, el.clientHeight) + (inside() - rua.fov(el.clientWidth, el.clientHeight)) * ease(clamp(voo * 1.3 - 0.3, 0, 1)); else cam.fov = view === 'cima' ? 40 : cam.aspect > 1 ? 62 : 74; cam.updateProjectionMatrix(); }
+  const inside = () => { const b = cam.aspect > 1 ? 62 : 74; return zoom < 0 ? b - zoom * (cam.aspect > 1 ? 26 : 22) : b - zoom * 30; };
+  // zoom de -1 (afasta e sobe um pouco a câmera) a 1 (aproxima)
+  let zoom = 0, zoomTo = 0; const zoomBy = d => { zoomTo = clamp(zoomTo + d, -1, 1); };
+  function zoomTick(dt) { if (Math.abs(zoomTo - zoom) < 0.002) return; zoom += (zoomTo - zoom) * (reduced ? 1 : 1 - Math.exp(-dt * 9)); lens(); }
+  canvasEl.addEventListener('wheel', e => { if (mode !== 'dentro') return; e.preventDefault(); zoomBy(-clamp(e.deltaY, -120, 120) * 0.0022); }, { passive: false });
+  const dedos = new Map(); let pinca = 0; // dois dedos no celular
+  canvasEl.addEventListener('pointerdown', e => { dedos.set(e.pointerId, e); if (dedos.size === 2) { drag = null; const [a, b] = [...dedos.values()]; pinca = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
+  canvasEl.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); if (dedos.size !== 2) return; const [a, b] = [...dedos.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); zoomBy((d - pinca) / 180); pinca = d; });
+  for (const t of ['pointerup', 'pointercancel']) canvasEl.addEventListener(t, e => dedos.delete(e.pointerId));
+  // desloca o centro da imagem para o espaço que sobra ao lado das fotos
+  const desvio = [0, 0];
+  function centrar(dt) {
+    const w = el.clientWidth, h = el.clientHeight, a = mode === 'dentro' && view === 'andar' ? area() : null, k = reduced ? 1 : 1 - Math.exp(-dt * 6), alvo = a ? [((1 - a[2]) * w) / 2, w > h ? 0 : (0.5 - (a[1] + a[3]) / 2) * h] : [0, 0];
+    for (const i of [0, 1]) desvio[i] = a ? desvio[i] + (alvo[i] - desvio[i]) * k : 0;
+    if (Math.abs(desvio[0]) + Math.abs(desvio[1]) < 0.5) { if (cam.view?.enabled) cam.clearViewOffset(); } else cam.setViewOffset(w, h, desvio[0], desvio[1], w, h);
+  }
+  function lens() { if (mode === 'fora' || mode === 'voo') cam.fov = rua.fov(el.clientWidth, el.clientHeight) + (inside() - rua.fov(el.clientWidth, el.clientHeight)) * ease(clamp(voo * 1.3 - 0.3, 0, 1)); else cam.fov = view === 'cima' ? 40 : inside(); cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(el);
   let last = 0, seen = true, need = true, slow = 0, frames = 0; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(el);
   const tv = new THREE.Vector3(), tq = new THREE.Quaternion(), lm = new THREE.Matrix4();
@@ -267,6 +269,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
   function frame(now) {
     requestAnimationFrame(frame); if (!seen && mode === 'fora') { last = now; return; } if (mode === 'fora' && frames > 4 && !document.body.classList.contains('passeio')) { last = now; return; } // fora do passeio aparece a foto da fachada
     const raw = now - last, dt = Math.min(0.2, raw / 1000); last = now;
+    centrar(dt); zoomTick(dt);
     if (mode === 'fora') rua.pose(cam);
     else if (fly) { // do quadro do vídeo até a recepção
       fly.t = Math.min(1, fly.t + Math.min(dt, 0.2) * passo / fly.d); voo = ease(fly.t); lens(); cam.position.copy(fly.c.getPoint(voo)); cam.quaternion.slerpQuaternions(fly.a, fly.b, ease(clamp(voo * 1.25, 0, 1))); const g = ease(clamp((voo - 0.72) / 0.28, 0, 1)); if (g) cam.quaternion.slerp(fly.e, g);
@@ -285,9 +288,9 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     mode = 'voo'; voo = 0; rua.pose(cam); lens(); visible(); light('recepcao'); const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, p0 = cam.position.clone();
     fly = { t: 0, d: 3.2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, EYE, f.z], [f.x + Math.sin(f.yaw), EYE + 0.02, f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, EYE, f.z)], false, 'centripetal') };
   }
-  function leave() { view = 'andar'; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
+  function leave() { view = 'andar'; zoom = zoomTo = 0; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 
-  setLayout('recepcao', 'estar', true); setLayout('auditorio', 'escolar', true); setLayout('plenaria', 'bancadas', true); setEvent(0); rua.pose(cam); size(); visible();
+  setLayout('recepcao', 'estar', true); setLayout('auditorio', 'escolar', true); setLayout('plenaria', 'bancadas', true); rua.pose(cam); size(); visible();
   renderer.compile(scene, cam); requestAnimationFrame(t => { last = t; frame(t); onReady(); });
-  return { quadro: t => { passo = 0; if (fly) fly.t = t; }, enter, leave, goTo, setView, nomear, turn, setLayout, setEvent, stick, walls: B.walls, stair: STAIR, state: () => ({ x: me.x, z: me.z, lv: me.lv, yaw, pitch, mode, view, room, walking: !!walk, ratio }), pose: (x, z, lv, y, p = 0) => { Object.assign(me, { x, z, lv }); yaw = y; pitch = p; walk = settle = null; camY = floor() + EYE; } };
+  return { quadro: t => { passo = 0; if (fly) fly.t = t; }, enter, leave, goTo, setView, zoomBy, nomear, turn, setLayout, stick, walls: B.walls, stair: STAIR, state: () => ({ x: me.x, z: me.z, lv: me.lv, yaw, pitch, mode, view, room, walking: !!walk, ratio }), pose: (x, z, lv, y, p = 0) => { Object.assign(me, { x, z, lv }); yaw = y; pitch = p; walk = settle = null; camY = floor() + EYE; } };
 }

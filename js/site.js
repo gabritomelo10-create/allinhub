@@ -44,7 +44,7 @@ function toOrder(r) {
   close3D(); $('f-sala').value = r; fillLayouts(); $('f-layout').value = chosen[r]; if (sim.on) $('f-pessoas').value = sim.n; if (sim.tipo) $('f-tipo').value = simT.selectedOptions[0].textContent; brief();
   $('pedido').scrollIntoView({ behavior: 'instant' }); $('f-data').focus({ preventScroll: true });
 }
-const openSim = () => open3D('auditorio', () => { if (matchMedia('(pointer: fine)').matches) simQ.focus({ preventScroll: true }); });
+const openSim = () => open3D('auditorio', () => abrir(true));
 $('s3d').onclick = $('sim-hero').onclick = openSim;
 
 /* ---------- eventos ---------- */
@@ -63,7 +63,7 @@ $('cartoes').append(...EVENTS.map(e => {
 let turnD = 0; setInterval(() => { if (parado || document.hidden || body.classList.contains('passeio')) return; const d = decks[turnD++ % decks.length]; if (d.seen && !d.hold) d.go(1); }, 1700);
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
 $('pausa').onclick = () => { parado = !parado; decks.forEach(d => d.hold = false); pausa(); if (parado) cine.pause(); else cine.play().catch(() => {}); }; pausa();
-$('ev3d').onclick = () => open3D('eventos', () => { tab = 'eventos'; panel(); photo(); });
+$('ev3d').onclick = () => open3D('auditorio');
 
 /* ---------- pedido ---------- */
 function fillLayouts() { const s = $('f-layout'), keep = s.value; s.replaceChildren(...LAYOUTS[$('f-sala').value].map(l => el('option', { value: l.id, textContent: `${l.name}, ${seatLabel(l)}` }))); if ([...s.options].some(o => o.value === keep)) s.value = keep; }
@@ -93,95 +93,97 @@ const topo = () => $('topo').classList.toggle('solid', scrollY > innerHeight * 0
 { const links = document.querySelectorAll('#menu a, #base a'), io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.toggleAttribute('data-on', a.hash === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50%' }); document.querySelectorAll('main > section').forEach(x => io.observe(x)); }
 
 /* ---------- passeio 3D ---------- */
-let tour = null, tab = 'eventos', here = 'recepcao', ev = 0, pending = null, raf = 0, back = null;
+let tour = null, aberto = false, todos = false, here = 'recepcao', pending = null, back = null; // aberto: simulador no lugar das fotos
 const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria', 'Plenária']];
 const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
+// fotos de cada ambiente, com a legenda que aparece sobre elas
 const PHOTOS = {
-  recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'evento-imersao-club-2.jpg', 'evento-food-summit-2.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'],
-};
+  recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg', 'espaco-cafe.jpg'].map((p, i) => [p, `${i < 3 ? 'Recepção' : 'Café'}, imagem do projeto`]),
+  auditorio: [['summit-1', 1], ['imersao-club-4'], ['imersao-club-1'], ['imersao-club-2'], ['food-imersao-1', 2], ['imersao-club-5'], ['summit-3', 1], ['imersao-club-3'], ['summit-2', 1], ['imersao-club-6'], ['summit-4', 1], ['imersao-club-7'], ['imersao-club-8'], ['summit-5', 1]].map(([f, e = 0]) => [`evento-${f.replace(/^summit/, 'food-summit')}.jpg`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
+  plenaria: [['foto-plenaria.jpg', 'Plenária, imagem do projeto'], ['espaco-plenaria.jpg', 'Plenária, imagem do projeto']],
+}; PHOTOS.cafe = PHOTOS.recepcao.slice(3);
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
-const PASS = 'Aqui é só passagem. Escolha auditório ou plenária para andar livre.';
+const PASS = 'Para andar livre, escolha Auditório ou Plenária.';
 const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária' }; // o resto do andar de cima é só passagem
 $('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
 function results(r) {
-  const l = layoutOf(r), fit = sim.on ? matches(r) : LAYOUTS[r], out = [], fim = el('div', { className: 'fim' });
+  const l = layoutOf(r), fit = sim.on ? matches(r) : LAYOUTS[r], curta = todos || fit.length < 7 ? fit : [...new Set([l, ...fit])].slice(0, 4), out = [], fim = el('div', { className: 'fim' });
   if (fit.length) {
-    const list = el('div', { className: 'lista' }); list.append(...fit.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
-    out.push(el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list);
+    const list = el('div', { className: 'lista' }); list.append(...curta.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
+    out.push(el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
   } else {
     const other = FREE.find(o => o !== r && matches(o).length);
     out.push(el('p', { className: 'nao', textContent: other ? `Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
-    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; tour.setLayout(other, chosen[other], true); tab = 'layouts'; tour.goTo(other); }));
+    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; tour.setLayout(other, chosen[other], true); tour.goTo(other); }));
     out.push(fim);
   }
-  if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' })); if (sim.on) fim.append(btn('Ver todos', () => { sim.on = false; sim.tipo = simT.value = ''; simShow(); panel(); }, undefined, 'Ver todos os formatos'));
+  if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' }));
   return out;
 }
 function layoutPanel(r) { simRes.replaceChildren(...results(r)); return FREE.includes(r) ? [simBox, simRes] : [simRes]; }
 function panel() {
-  const p = $('painel');
-  if (here === 'recepcao') p.replaceChildren(el('h3', { textContent: 'Bem-vindos ao Hub' }), el('p', { textContent: 'O auditório fica à esquerda e a plenária no andar de cima.' }), el('div', { className: 'lista ir2' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria'))), Object.assign(btn('Simular meu evento', () => tour.goTo('auditorio')), { className: 'madeira' }), ...layoutPanel('recepcao'));
-  else if (here === 'auditorio') p.replaceChildren(...layoutPanel('auditorio'));
-  else if (here === 'plenaria') {
-    const tabs = el('div', { className: 'abas' }, btn('Eventos', () => { tab = 'eventos'; panel(); photo(); tour.goTo('eventos'); }, tab === 'eventos'), btn('Layouts', () => { tab = 'layouts'; panel(); photo(); tour.goTo('plenaria'); }, tab === 'layouts'));
-    const e = EVENTS[ev]; p.replaceChildren(tabs, ...(tab === 'layouts' ? layoutPanel('plenaria') : [el('p', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }), el('div', { className: 'pn' }, btn('←', () => tour.setEvent(ev - 1), undefined, 'Evento anterior'), btn('→', () => tour.setEvent(ev + 1), undefined, 'Próximo evento'))]));
-  } else p.replaceChildren();
+  const p = $('painel'); $('hud').classList.toggle('simulando', aberto); $('simular').setAttribute('aria-expanded', aberto); $('simular').textContent = aberto ? 'Ver fotos' : 'Simular evento';
+  if (!aberto) return p.replaceChildren();
+  if (FREE.includes(here)) p.replaceChildren(...layoutPanel(here));
+  else p.replaceChildren(el('h3', { textContent: 'Onde vai ser o evento?' }), el('div', { className: 'lista onde3d' }, btn('Auditório', () => tour.goTo('auditorio')), btn('Plenária', () => tour.goTo('plenaria'))), el('p', { className: 'data', textContent: 'Ou arrume a recepção para receber o público' }), ...layoutPanel('recepcao'));
 }
-function onRoom(r) { if (r === 'rua') return; if (FREE.includes(r) && !FREE.includes(here)) hint(WALK); here = r; $('hud').classList.toggle('livre', VISTAS.includes(r)); $('hud').classList.toggle('passagem', !FREE.includes(r)); shot = 0; photo(); $('sala').textContent = TITLES[r] || 'Andar de cima'; $('ir').querySelectorAll('button').forEach(b => { b.setAttribute('aria-current', b.dataset.id === r); if (b.dataset.id === r) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); panel(); }
-// foto do ambiente, sempre ao lado do 3D
-let shot = 0;
+function abrir(on) { aberto = on; todos = false; panel(); shot = 0; photo(); if (on && matchMedia('(pointer: fine)').matches && FREE.includes(here)) simQ.focus({ preventScroll: true }); }
+$('simular').onclick = () => abrir(!aberto);
+function onRoom(r) {
+  if (r === 'rua') return; const chegou = r !== here; here = r; if (chegou && FREE.includes(r)) hint(WALK); $('hud').classList.toggle('livre', VISTAS.includes(r)); $('hud').classList.toggle('passagem', !FREE.includes(r));
+  $('sala').textContent = TITLES[r] || 'Andar de cima'; $('ir').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.id === r)); todos = false; if (chegou) shot = 0; panel(); photo();
+}
+// fotos do ambiente, em destaque ao lado do 3D
+let shot = 0, minis = '';
+const lista = () => aberto && LAYOUTS[here] ? layoutOf(here).photos : PHOTOS[here] || PHOTOS.recepcao;
 function photo() {
-  const own = LAYOUTS[here] ? layoutOf(here).photos : [], list = [...own, ...(PHOTOS[here] || PHOTOS.recepcao).filter(p => !own.some(o => o[0] === p)).map(p => [p, ''])], n = list.length, name = TITLES[here] || 'Recepção'; shot = (shot + n) % n;
-  $('foto').hidden = here === 'plenaria' && tab === 'eventos'; // as fotos já estão nas telas
-  $('foto-img').src = `assets/${list[shot][0]}`; $('foto-img').alt = list[shot][1] || `${name} do ALL IN HUB`; $('foto-nome').textContent = n > 1 ? `Foto ${shot + 1} de ${n}` : 'Foto do ambiente';
-  $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
+  const list = lista(), n = list.length, caixa = $('minis'); $('foto').hidden = !n; if (!n) return; shot = (shot + n) % n; const [src, nome] = list[shot];
+  $('foto-img').src = `assets/${src}`; $('foto-img').alt = $('foto-nome').textContent = nome || TITLES[here] || 'ALL IN HUB'; $('foto-n').textContent = n > 1 ? `${shot + 1} de ${n}` : ''; $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
+  if (minis !== (minis = list.map(p => p[0]).join())) caixa.replaceChildren(...list.map(([p, t], i) => { const b = btn('', () => { shot = i; photo(); }, false, `Foto ${i + 1}, ${t}`); b.append(el('img', { src: `assets/${p}`, alt: '', loading: 'lazy' })); return b; }));
+  caixa.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === shot)); const a = caixa.children[shot]; if (a) caixa.scrollTo({ left: a.offsetLeft - caixa.clientWidth / 2 + a.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
 }
 $('foto-ant').onclick = () => { shot--; photo(); }; $('foto-prox').onclick = () => { shot++; photo(); };
+{ let x0 = null; const f = $('foto'); f.addEventListener('pointerdown', e => { x0 = e.clientX; }); f.addEventListener('pointerup', e => { const d = e.clientX - x0; if (x0 !== null && Math.abs(d) > 40 && lista().length > 1) { shot -= Math.sign(d); photo(); f.dataset.arrastou = 1; setTimeout(() => delete f.dataset.arrastou, 50); } x0 = null; }); }
+// as fotos passam sozinhas até a pessoa mexer nelas
+let mexeu = reduced; for (const t of ['pointerdown', 'focusin', 'keydown']) $('lado').addEventListener(t, () => { mexeu = true; });
+setInterval(() => { if (!mexeu && !aberto && !document.hidden && !$('hud').hidden && !$('lado').matches(':hover')) { shot++; photo(); } }, 4500);
 function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
-$('foto-abrir').onclick = () => zoom(!$('foto').classList.contains('grande')); $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
+$('foto-abrir').onclick = () => { if (!$('foto').dataset.arrastou) zoom(!$('foto').classList.contains('grande')); }; $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
 // visões da sala
 let nomeT; function onNome(n, e) { // etiqueta que segue o ponteiro; no toque, some sozinha
   const q = $('nome'), r = $('hud').getBoundingClientRect(); clearTimeout(nomeT); q.hidden = !n; if (!n) return;
   q.textContent = n; const w = q.offsetWidth / 2 + 8; q.style.left = Math.min(r.width - w, Math.max(w, e.clientX - r.left)) + 'px'; q.style.top = Math.max(48, e.clientY - r.top) + 'px'; if (e.pointerType === 'touch') nomeT = setTimeout(() => tour.nomear(), 2500);
 }
 const VHINT = { cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque para ver o nome. Toque de novo para entrar.' : 'Passe o mouse para ver os nomes. Clique em uma sala para descer.' };
-$('visao').querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === tour.state().view) return; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v] || (FREE.includes(here) ? WALK : PASS)); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); });
+$('cima').onclick = () => { const v = tour.state().view === 'cima' ? 'andar' : 'cima'; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v] || (FREE.includes(here) ? WALK : '')); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); };
+$('zoom').querySelectorAll('button').forEach(b => b.onclick = () => tour.zoomBy(+b.dataset.z));
 $('giro').querySelectorAll('button').forEach(b => b.onclick = () => tour.turn(b.dataset.g * Math.PI / 6));
 // parte da tela sem painéis, em frações: esquerda, topo, direita, base
 function area() {
-  const s = $('stage').getBoundingClientRect(), p = $('painel').getBoundingClientRect(), v = $('visao').getBoundingClientRect(), g = $('giro').getBoundingClientRect(), f = $('foto').getBoundingClientRect(), tall = s.height > s.width, side = !tall && p.width && p.left > s.width * 0.5;
-  const top = Math.max(side || !p.width ? 0 : p.bottom, tall && f.top < s.height / 2 ? f.bottom : 0, v.top < s.height / 2 ? v.bottom : 0, 64) + 12, low = Math.min(g.top, side || f.top < s.height / 2 ? 1e5 : f.top) - 12, right = side ? p.left - 16 : s.width - 14;
+  const s = $('stage').getBoundingClientRect(), p = $('lado').getBoundingClientRect(), g = $('giro').getBoundingClientRect(), b = $('barra-3d').getBoundingClientRect(), side = s.width > s.height;
+  const top = Math.max(side ? 0 : p.bottom, 64) + 12, low = (g.height ? g.top : b.top) - 12, right = side && p.width ? p.left - 16 : s.width - 14;
   return [14 / s.width, top / s.height, right / s.width, Math.max(low, top + 120) / s.height];
 }
-function onView(v) { press($('visao'), 'v', v); $('hud').classList.toggle('vista', v !== 'andar'); }
-let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 7000); }
+function onView(v) { const c = v === 'cima'; $('cima').setAttribute('aria-pressed', c); $('cima').textContent = c ? 'Voltar a andar' : 'Vista de cima'; $('hud').classList.toggle('vista', c); }
+let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 4500); }
 function open3D(place = 'recepcao', then) {
   if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
   for (const r in chosen) tour.setLayout(r, chosen[r], true); // o 3D abre com os layouts escolhidos na página
-  back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : PASS); zoom(false); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
+  back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : ''); zoom(false); abrir(false); $('cena').focus({ preventScroll: true }); then?.(); };
   if (place === 'recepcao' && !reduced) { scrollTo({ top: 0, behavior: 'instant' }); body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
-function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); cancelAnimationFrame(raf); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
+function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
 $('tour-topo').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
-// mapa do andar
-function map() {
-  raf = requestAnimationFrame(map); const c = $('mapa'); if (!c.offsetWidth) return; const g = c.getContext('2d'), s = tour.state(), k = 18.6, ox = 15, oy = 12, lv = s.lv === 's' ? (s.x > 14.8 ? 0 : 1) : s.lv; g.clearRect(0, 0, 430, 300);
-  // a rua fica à direita do mapa
-  g.fillStyle = 'rgba(103,196,101,.35)'; const st = tour.stair; g.fillRect(ox + st.x0 * k, oy + st.z0 * k, (st.x1 - st.x0) * k, (st.z1 - st.z0) * k); g.fillStyle = 'rgba(255,255,255,.85)';
-  for (const [a, b, d, e, stair] of tour.walls[lv]) if (!stair) g.fillRect(ox + a * k, oy + b * k, Math.max(3, (d - a) * k), Math.max(3, (e - b) * k));
-  g.save(); g.translate(ox + s.x * k, oy + s.z * k); g.rotate(Math.PI / 2 - s.yaw); g.fillStyle = '#67c465'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.lineTo(-10, -10); g.fill(); g.restore();
-}
 // controle de toque
 { const st = $('stick'), kn = st.firstElementChild; let id = null; const set = (x, y) => { tour.stick.x = x; tour.stick.y = y; kn.style.transform = `translate(${x * 34}px,${y * 34}px)`; };
   const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const n = Math.max(1, Math.hypot(x, y)); set(x / n, y / n); };
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); hint(); }); st.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0, 0); } }); }
 
-let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-anel').style.strokeDasharray = `${p} 100`; if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
+let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e o mesmo quadro vira 3D e entra pela porta
 let boas = 0;
@@ -201,7 +203,7 @@ async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, onNome, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { reduced, onRoom, onView, onNome, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
     window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
   } catch (err) { failed = true; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
