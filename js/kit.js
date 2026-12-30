@@ -74,7 +74,7 @@ export function makeMaterials() {
     slat: std({ map: tiled(256, 64, 0.32, 1, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1310'; g.fillRect(i * 64, 0, 64, h); g.fillStyle = '#8c5430'; g.fillRect(i * 64 + 10, 0, 44, h); g.fillStyle = '#a5663d'; g.fillRect(i * 64 + 14, 0, 12, h); } }), roughness: 0.6 }),
     brick: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#a86a4e', '#b27659', '#9a5f47', '#bb8263', '#a87053'], '#a39483')), roughness: 0.95 }),
     brickD: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#6b3a28', '#7a4430', '#5d3223', '#84492f', '#70402c'], '#3a2c25')), roughness: 0.95 }),
-    carpet: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#97918a', 0.03)(g, w, h); speckle(g, w, h, 26000, 0.3, 2.6); }), roughness: 1 }),
+    carpet: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#5b5b5f', 0.03)(g, w, h); speckle(g, w, h, 26000, 0.3, 2.6); }), roughness: 1 }),
     carpetD: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#6d6a68', 0.04)(g, w, h); speckle(g, w, h, 26000, 0.34, 3); }), roughness: 1 }),
     tile: std({ map: tiled(512, 512, 0.9, 0.6, (g, w, h) => { g.fillStyle = '#22463c'; g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = rnd(); g.fillStyle = `rgb(${46 + k * 34},${108 + k * 36},${92 + k * 34})`; g.fillRect(c * 128 + (r % 2 ? 64 : 0) + 2, r * 64 + 2, 124, 60); } }), roughness: 0.18 }),
     hedge: std({ map: tiled(512, 512, 1.6, 1.6, (g, w, h) => { g.fillStyle = '#0e1a0d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const k = rnd(); g.fillStyle = `rgba(${26 + k * 44},${52 + k * 66},${22 + k * 26},.85)`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + k * 5, 2 + k * 2.5, rnd() * 3, 0, 7); g.fill(); } }), roughness: 1 }),
@@ -82,7 +82,8 @@ export function makeMaterials() {
     felt: std({ map: tiled(256, 256, 0.7, 0.7, (g, w, h) => { mineral('#b8b0a6', 0.04)(g, w, h); speckle(g, w, h, 9000, 0.22, 2); }), roughness: 1 }),
     marble: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#2f5a48', 0.12)(g, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,232,220,${0.08 + rnd() * 0.3})`; g.lineWidth = 0.6 + rnd() * 2.5; let x = rnd() * w, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h) g.lineTo(x += (rnd() - 0.45) * 50, y += 30); g.stroke(); } }), roughness: 0.14 }),
     leaf: std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
-    black: std({ color: 0x17181a, roughness: 0.7 }), graphite: std({ color: 0x5e6165, roughness: 0.85 }),
+    black: std({ color: 0x17181a, roughness: 0.7 }), graphite: std({ color: 0x46494d, roughness: 0.85 }),
+    deck: std({ map: tiled(512, 256, 1.2, 0.6, (g, w, h) => { g.fillStyle = '#2b2c2f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1c1e'; g.fillRect(0, i * 64, w, 26); g.fillStyle = '#3a3b3f'; g.fillRect(0, i * 64 + 26, w, 3); } g.fillStyle = 'rgba(0,0,0,.55)'; for (let x = 4; x < w; x += 10) for (let y = 34; y < h; y += 10) if (y % 64 > 30) g.fillRect(x, y, 4, 4); }), roughness: 0.8 }),
     clad: std({ map: tiled(64, 256, 1, 1.2, (g, w, h) => { g.fillStyle = '#1b1b1e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = '#26262a'; g.fillRect(0, i * h / 12, w, 12); g.fillStyle = '#0e0e10'; g.fillRect(0, i * h / 12 + 16, w, 3); } }), roughness: 0.6 }),
     glass: std({ color: 0xcfe0dc, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
     reed: std({ color: 0x8a7f74, transparent: true, opacity: 0.5, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }),
@@ -165,9 +166,10 @@ const K = '#1c1d1f', K2 = '#2a2b2e';
 export const F = {
   chair() { // cadeira do auditório: 46 cm de largura, 46 de profundidade, 77 de altura
     const b = new Batch(); b.slab('paint', 0, 0.42, 0.02, 0.43, 0.42, 0.05, 0.1, K2);
-    b.add('paint', bent(0.41, 0.26, 0.035, 0.03), at(0, 0.6, -0.205), K2);
-    for (const s of [-1, 1]) { b.rod('paint', [s * 0.218, 0, 0.215], [s * 0.2, 0.42, 0.13], 0.011, K); b.rod('paint', [s * 0.218, 0, -0.215], [s * 0.2, 0.7, -0.205], 0.011, K); b.rod('paint', [s * 0.2, 0.7, -0.205], [s * 0.1, 0.759, -0.21], 0.011, K); }
-    b.rod('paint', [-0.1, 0.759, -0.21], [0.1, 0.759, -0.21], 0.011, K);
+    // encosto arredondado no alto, contornado por tubo, como nas fotos
+    const e = new THREE.Shape(); e.moveTo(-0.19, 0); e.lineTo(-0.2, 0.15); e.bezierCurveTo(-0.2, 0.27, -0.11, 0.3, 0, 0.3); e.bezierCurveTo(0.11, 0.3, 0.2, 0.27, 0.2, 0.15); e.lineTo(0.19, 0); e.closePath();
+    const g = new THREE.ExtrudeGeometry(e, { depth: 0.035, bevelEnabled: false, curveSegments: 5 }); g.translate(0, 0.465, -0.225); b.add('paint', g, undefined, K2);
+    for (const s of [-1, 1]) { b.rod('paint', [s * 0.218, 0, 0.215], [s * 0.2, 0.42, 0.13], 0.011, K); b.rod('paint', [s * 0.218, 0, -0.215], [s * 0.203, 0.63, -0.21], 0.011, K); b.rod('paint', [s * 0.2, 0.42, 0.13], [s * 0.207, 0.42, -0.21], 0.011, K); }
     return b;
   },
   office() {
@@ -199,11 +201,15 @@ export const F = {
     for (const s of [-1, 1]) { b.rod('paint', [s * 0.78, 0.71, 0], [s * 0.78, 0.09, 0], 0.02, K); b.rod('paint', [s * 0.78, 0.09, -0.22], [s * 0.78, 0.09, 0.22], 0.016, K); for (const t of [-1, 1]) b.add('paint', new THREE.SphereGeometry(0.036, 8, 6), at(s * 0.78, 0.036, t * 0.21), K); }
     return b;
   },
-  banquet() {
+  // mesa redonda com toalha até o chão; preta no auditório, como nos eventos, e clara no almoço da recepção
+  banquet(cloth = '#efece5', work = false) {
     const b = new Batch(), g = new THREE.CylinderGeometry(0.75, 0.8, 0.74, 40, 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + 0.045 * Math.sin(a * 13); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
-    g.computeVertexNormals(); g.translate(0, 0.37, 0); b.add('paint', g, undefined, '#efece5');
-    b.cyl('paint', 0, 0.74, 0, 0.86, 0.05, '#00602e', undefined, 0.07); for (let i = 0; i < 12; i++) b.add('paint', new THREE.SphereGeometry(0.045, 7, 5), at(Math.sin(i * 2.4) * 0.07, 0.9 + (i % 3) * 0.035, Math.cos(i * 2.4) * 0.07), i % 3 ? '#4f8c46' : '#e9e3d2');
+    g.computeVertexNormals(); g.translate(0, 0.37, 0); b.add('paint', g, undefined, cloth);
+    if (work) for (let i = 0; i < 5; i++) { // água, caderno e prisma de nome
+      const a = i * 1.2566 + 0.3, s = Math.sin(a), c = Math.cos(a), m = at(s * 0.5, 0.74, c * 0.5, a);
+      b.box('paint', -0.1, 0, -0.07, 0.1, 0.012, 0.07, i % 2 ? '#e9e6df' : '#2c2d31', m); b.cyl('paint', s * 0.3 + c * 0.1, 0.74, c * 0.3 - s * 0.1, 0.92, 0.028, '#c9d9e2', undefined, 0.024, 8); b.cyl('paint', s * 0.3 + c * 0.1, 0.92, c * 0.3 - s * 0.1, 0.945, 0.014, '#2451a6', undefined, 0.014, 8);
+    } else { b.cyl('paint', 0, 0.74, 0, 0.86, 0.05, '#00602e', undefined, 0.07); for (let i = 0; i < 12; i++) b.add('paint', new THREE.SphereGeometry(0.045, 7, 5), at(Math.sin(i * 2.4) * 0.07, 0.9 + (i % 3) * 0.035, Math.cos(i * 2.4) * 0.07), i % 3 ? '#4f8c46' : '#e9e3d2'); }
     return b;
   },
   round() { const b = new Batch(); b.cyl('paint', 0, 0.71, 0, 0.735, 0.38, '#d9d4cb', undefined, 0.38, 28); b.cyl('paint', 0, 0.02, 0, 0.71, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.22, K); return b; },

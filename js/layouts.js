@@ -38,7 +38,10 @@ const ROUND_X = [4.9, 7.75, 10.6, 13.45, 16.3, 19.15];
 const AUD = [
   { id: 'escolar', tags: ['treino'], photos: [['evento-food-summit-2.jpg', 'ALL IN Food Summit no auditório']], name: 'Escolar', use: 'Treinamento, curso e workshop com anotação.', make(o) {
     const L = [4.2, 6, 7.8], M = [11.2, 13], D = [16.3, 18.1, 19.9];
-    [6.4, 7.4, 8.4, 9.4, 10.4, 11.4, 12.4].forEach((z, i) => { for (const x of i > 2 ? [...L, ...M, ...D] : [...L, ...D]) table(o, x, z, 0); }); // 50 mesas, 150 lugares
+    [6.12, 7.1, 8.08, 9.06, 10.04, 11.02, 12].forEach((z, i) => { for (const x of i > 2 ? [...L, ...M, ...D] : [...L, ...D]) table(o, x, z, 0); }); // 50 mesas, 150 lugares
+  } },
+  { id: 'folgado', tags: ['treino', 'palestra'], name: 'Escolar com folga', use: 'As mesas da planta original do Hub, com corredor largo entre as fileiras.', make(o) {
+    [6.74, 8.09, 9.45, 10.82, 12.05].forEach((z, i) => { for (const x of [4.25, 6.02, 7.79, ...(i ? [11.19, 12.96] : []), 16.32, 18.09, 19.86]) table(o, x, z, 0); });
   } },
   { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra, lançamento e convenção.', make(o) {
     // 8 fileiras de 21 e uma de 12 ao fundo, ao lado da cabine: 180 lugares

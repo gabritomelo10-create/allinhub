@@ -96,7 +96,7 @@ const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria
 const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'],
+  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'evento-imersao-club-2.jpg', 'evento-food-summit-2.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'],
 };
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
 const PASS = 'Aqui é só passagem. Escolha auditório ou plenária para andar livre.';
@@ -155,11 +155,11 @@ function open3D(place = 'recepcao', then) {
   if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
   for (const r in chosen) tour.setLayout(r, chosen[r], true); // o 3D abre com os layouts escolhidos na página
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : PASS); zoom(false); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
-  if (place === 'recepcao' && !reduced && scrollY < 80) { body.classList.add('passeio'); tour.enter(place, show); }
+  if (place === 'recepcao' && !reduced) { scrollTo({ top: 0, behavior: 'instant' }); body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); cancelAnimationFrame(raf); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('entrar').onclick = $('tour-topo').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
+$('tour-topo').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // mapa do andar
@@ -177,9 +177,15 @@ function map() {
 
 let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-anel').style.strokeDasharray = `${p} 100`; if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
-// o voo termina em cima do Hub e a página inicial aparece no mesmo quadro, com as boas-vindas
-function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 3200); }
-$('pular').onclick = chegar;
+// o voo para em cima do Hub, as boas-vindas aparecem e o mesmo quadro vira 3D e entra pela porta
+let boas = 0;
+function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1800 : 3000); entrar(); }
+function entrar() {
+  if (!root.classList.contains('entrando')) return; if (failed) return ficar(); const falta = boas - performance.now(); if (!tour || falta > 0) return void setTimeout(entrar, Math.max(120, tour ? falta : 0));
+  open3D('recepcao', () => root.classList.remove('entrando', 'chegou'));
+}
+function ficar() { root.classList.remove('entrando', 'chegou'); }
+$('pular').onclick = () => { if (body.classList.contains('passeio')) close3D(); else { $('filme').pause(); root.classList.remove('intro'); } ficar(); };
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = chegar; v.onerror = chegar;
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
@@ -189,9 +195,9 @@ async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
     window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; $('entrar').hidden = true; }
+  } catch (err) { failed = true; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
 }
 load();

@@ -35,12 +35,15 @@ button{cursor:pointer}
 .anel #ab-anel{stroke:#fff;stroke-linecap:round;stroke-dasharray:4 100;transition:stroke-dasharray .5s ease-out}
 .anel img{position:absolute;left:50%;top:50%;width:38px;transform:translate(-50%,-50%)}
 .anel.fim-c{opacity:0}
-#pular{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:8px 12px;border:0;background:none;color:#fff;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#pular{display:none;position:fixed;z-index:101;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:8px 12px;border:0;background:none;color:#fff;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+:is(.intro,.entrando) #pular{display:block}
+.entrando{overflow:hidden}
+.entrando :is(.top,.base,.hero-text>:not(h1)){visibility:hidden!important}
+.entrando .hero-text .carga{visibility:visible!important}
 h1 span{display:inline-block;overflow:hidden;padding:.08em .03em .12em 0;margin-bottom:-.2em;vertical-align:top}
 h1 i{display:block;font-style:normal}
 .chegou h1 i{animation:sobe .95s cubic-bezier(.16,.8,.24,1) both}
 .chegou h1 span:nth-child(1) i{animation-delay:.25s}.chegou h1 span:nth-child(2) i{animation-delay:.5s}.chegou h1 span:nth-child(3) i{animation-delay:.75s}.chegou h1 span:nth-child(4) i{animation-delay:1s}
-.chegou .hero-text>:not(h1),.chegou .top,.chegou .base{animation:surge .9s 1.4s both}
 @keyframes sobe{from{transform:translateY(115%)}to{transform:none}}
 @keyframes surge{from{opacity:0}to{opacity:1}}
 
@@ -242,7 +245,7 @@ footer img{width:170px;height:auto}
  aside{position:static}
 }
 @media(max-width:640px){
- .stage{background-image:url(../assets/fachada-noite-celular.jpg);background-position:50% 0}
+ .stage{background-image:url(../assets/fachada-noite-celular.jpg);background-position:50% 50%}
  .abertura{gap:10px}
  .hero-text{bottom:86px}.sb{display:none}
  .cinema video{aspect-ratio:4/3}.cine-op{left:10px;bottom:10px;right:10px}.cine-op button{flex:1;padding:8px 10px;font-size:15px}
@@ -252,7 +255,7 @@ footer img{width:170px;height:auto}
  .hero::after{background:linear-gradient(rgba(10,12,20,.5),transparent 16%,transparent 40%,rgba(10,12,20,.88) 66%)}
  .mosaico article{grid-column:1/-1}
  .hero-text .acts>*{width:100%}
- h1{font-size:min(7.9vw,33px)}.hero-text>p{font-size:16px;margin:10px 0 16px}
+ h1{font-size:min(7.9vw,33px)}.hero-text>p{font-size:16px;margin:10px 0 16px}.hero-text{bottom:98px}.hero-text .carga{position:absolute;top:100%;margin:6px 0 0;min-height:0;font-size:14px}
  form{grid-template-columns:minmax(0,1fr)}
  .hud-top{padding:10px 14px}.hud h2{font-size:22px}
  .painel{left:14px;right:14px;top:64px;width:auto;max-height:42%;padding:12px}
@@ -271,3 +274,4 @@ footer img{width:170px;height:auto}
  .mapa-rua svg{aspect-ratio:1/1.05}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@media (max-width:640px) and (max-height:690px){.hero-text>p:not(.carga){display:none}.hero-text .acts{margin-top:14px}}
