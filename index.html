@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e fica na fachada; um clique leva para dentro do prédio em 3D. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261230r">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230r","./js/data.js":"./js/data.js?v=20261230n","./js/kit.js":"./js/kit.js?v=20261230n","./js/building.js":"./js/building.js?v=20261230n","./js/tour.js":"./js/tour.js?v=20261230n","./js/facade.js":"./js/facade.js?v=20261230n"}}</script>
+<link rel="stylesheet" href="css/site.css?v=20261230u">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230u","./js/data.js":"./js/data.js?v=20261230u","./js/kit.js":"./js/kit.js?v=20261230u","./js/building.js":"./js/building.js?v=20261230u","./js/tour.js":"./js/tour.js?v=20261230u","./js/facade.js":"./js/facade.js?v=20261230u"}}</script>
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -18,14 +18,14 @@
     if (document.documentElement.classList.contains('intro')) { const v = document.getElementById('filme'); v.muted = true;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg?v=3'; v.dataset.parado = 1; }
       else { const c = navigator.connection || {}, leve = /2g|3g/.test(c.effectiveType || '') || (c.downlink && c.downlink < 8); // Full HD; em rede lenta, a versão leve
-        v.poster = 'assets/abertura-inicio.jpg'; v.src = `assets/abertura${innerWidth < innerHeight ? '-celular' : ''}${leve ? '-leve' : ''}.mp4?v=4`; } }
+        v.poster = 'assets/abertura-inicio.jpg'; v.src = `assets/abertura${innerWidth < innerHeight ? '-celular' : ''}${leve ? '-leve' : ''}.mp4?v=5`; } }
   </script>
   <div class="anel" id="anel" role="status" aria-label="Carregando"><i class="luz"></i><i></i><i class="orbita"></i><img src="assets/simbolo.png" alt="" width="600" height="341"></div>
 </div>
 <button type="button" id="pular">Pular</button>
 <header class="top" id="topo">
   <a href="#inicio" class="logo"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341"></a>
-  <nav aria-label="Seções" id="menu"><a href="#eventos">Eventos</a><a href="#simulador">Simular evento</a><a href="#espacos">Espaços</a><a href="#incluso">O que inclui</a><a href="#local">Como chegar</a><button type="button" id="tour-topo">Visitar em 3D</button><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
+  <nav aria-label="Seções" id="menu"><a href="#eventos">Eventos</a><a href="#simulador">Simular evento</a><a href="#espacos">Espaços</a><a href="#incluso">O que inclui</a><a href="#extras">Extras</a><a href="#local">Como chegar</a><button type="button" id="tour-topo">Visitar em 3D</button><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
 </header>
 
 <main>
@@ -51,8 +51,8 @@
   </div>
   <div class="hero-text">
     <h1><span><i>BEM-VINDOS</i></span> <span><i>À CASA DO</i></span> <span><i>EMPREENDEDOR</i></span> <span><i>DO NORTE</i></span></h1>
-    <p>Palco, telão de LED, som e equipe já prontos, ao lado da Arena da Amazônia. Você apresenta, o Hub resolve.</p>
-    <div class="acts"><a class="go" href="#pedido">Fazer evento aqui</a><button type="button" class="alt" id="sim-hero">Simular meu evento</button></div>
+    <p>Palco, telão de LED, som e equipe prontos para receber até 180 pessoas, ao lado da Arena da Amazônia.</p>
+    <div class="acts"><button type="button" class="go" id="entrar">Entrar no Hub</button><a class="alt" href="#eventos">Eventos ALL IN HUB</a></div>
     <p class="carga" id="carga" role="status"><i id="barra"></i><span id="cargatxt">Montando o prédio em 3D</span></p>
   </div>
 </section>
@@ -81,30 +81,39 @@
 <section class="espacos" id="espacos">
   <div class="in">
     <h2>Um prédio inteiro para o seu evento</h2>
-    <p class="lead">Abra cada ambiente e veja como ele funciona. No auditório e na plenária dá para entrar em 3D.</p>
+    <p class="lead">Escolha um ambiente para ver como ele funciona.</p>
   </div>
-  <div class="leque" id="leque"></div>
   <div class="in">
+    <div class="amb"><div class="amb-foto" id="amb-foto"></div><div class="amb-lista" id="amb-lista"></div></div>
     <p class="nota">As imagens da plenária, do estúdio, do café, da sala de conselho e da recepção são do projeto, meramente ilustrativas. No auditório, Escolar e Teatro seguem a capacidade informada pelo Hub. Os demais lugares são contados no modelo 3D e o Hub confirma a lotação final.</p>
   </div>
 </section>
 
 <section class="incluso" id="incluso">
   <div class="in">
+    <div class="topo"><div>
     <h2>Você cuida da mensagem.<br>O Hub cuida do evento.</h2>
     <p class="lead">Alugar um espaço vazio é só o começo do trabalho. Aqui, telão, som, luz, mesas e equipe já estão prontos: você chega, sobe ao palco e apresenta.</p>
     <div class="troca" id="troca" role="group" aria-label="Comparar"><button type="button" data-v="vazio" aria-pressed="false">Num espaço vazio</button><button type="button" data-v="hub" aria-pressed="true">No ALL IN HUB</button></div>
-    <ul class="itens" id="itens"></ul>
     <p class="placar" id="placar" role="status"></p>
+    </div><ul class="itens" id="itens"></ul></div>
     <ol class="passos3">
       <li><b>Conte a sua ideia</b>Tipo de evento, data e quantas pessoas vão.</li>
       <li><b>Veja a sala montada</b>Escolha o formato das cadeiras no 3D antes de fechar.</li>
       <li><b>Chegue e apresente</b>Telão, som e luz ligados, com a equipe a postos.</li>
     </ol>
-    <div class="alem"><h3>Quer que o Hub cuide de mais coisas?</h3>
-      <p>O que está acima já vem na reserva. Estes dois serviços são opcionais: marque o que interessa e o Hub manda o valor à parte, antes de você fechar.</p>
-      <ul><li><b>Pacote de experiência</b>Para quem quer que o público lembre do dia. O Hub planeja com você a chegada, o ritmo da programação, a ambientação das salas e o encerramento.<button type="button" data-extra="Pacote de experiência" aria-pressed="false">Quero no meu pedido</button></li><li><b>Produção com empresas parceiras</b>Para quem ainda não tem fornecedor. O Hub indica parceiros de criação, audiovisual e produção, e você não precisa procurar um por um.<button type="button" data-extra="Produção com empresas parceiras" aria-pressed="false">Quero no meu pedido</button></li></ul></div>
-    <div class="acts"><a class="go" href="#pedido">Fazer evento aqui</a></div>
+  </div>
+</section>
+
+<section class="extras" id="extras">
+  <div class="in alem">
+    <h2>Deixe o seu evento ainda maior</h2>
+    <p class="lead">Dois serviços opcionais, fora da reserva. Marque o que interessa e o Hub manda o valor antes de você fechar.</p>
+    <div class="cartas">
+      <article><img src="assets/galeria-summit-2-p.jpg" alt="Palco do ALL IN Food Summit, com convidados e plateia" width="1150" height="767" loading="lazy" decoding="async" style="object-position:50% 45%"><div><h3>Pacote de experiência</h3><p>Para o público lembrar do dia. O Hub planeja com você a chegada, o ritmo da programação, a ambientação das salas e o encerramento.</p><button type="button" data-extra="Pacote de experiência" aria-pressed="false">Quero no meu pedido</button></div></article>
+      <article><img src="assets/galeria-club-5-p.jpg" alt="Auditório montado com mesas redondas e telão de boas-vindas" width="1150" height="767" loading="lazy" decoding="async" style="object-position:50% 25%"><div><h3>Produção com empresas parceiras</h3><p>Para quem ainda não tem fornecedor. O Hub indica parceiros de criação, audiovisual e produção, e você não procura um por um.</p><button type="button" data-extra="Produção com empresas parceiras" aria-pressed="false">Quero no meu pedido</button></div></article>
+    </div>
+    <a class="ir-pedido" href="#pedido">Ir para o meu pedido</a>
   </div>
 </section>
 
@@ -145,7 +154,7 @@
 
 <nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#local">Chegar</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261230r"></script>
+<script type="module" src="js/site.js?v=20261230u"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

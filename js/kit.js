@@ -1,9 +1,14 @@
 // Ferramentas de construção: texturas desenhadas em canvas, materiais, blocos e móveis.
 import * as THREE from '../vendor/three.module.min.js';
 
+// aparelho de toque: texturas pela metade, luz e sombra mais simples
+export const LEVE = matchMedia('(pointer: coarse)').matches;
+// devolve a vez para a página a cada poucos milissegundos, para nada congelar enquanto o prédio é montado
+let vez = 0; export const folga = async (forca) => { if (!forca && performance.now() - vez < 10) return; await new Promise(r => setTimeout(r)); vez = performance.now(); };
+
 let seed = 7;
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const srgb = (c, aniso = 8) => {
+const srgb = (c, aniso = LEVE ? 2 : 8) => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -11,11 +16,16 @@ const srgb = (c, aniso = 8) => {
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c;
 }
-export const picture = (w, h, draw) => srgb(canvas(w, h, draw));
-const tiled = (w, h, mx, my, draw) => { const t = srgb(canvas(w, h, draw)); t.repeat.set(1 / mx, 1 / my); return t; };
+// no celular o desenho é o mesmo, em metade do tamanho
+const desenho = (w, h, draw) => { const k = LEVE && Math.max(w, h) >= 512 ? 0.5 : 1; return canvas(w * k, h * k, g => { g.scale(k, k); draw(g, w, h); }); };
+export const picture = (w, h, draw) => srgb(desenho(w, h, draw));
+const tiled = (w, h, mx, my, draw) => { const t = srgb(desenho(w, h, draw)); t.repeat.set(1 / mx, 1 / my); return t; };
 
 const speckle = (g, w, h, n, a, r = 1.5) => {
-  for (let i = 0; i < n; i++) { g.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${a * rnd()})` : `rgba(0,0,0,${a * rnd()})`; g.fillRect(rnd() * w, rnd() * h, r * (0.4 + rnd()), r * (0.4 + rnd())); }
+  if (LEVE) { n = n >> 1; r *= 1.4; }
+  g.save(); const base = g.globalAlpha;
+  for (let i = 0; i < n; i++) { g.fillStyle = rnd() > 0.5 ? '#fff' : '#000'; g.globalAlpha = base * a * rnd(); g.fillRect(rnd() * w, rnd() * h, r * (0.4 + rnd()), r * (0.4 + rnd())); }
+  g.restore();
 };
 const clouds = (g, w, h, n, a, rmax) => {
   for (let i = 0; i < n; i++) {
@@ -58,44 +68,45 @@ const bricks = (tones, mortar) => (g, w, h) => {
   speckle(g, w, h, 5000, 0.12);
 };
 
-export function makeMaterials() {
+export async function makeMaterials() {
   const std = o => new THREE.MeshStandardMaterial(o);
-  const M = {
-    paint: std({ vertexColors: true, roughness: 0.62 }),
-    metal: std({ vertexColors: true, roughness: 0.34, metalness: 0.75 }),
-    soft: std({ vertexColors: true, roughness: 0.95 }),
-    concrete: std({ map: tiled(1024, 1024, 5, 5, mineral('#8c8780', 0.07)), roughness: 0.38, envMapIntensity: 0.9 }),
-    plaster: std({ map: tiled(512, 512, 4, 4, mineral('#dcd3c6', 0.035)), roughness: 0.9 }),
-    white: std({ map: tiled(256, 256, 4, 4, mineral('#ece9e3', 0.015)), roughness: 0.9 }),
-    raw: std({ map: tiled(512, 512, 3, 3, mineral('#9a948b', 0.045)), roughness: 0.95 }),
-    stone: std({ map: tiled(512, 512, 1.6, 1.6, mineral('#c9c4bc', 0.07)), roughness: 0.45 }),
-    wood: std({ map: tiled(1024, 1024, 1.6, 2.6, grain([200, 160, 116], 7)), roughness: 0.6 }),
-    woodT: std({ map: tiled(1024, 512, 2.4, 0.9, grain([196, 152, 106], 5, true)), roughness: 0.5 }),
-    slat: std({ map: tiled(256, 64, 0.32, 1, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1310'; g.fillRect(i * 64, 0, 64, h); g.fillStyle = '#8c5430'; g.fillRect(i * 64 + 10, 0, 44, h); g.fillStyle = '#a5663d'; g.fillRect(i * 64 + 14, 0, 12, h); } }), roughness: 0.6 }),
-    brick: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#a86a4e', '#b27659', '#9a5f47', '#bb8263', '#a87053'], '#a39483')), roughness: 0.95 }),
-    brickD: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#6b3a28', '#7a4430', '#5d3223', '#84492f', '#70402c'], '#3a2c25')), roughness: 0.95 }),
-    carpet: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#5b5b5f', 0.03)(g, w, h); speckle(g, w, h, 26000, 0.3, 2.6); }), roughness: 1 }),
-    carpetD: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#6d6a68', 0.04)(g, w, h); speckle(g, w, h, 26000, 0.34, 3); }), roughness: 1 }),
-    tile: std({ map: tiled(512, 512, 0.9, 0.6, (g, w, h) => { g.fillStyle = '#22463c'; g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = rnd(); g.fillStyle = `rgb(${46 + k * 34},${108 + k * 36},${92 + k * 34})`; g.fillRect(c * 128 + (r % 2 ? 64 : 0) + 2, r * 64 + 2, 124, 60); } }), roughness: 0.18 }),
-    hedge: std({ map: tiled(512, 512, 1.6, 1.6, (g, w, h) => { g.fillStyle = '#0e1a0d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const k = rnd(); g.fillStyle = `rgba(${26 + k * 44},${52 + k * 66},${22 + k * 26},.85)`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + k * 5, 2 + k * 2.5, rnd() * 3, 0, 7); g.fill(); } }), roughness: 1 }),
-    asphalt: std({ map: tiled(1024, 1024, 5, 5, (g, w, h) => { g.fillStyle = '#4b4a4d'; g.fillRect(0, 0, w, h); speckle(g, w, h, 42000, 0.13, 2); }), roughness: 0.92 }),
-    felt: std({ map: tiled(256, 256, 0.7, 0.7, (g, w, h) => { mineral('#b8b0a6', 0.04)(g, w, h); speckle(g, w, h, 9000, 0.22, 2); }), roughness: 1 }),
-    marble: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#2f5a48', 0.12)(g, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,232,220,${0.08 + rnd() * 0.3})`; g.lineWidth = 0.6 + rnd() * 2.5; let x = rnd() * w, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h) g.lineTo(x += (rnd() - 0.45) * 50, y += 30); g.stroke(); } }), roughness: 0.14 }),
-    leaf: std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
-    porc: std({ map: tiled(1024, 1024, 2.4, 2.4, (g, w, h) => { mineral('#a9a8a5', 0.03)(g, w, h); g.fillStyle = 'rgba(110,104,96,.55)'; for (const q of [0, 512]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } }), roughness: 0.24, envMapIntensity: 1 }),
-    ceram: std({ map: tiled(512, 512, 1.8, 1.8, (g, w, h) => { mineral('#d8cfba', 0.02)(g, w, h); g.fillStyle = 'rgba(150,140,120,.35)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }), roughness: 0.35 }),
-    louver: std({ map: tiled(64, 512, 1, 0.56, (g, w, h) => { for (let i = 0; i < 8; i++) { const q = g.createLinearGradient(0, i * 64, 0, i * 64 + 64); q.addColorStop(0, '#0a0a0b'); q.addColorStop(0.22, '#17181a'); q.addColorStop(0.75, '#2b2c2f'); q.addColorStop(0.9, '#4a4b4f'); q.addColorStop(1, '#0c0c0d'); g.fillStyle = q; g.fillRect(0, i * 64, w, 64); } }), roughness: 0.42 }),
-    carv: std({ map: tiled(1024, 1024, 1.6, 2.6, grain([158, 138, 122], 9)), roughness: 0.55 }),
-    fosco: std({ color: 0xdfe5e8, roughness: 0.3 }),
-    black: std({ color: 0x17181a, roughness: 0.7 }), graphite: std({ color: 0x46494d, roughness: 0.85 }),
-    deck: std({ map: tiled(512, 256, 1.2, 0.6, (g, w, h) => { g.fillStyle = '#2b2c2f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1c1e'; g.fillRect(0, i * 64, w, 26); g.fillStyle = '#3a3b3f'; g.fillRect(0, i * 64 + 26, w, 3); } g.fillStyle = 'rgba(0,0,0,.55)'; for (let x = 4; x < w; x += 10) for (let y = 34; y < h; y += 10) if (y % 64 > 30) g.fillRect(x, y, 4, 4); }), roughness: 0.8 }),
-    clad: std({ map: tiled(64, 256, 1, 1.2, (g, w, h) => { g.fillStyle = '#1b1b1e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = '#26262a'; g.fillRect(0, i * h / 12, w, 12); g.fillStyle = '#0e0e10'; g.fillRect(0, i * h / 12 + 16, w, 3); } }), roughness: 0.6 }),
-    glass: std({ color: 0xcfe0dc, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
-    reed: std({ color: 0x8a7f74, transparent: true, opacity: 0.5, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }),
-    warm: new THREE.MeshBasicMaterial({ color: 0xffe9c8, toneMapped: false }),
-    cool: new THREE.MeshBasicMaterial({ color: 0xfff8ec, toneMapped: false }),
-    tv: std({ color: 0x050607, roughness: 0.16, metalness: 0.2 }),
+  const R = {
+    paint: () => std({ vertexColors: true, roughness: 0.62 }),
+    metal: () => std({ vertexColors: true, roughness: 0.34, metalness: 0.75 }),
+    soft: () => std({ vertexColors: true, roughness: 0.95 }),
+    concrete: () => std({ map: tiled(1024, 1024, 5, 5, mineral('#8c8780', 0.07)), roughness: 0.38, envMapIntensity: 0.9 }),
+    plaster: () => std({ map: tiled(512, 512, 4, 4, mineral('#dcd3c6', 0.035)), roughness: 0.9 }),
+    white: () => std({ map: tiled(256, 256, 4, 4, mineral('#ece9e3', 0.015)), roughness: 0.9 }),
+    raw: () => std({ map: tiled(512, 512, 3, 3, mineral('#9a948b', 0.045)), roughness: 0.95 }),
+    stone: () => std({ map: tiled(512, 512, 1.6, 1.6, mineral('#c9c4bc', 0.07)), roughness: 0.45 }),
+    wood: () => std({ map: tiled(1024, 1024, 1.6, 2.6, grain([200, 160, 116], 7)), roughness: 0.6 }),
+    woodT: () => std({ map: tiled(1024, 512, 2.4, 0.9, grain([196, 152, 106], 5, true)), roughness: 0.5 }),
+    slat: () => std({ map: tiled(256, 64, 0.32, 1, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1310'; g.fillRect(i * 64, 0, 64, h); g.fillStyle = '#8c5430'; g.fillRect(i * 64 + 10, 0, 44, h); g.fillStyle = '#a5663d'; g.fillRect(i * 64 + 14, 0, 12, h); } }), roughness: 0.6 }),
+    brick: () => std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#a86a4e', '#b27659', '#9a5f47', '#bb8263', '#a87053'], '#a39483')), roughness: 0.95 }),
+    brickD: () => std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#6b3a28', '#7a4430', '#5d3223', '#84492f', '#70402c'], '#3a2c25')), roughness: 0.95 }),
+    carpet: () => std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#5b5b5f', 0.03)(g, w, h); speckle(g, w, h, 26000, 0.3, 2.6); }), roughness: 1 }),
+    carpetD: () => std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#6d6a68', 0.04)(g, w, h); speckle(g, w, h, 26000, 0.34, 3); }), roughness: 1 }),
+    tile: () => std({ map: tiled(512, 512, 0.9, 0.6, (g, w, h) => { g.fillStyle = '#22463c'; g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = rnd(); g.fillStyle = `rgb(${46 + k * 34},${108 + k * 36},${92 + k * 34})`; g.fillRect(c * 128 + (r % 2 ? 64 : 0) + 2, r * 64 + 2, 124, 60); } }), roughness: 0.18 }),
+    hedge: () => std({ map: tiled(512, 512, 1.6, 1.6, (g, w, h) => { g.fillStyle = '#0e1a0d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const k = rnd(); g.fillStyle = `rgba(${26 + k * 44},${52 + k * 66},${22 + k * 26},.85)`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + k * 5, 2 + k * 2.5, rnd() * 3, 0, 7); g.fill(); } }), roughness: 1 }),
+    asphalt: () => std({ map: tiled(1024, 1024, 5, 5, (g, w, h) => { g.fillStyle = '#4b4a4d'; g.fillRect(0, 0, w, h); speckle(g, w, h, 42000, 0.13, 2); }), roughness: 0.92 }),
+    felt: () => std({ map: tiled(256, 256, 0.7, 0.7, (g, w, h) => { mineral('#b8b0a6', 0.04)(g, w, h); speckle(g, w, h, 9000, 0.22, 2); }), roughness: 1 }),
+    marble: () => std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#2f5a48', 0.12)(g, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,232,220,${0.08 + rnd() * 0.3})`; g.lineWidth = 0.6 + rnd() * 2.5; let x = rnd() * w, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h) g.lineTo(x += (rnd() - 0.45) * 50, y += 30); g.stroke(); } }), roughness: 0.14 }),
+    leaf: () => std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
+    porc: () => std({ map: tiled(1024, 1024, 2.4, 2.4, (g, w, h) => { mineral('#a9a8a5', 0.03)(g, w, h); g.fillStyle = 'rgba(110,104,96,.55)'; for (const q of [0, 512]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } }), roughness: 0.24, envMapIntensity: 1 }),
+    ceram: () => std({ map: tiled(512, 512, 1.8, 1.8, (g, w, h) => { mineral('#d8cfba', 0.02)(g, w, h); g.fillStyle = 'rgba(150,140,120,.35)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }), roughness: 0.35 }),
+    louver: () => std({ map: tiled(64, 512, 1, 0.56, (g, w, h) => { for (let i = 0; i < 8; i++) { const q = g.createLinearGradient(0, i * 64, 0, i * 64 + 64); q.addColorStop(0, '#0a0a0b'); q.addColorStop(0.22, '#17181a'); q.addColorStop(0.75, '#2b2c2f'); q.addColorStop(0.9, '#4a4b4f'); q.addColorStop(1, '#0c0c0d'); g.fillStyle = q; g.fillRect(0, i * 64, w, 64); } }), roughness: 0.42 }),
+    carv: () => std({ map: tiled(1024, 1024, 1.6, 2.6, grain([158, 138, 122], 9)), roughness: 0.55 }),
+    fosco: () => std({ color: 0xdfe5e8, roughness: 0.3 }),
+    black: () => std({ color: 0x17181a, roughness: 0.7 }), graphite: () => std({ color: 0x46494d, roughness: 0.85 }),
+    deck: () => std({ map: tiled(512, 256, 1.2, 0.6, (g, w, h) => { g.fillStyle = '#2b2c2f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1c1e'; g.fillRect(0, i * 64, w, 26); g.fillStyle = '#3a3b3f'; g.fillRect(0, i * 64 + 26, w, 3); } g.fillStyle = 'rgba(0,0,0,.55)'; for (let x = 4; x < w; x += 10) for (let y = 34; y < h; y += 10) if (y % 64 > 30) g.fillRect(x, y, 4, 4); }), roughness: 0.8 }),
+    clad: () => std({ map: tiled(64, 256, 1, 1.2, (g, w, h) => { g.fillStyle = '#1b1b1e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = '#26262a'; g.fillRect(0, i * h / 12, w, 12); g.fillStyle = '#0e0e10'; g.fillRect(0, i * h / 12 + 16, w, 3); } }), roughness: 0.6 }),
+    glass: () => std({ color: 0xcfe0dc, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+    reed: () => std({ color: 0x8a7f74, transparent: true, opacity: 0.5, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }),
+    warm: () => new THREE.MeshBasicMaterial({ color: 0xffe9c8, toneMapped: false }),
+    cool: () => new THREE.MeshBasicMaterial({ color: 0xfff8ec, toneMapped: false }),
+    tv: () => std({ color: 0x050607, roughness: 0.16, metalness: 0.2 }),
   };
+  const M = {}; for (const k in R) { M[k] = R[k](); await folga(); }
   return M;
 }
 const NOCAST = new Set(['glass', 'reed', 'warm', 'cool', 'felt', 'carpet', 'carpetD', 'asphalt']);
@@ -149,6 +160,10 @@ export class Batch {
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
     return g;
+  }
+  async junta(group, M) { // igual ao flush, uma malha por vez
+    for (const [k, b] of [...this.m]) { const um = new Batch(); um.m.set(k, b); um.flush(group, M); await folga(); }
+    this.m.clear();
   }
   flush(group, M) {
     for (const [k, b] of this.m) {
@@ -224,6 +239,28 @@ export const F = {
     return b;
   },
   round() { const b = new Batch(); b.cyl('paint', 0, 0.71, 0, 0.735, 0.38, '#d9d4cb', undefined, 0.38, 28); b.cyl('paint', 0, 0.02, 0, 0.71, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.22, K); return b; },
+  mesaPosta(r) { // mesa de buffet de 2,4 m com toalha até o chão; a frente é +z
+    const b = new Batch(), p = (...a) => b.box('paint', ...a); p(-1.2, 0, -0.36, 1.2, 0.86, 0.36, '#f4f1ea'); p(-1.22, 0.86, -0.38, 1.22, 0.885, 0.38, '#ffffff'); p(-1.205, 0.62, 0.36, 1.205, 0.86, 0.366, '#00602e'); for (let i = -9; i <= 9; i++) p(i * 0.125 - 0.006, 0.02, 0.36, i * 0.125 + 0.006, 0.6, 0.368, '#dcd7cb');
+    for (const s of [-1, 1]) b.cyl('paint', s * 0.0 + s * 1.05, 0.885, -0.24, 1.0, 0.06, '#33353a', undefined, 0.07, 10); for (const s of [-1, 1]) for (let i = 0; i < 12; i++) leafAt(b, s * 1.05, 1.05 + rnd() * 0.14, -0.24, 0.16, 0.09, i * 0.9, 0.5 + rnd(), green());
+    r(b, p); return b;
+  },
+  buffet() { // almoço: réchauds, saladas e pratos
+    return F.mesaPosta((b, p) => {
+      for (const x of [-0.72, -0.16, 0.4]) { p(x - 0.24, 0.93, -0.16, x + 0.24, 1.02, 0.18, '#c9cdd0'); b.cyl('paint', x - 0.18, 0.885, 0.0, 0.93, 0.03, K); b.cyl('paint', x + 0.18, 0.885, 0.0, 0.93, 0.03, K); p(x - 0.21, 1.02, -0.13, x + 0.21, 1.03, 0.15, ['#b5562a', '#e2b45a', '#7d9a3c'][Math.round((x + 0.72) / 0.56)]); p(x - 0.24, 1.03, -0.2, x + 0.24, 1.3, -0.16, '#dfe3e5'); p(x - 0.08, 1.2, -0.16, x + 0.08, 1.22, -0.12, K); }
+      for (let i = 0; i < 8; i++) b.cyl('paint', 0.92, 0.89 + i * 0.016, 0.12, 0.902 + i * 0.016, 0.125, i % 2 ? '#ffffff' : '#e4e0d6', undefined, 0.125, 18);
+      b.cyl('paint', -1.05, 0.885, 0.14, 0.97, 0.08, '#fbfaf7', undefined, 0.13, 16); b.cyl('paint', -1.05, 0.95, 0.14, 0.99, 0.11, '#5f8f35', undefined, 0.06, 12);
+    });
+  },
+  cafe() { // coffee break: garrafas térmicas, xícaras, sucos, salgados e frutas
+    return F.mesaPosta((b, p) => {
+      for (const x of [-0.82, -0.62]) { b.cyl('paint', x, 0.885, -0.08, 1.2, 0.07, '#b9bec2', undefined, 0.065, 14); b.cyl('paint', x, 1.2, -0.08, 1.25, 0.055, K, undefined, 0.04, 12); p(x - 0.015, 1.12, -0.02, x + 0.015, 1.15, 0.06, K); }
+      for (let i = 0; i < 8; i++) { const x = -0.92 + (i % 4) * 0.115, z = 0.12 + (i >> 2) * 0.12; b.cyl('paint', x, 0.885, z, 0.895, 0.05, '#ffffff', undefined, 0.05, 12); b.cyl('paint', x, 0.895, z, 0.95, 0.024, '#ffffff', undefined, 0.036, 12); }
+      for (const [x, y, c] of [[-0.18, 0.96, '#d79a4b'], [0.22, 0.96, '#8a4a25']]) { b.cyl('paint', x, 0.885, 0.1, y, 0.03, '#c9cdd0'); b.cyl('paint', x, y, 0.1, y + 0.015, 0.18, '#f1eee6', undefined, 0.18, 22); for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = i % 2 ? 0.13 : 0.07; b.cyl('paint', x + Math.cos(a) * q, y + 0.015, 0.1 + Math.sin(a) * q, y + 0.055, 0.03, c, undefined, 0.022, 8); } }
+      for (const [x, c] of [[0.62, '#f0922b'], [0.8, '#c8324a']]) { b.cyl('paint', x, 0.93, -0.08, 1.2, 0.075, c, undefined, 0.075, 14); b.cyl('paint', x, 0.885, -0.08, 0.93, 0.08, K); b.cyl('paint', x, 1.2, -0.08, 1.23, 0.08, '#d7dadc', undefined, 0.05, 14); }
+      for (let i = 0; i < 9; i++) b.cyl('paint', 0.62 + (i % 5) * 0.09, 0.885, 0.14 + (i / 5 | 0) * 0.1, 0.99, 0.024, '#dfe8ea', undefined, 0.03, 8);
+      for (let i = 0; i < 9; i++) b.cyl('paint', 0.02 + Math.cos(i * 0.7) * 0.1, 0.9, -0.2 + Math.sin(i * 0.7) * 0.07, 0.97, 0.035, ['#d8342c', '#f1b32e', '#6f9b32'][i % 3], undefined, 0.03, 8);
+    });
+  },
   runway() { const b = new Batch(); b.box('paint', -0.8, 0, -3, 0.8, 0.3, 3, '#c99a63'); b.box('paint', -0.82, 0.02, -3.02, 0.82, 0.05, 3.02, '#fff1d6'); return b; },
   high() { const b = new Batch(); b.cyl('paint', 0, 1.06, 0, 1.09, 0.34, '#eceae4', undefined, 0.34, 28); b.cyl('paint', 0, 0.02, 0, 1.06, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.23, K); b.cyl('paint', 0, 1.09, 0, 1.2, 0.03, '#67c465', undefined, 0.035, 10); return b; },
 };
