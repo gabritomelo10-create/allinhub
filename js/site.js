@@ -11,24 +11,33 @@ let chegou; const naFachada = new Promise(f => { chegou = f; if (!document.docum
 let pedir; const pedido = new Promise(f => { pedir = f; });
 /* ---------- espaços ---------- */
 const SPACES = [
-  ['Auditório', 'galeria-club-4.jpg', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
-  ['Plenária', 'espaco-plenaria.jpg', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
-  ['Estúdio', 'espaco-estudio.jpg', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
-  ['Café', 'espaco-cafe.jpg', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
-  ['Sala de conselho', 'espaco-conselho.jpg?v=2', 'A diretoria senta em volta da mesa estilo poker do ALL IN HUB e sai com a decisão tomada.', ['Mesa estilo poker', 'Tela', 'Ambiente reservado']],
-  ['Recepção', 'espaco-recepcao.jpg', 'O primeiro abraço do evento: balcão, mesas altas, bar e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout']],
+  ['recepcao', 'Recepção', 'O primeiro abraço do evento: balcão, sala de espera, bar e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout'], 'recepcao', 'Entrar na recepção'],
+  ['auditorio', 'Auditório', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
+  ['plenaria', 'Plenária', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
+  ['conselho', 'Sala de conselho', 'A diretoria senta em volta da mesa estilo poker do ALL IN HUB e sai com a decisão tomada.', ['Mesa estilo poker', 'Tela', 'Ambiente reservado']],
+  ['estudio', 'Estúdio', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
+  ['cafe', 'Café', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
 ];
-// lista de ambientes ao lado de uma foto grande, que troca conforme a escolha
-const abre = i => { [...$('amb-lista').children].forEach((a, k) => { a.classList.toggle('on', k === i); a.firstChild.setAttribute('aria-expanded', k === i); a.lastChild.inert = k !== i; }); [...$('amb-foto').children].forEach((f, k) => f.classList.toggle('on', k === i)); };
-let foto; SPACES.forEach(([name, img, text, tags, id, cta], i) => {
-  const mais = el('div', { className: 'amb-mais' }, el('div', {}, el('p', { textContent: text }), el('p', { className: 'amb-tags', textContent: tags.map((t, k) => k ? t[0].toLowerCase() + t.slice(1) : t).join(', ') })));
-  if (id) { const b = el('button', { type: 'button', className: 'go', textContent: cta }); b.onclick = () => open3D(id); mais.firstChild.append(b); }
-  const f = el('button', { type: 'button', className: 'amb-nome', textContent: name }); f.onclick = () => abre(i);
-  $('amb-lista').append(el('article', {}, f, mais)); $('amb-foto').append(foto = el('img', { alt: `${name} do ALL IN HUB`, width: 1280, height: 720, decoding: 'async' })); foto.dataset.src = `assets/${matchMedia('(pointer: coarse)').matches && img.startsWith('galeria-') ? img.replace('.jpg', '-p.jpg') : img}`;
-}); abre(0);
+// visita em 360°: nomes em cima, vista no meio, texto e planta por cima da vista
+const PLANTAS = [['Térreo', [['auditorio', 3.2, 4.8, 21.5, 15], ['cafe', 0, 0, 10.6, 4.8], ['recepcao', 10.6, 0, 21.5, 4.8]]], ['Andar de cima', [['plenaria', 0, 0, 7.9, 10.6], ['estudio', 7.9, 3.2, 13, 7.1], ['conselho', 7.9, 7.1, 13, 10.6], [null, 13, 4.05, 21.5, 10.6]]]];
+let visita, querSala = 'recepcao'; const irPara = id => { querSala = id; mostra(id); visita?.vai(id); };
+const nomesV = Object.fromEntries(SPACES.map(a => [a[0], a[1]]));
+function mostra(id) {
+  const [, name, text, tags, r, cta] = SPACES.find(a => a[0] === id); $('v-nomes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  $('v-planta').querySelectorAll('[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  const t = $('v-texto'); t.replaceChildren(el('h3', { textContent: name }), el('p', { textContent: text }), el('p', { className: 'v-tags', textContent: tags.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join(', ') }));
+  if (r) { const b = el('button', { type: 'button', className: 'go', textContent: cta }); b.onclick = () => open3D(r); t.append(b); }
+}
+SPACES.forEach(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => irPara(id); $('v-nomes').append(b); });
+$('v-planta').innerHTML = PLANTAS.map(([t, rs]) => { const h = Math.max(...rs.map(a => a[4])); return `<figure><svg viewBox="-.2 -.2 21.9 ${h + 0.4}">${rs.map(([id, a, b, c, d]) => `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx=".3"${id ? ` data-id="${id}"` : ' class="fora"'}>${id ? `<title>${nomesV[id]}</title>` : ''}</rect>`).join('')}<g class="aqui"><path d="M0 0L-1.7 4L1.7 4Z"/><circle r=".75"/></g></svg><figcaption>${t}</figcaption></figure>`; }).join('');
+$('v-planta').onclick = e => { const id = e.target.dataset?.id; if (id) irPara(id); }; mostra(querSala);
 // imagens da página só começam a baixar depois da abertura, e quando a seção está chegando
-const perto = (alvo, faz, margem = '700px') => naFachada.then(() => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); faz(); } }, { rootMargin: margem }); io.observe(alvo); });
-perto($('amb-foto'), () => { for (const f of $('amb-foto').children) f.src = f.dataset.src; });
+const perto = (alvo, faz, margem = '700px') => naFachada.then(() => { const io = new IntersectionObserver(es => { const e = es.at(-1); if (e.isIntersecting) { io.disconnect(); faz(); } }, { rootMargin: margem }); io.observe(alvo); });
+perto($('v-caixa'), () => import('./visita.js').then(({ criaVisita, SALAS }) => {
+  const aqui = id => [...$('v-planta').querySelectorAll('.aqui')].map((g, i) => [g, i === (SALAS[id].p[1] > 3 ? 1 : 0)]);
+  visita = criaVisita($('visita'), $('v-caixa'), { nomes: nomesV, quieto: reduced, onSala(id, yaw, so) { if (!so) { querSala = id; mostra(id); } const p = SALAS[id].p; for (const [g, on] of aqui(id)) { g.style.display = on ? '' : 'none'; if (on) g.setAttribute('transform', `translate(${p[0]} ${p[2]}) rotate(${(-yaw * 180 / Math.PI).toFixed(1)})`); } } });
+  window.visita360 = visita; visita.vai(querSala);
+}).catch(() => { $('v-caixa').classList.add('sem'); }), '400px');
 
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
@@ -105,7 +114,7 @@ mural.addEventListener('pointermove', e => { if (!arrasta) return; const d = arr
 for (const n of ['pointerup', 'pointercancel']) mural.addEventListener(n, () => { if (!arrasta) return; solta = !reduced && performance.now() - arrasta.t < 80 ? Math.max(-2600, Math.min(2600, arrasta.v)) : 0; arrasta = null; segura(2200); });
 mural.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); alvo = null; solta = 0; pos += e.deltaX; poe(); segura(2000); }, { passive: false });
 mural.addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); passo(e.key === 'ArrowRight' ? 1 : -1); } });
-new IntersectionObserver(([e]) => { vista = e.isIntersecting; acorda(); }).observe(mural); press($('ev-op'), 'i', '0');
+new IntersectionObserver(es => { const e = es.at(-1); vista = e.isIntersecting; acorda(); }).observe(mural); press($('ev-op'), 'i', '0');
 // as fotos carregam quando a seção está perto; no celular, a versão menor
 perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, '150px');
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
@@ -116,7 +125,7 @@ $('pausa').onclick = () => { parado = !parado; espera = 0; pausa(); }; pausa();
   $('trechos').append(...trechos.map(([t, nome, d]) => { const b = el('button', { type: 'button' }, el('b', { textContent: nome }), el('small', { textContent: d }), el('time', { textContent: `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}` })); b.onclick = () => { toca(t); if (caixa.getBoundingClientRect().top < 0) caixa.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }; return el('li', {}, b); }));
   $('ver-filme').onclick = () => { toca(); v.focus(); };
   v.addEventListener('timeupdate', () => { let k = -1; trechos.forEach(([t], i) => { if (v.currentTime >= t) k = i; }); [...$('trechos').children].forEach((l, i) => l.firstChild.toggleAttribute('aria-current', i === k)); });
-  new IntersectionObserver(([e]) => { if (!e.isIntersecting && !v.paused) v.pause(); }).observe(v); perto(caixa, () => { v.poster = 'assets/filme-imersao.jpg'; }); }
+  new IntersectionObserver(es => { const e = es.at(-1); if (!e.isIntersecting && !v.paused) v.pause(); }).observe(v); perto(caixa, () => { v.poster = 'assets/filme-imersao.jpg'; }); }
 $('ev3d').onclick = () => open3D('auditorio');
 
 /* ---------- pedido ---------- */
@@ -270,7 +279,7 @@ function chegar() { if (!root.classList.contains('intro')) return; setTimeout(ch
 $('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = () => { const q = v.getVideoPlaybackQuality?.(); try { if (q && q.totalVideoFrames > 60 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) localStorage.setItem('filme-leve', 1); } catch {} chegar(); }; // perdeu muitos quadros: na próxima visita vem a versão leve
-  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => { for (const f of ['vendor/three.module.min.js', `assets/fachada-hd${TOQUE ? '-p' : ''}.jpg`, 'assets/fachada-dentro.jpg']) fetch(f).catch(() => {}); }, 1000); }, { once: true });
+  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => { for (const f of ['vendor/three.module.min.js', ...['perto', 'longe'].map(n => `assets/fachada-${n}${TOQUE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1']) fetch(f).catch(() => {}); }, 1000); }, { once: true });
   setTimeout(() => { if (!v.dataset.toca) chegar(); }, 6000); // rede muito lenta: abre a página sem o vídeo
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
   let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.dataset.toca && v.currentTime === t && !document.hidden)) chegar(); if (v.dataset.toca) t = v.currentTime; }, 2500);
