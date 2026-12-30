@@ -1,4 +1,4 @@
-import { LAYOUTS, TETO, seatLabel } from './layouts.js';
+import { LAYOUTS, TETO, arrange, seatLabel } from './layouts.js';
 import { EVENTS, FILMS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
@@ -28,12 +28,16 @@ $('leque').append(...SPACES.map(([name, img, text, tags, id, cta], i) => {
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
   ['Telão de LED', 'De ponta a ponta do palco', 'Alugar'], ['Som e iluminação', 'Instalados e prontos para o palco', 'Alugar'],
-  ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão para receber e credenciar', 'Improvisar'],
-  ['Camarim', 'Com banheiro, para quem vai ao palco', 'Improvisar'], ['Espaço de café', 'Bar e bancadas para o intervalo', 'Improvisar'], ['Banheiros', 'Nos dois andares, com um acessível', 'Conferir antes'], ['Estacionamento', 'Gratuito, no Arena Mall', 'Conferir antes'],
+  ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
+  ['Camarim', 'Ao lado do palco, para quem vai se apresentar', 'Improvisar'], ['Espaço de café', 'Bar, bancadas e concierge para o intervalo', 'Improvisar'], ['Banheiros', 'Nos dois andares, com um acessível', 'Conferir antes'],
 ];
 $('itens').append(...INCLUSO.map(([a, b, c], i) => { const li = el('li', {}, el('b', { textContent: a }), el('small', { textContent: b }), el('span', { className: 'selo' }, el('i', { textContent: 'Já incluso' }), el('i', { textContent: c }))); li.style.setProperty('--i', i); return li; }));
 const compara = v => { press($('troca'), 'v', v); $('incluso').classList.toggle('vazio', v === 'vazio'); $('placar').textContent = v === 'hub' ? 'Tudo no mesmo lugar, com um só contato.' : `${INCLUSO.length} coisas para resolver antes de começar.`; };
 $('troca').onclick = e => { const v = e.target.dataset.v; if (v) compara(v); }; compara('hub');
+
+// serviços opcionais que entram no texto do pedido
+const extras = new Set(), alem = document.querySelector('.alem');
+alem.onclick = e => { const b = e.target.closest('[data-extra]'); if (!b) return; const x = b.dataset.extra, on = !extras.has(x); on ? extras.add(x) : extras.delete(x); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Está no seu pedido' : 'Quero no meu pedido'; brief(); };
 
 /* ---------- simulador, dentro do 3D ---------- */
 const SALAS = { auditorio: 'Auditório', plenaria: 'Plenária', recepcao: 'Recepção' };
@@ -41,7 +45,7 @@ const chosen = { auditorio: 'escolar', plenaria: 'bancadas', recepcao: 'estar' }
 const layoutOf = r => LAYOUTS[r].find(l => l.id === chosen[r]);
 const TIPOS = [['', 'Qualquer encontro'], ['palestra', 'Palestra ou convenção'], ['treino', 'Treinamento ou curso'], ['reuniao', 'Reunião ou conselho'], ['dinamica', 'Dinâmica em grupo'], ['lancamento', 'Lançamento'], ['jantar', 'Jantar ou premiação'], ['coquetel', 'Coquetel']];
 const sim = { on: false, n: 80, tipo: '', auto: true }; // on: a pessoa já mexeu, então a lista mostra só o que serve; auto: a sala acompanha a régua até alguém escolher um formato
-const gente = () => sim.on ? sim.n : undefined, arruma = (r, instant) => tour?.setLayout(r, chosen[r], instant, r === 'recepcao' ? undefined : gente()); // as cadeiras se arrumam para o número pedido
+const gente = () => sim.on ? sim.n : undefined, arruma = (r, instant) => tour?.setLayout(r, chosen[r], instant, gente()); // as cadeiras se arrumam para o número pedido
 const standing = l => !l.seats && !l.label;
 const cabe = (r, n) => n <= (TETO[r] || 180), matches = r => LAYOUTS[r].filter(l => cabe(r, sim.n) && (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
 const MAX = TETO.auditorio, limite = i => { if (+i.value > MAX) i.value = MAX; }; // público máximo do Hub
@@ -51,10 +55,10 @@ simT.setAttribute('aria-label', 'Tipo de encontro'); simBox.append(simOut, simT,
 let simD = 0;
 function simShow() { if (document.activeElement !== simQ) simQ.value = sim.on ? sim.n : ''; const v = Math.min(MAX, Math.max(10, sim.n)); simN.value = v; simN.setAttribute('aria-valuetext', `${sim.n} pessoas`); simN.style.setProperty('--v', (v - 10) / (MAX - 10) * 100 + '%'); }
 function simulate() {
-  sim.on = true; sim.tipo = simT.value; simShow(); const r = here, list = matches(r);
-  if (list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; shot = 0; photo(); }
-  clearTimeout(simD); simD = setTimeout(() => arruma(r), 160);
-  simRes.replaceChildren(...results(r));
+  sim.on = true; sim.tipo = simT.value; simShow(); const r = FREE.includes(here) ? here : 'recepcao', list = matches(r);
+  if (r !== 'recepcao' && list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; shot = 0; photo(); }
+  clearTimeout(simD); simD = setTimeout(() => { arruma(r); if (r === 'auditorio') arruma('recepcao'); }, 160);
+  simRes.replaceChildren(...results(r)); if (r === 'auditorio') recepcaoJunto();
 }
 simN.setAttribute('aria-label', 'Régua do número de pessoas'); simN.oninput = () => { sim.n = +simN.value; simulate(); }; simT.onchange = simulate; simShow();
 simQ.oninput = () => { limite(simQ); const n = Math.floor(+simQ.value); if (n > 0) { sim.n = n; simulate(); } }; simQ.onblur = simShow;
@@ -90,6 +94,7 @@ function brief() {
   $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : !cabe(r, n) ? `A plenária recebe até ${TETO.plenaria} pessoas. Para ${n}, escolha o auditório.` : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
   const d = $('f-data').value.split('-'), lines = ['Olá, quero fazer um evento no ALL IN HUB.', `Evento: ${$('f-tipo').value}`, `Sala: ${rn}, layout ${l.name}`, `Pessoas: ${n || 'a definir'}`, `Data: ${d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : 'a definir'}`];
   if (r !== 'recepcao' && chosen.recepcao !== 'estar') lines.splice(3, 0, `Recepção: ${layoutOf('recepcao').name}`);
+  if (extras.size) lines.push(`Quero o valor de: ${[...extras].join(' e ')}`);
   if ($('f-nome').value.trim()) lines.push(`Contato: ${$('f-nome').value.trim()}`); if ($('f-obs').value.trim()) lines.push(`Observações: ${$('f-obs').value.trim()}`);
   $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
@@ -136,12 +141,14 @@ const PASS = 'Para andar livre, escolha Auditório ou Plenária.';
 const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária' }; // o resto do andar de cima é só passagem
 $('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
+// o que a recepção monta para o público do evento
+const naRecepcao = l => { const a = sim.on && arrange(l, sim.n); return a && a.nota ? (a.label ? `${a.label}. ` : '') + a.nota : l.use; };
 function results(r) {
-  const on = sim.on && r !== 'recepcao'; // a recepção recebe o público de qualquer evento: todas as arrumações ficam à mão
+  const on = sim.on && r !== 'recepcao'; // a recepção recebe o público de qualquer evento: todas as arrumações ficam à mão, na quantidade certa
   const l = layoutOf(r), fit = on ? matches(r) : LAYOUTS[r], curta = todos || fit.length < 7 ? fit : [...new Set([l, ...fit])].slice(0, 4), out = [], fim = el('div', { className: 'fim' });
   if (fit.length) {
     const list = el('div', { className: 'lista' }); list.append(...curta.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; arruma(r); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
-    out.push(el('h3', { textContent: on && l.seats ? `${l.name} para ${sim.n} pessoas` : `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use + (on && l.seats ? ` Cabem até ${l.seats}.` : '') })); if (on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
+    out.push(el('h3', { textContent: on && l.seats ? `${l.name} para ${sim.n} pessoas` : r === 'recepcao' && sim.on ? `${l.name} para ${sim.n} pessoas` : `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: r === 'recepcao' ? naRecepcao(l) : l.use + (on && l.seats ? ` Cabem até ${l.seats}.` : '') })); if (on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
   } else {
     const other = FREE.find(o => o !== r && matches(o).length);
     out.push(el('p', { className: 'nao', textContent: other ? `${cabe(r, sim.n) ? '' : `A plenária recebe até ${TETO.plenaria} pessoas. `}Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
@@ -151,12 +158,13 @@ function results(r) {
   if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' }));
   return out;
 }
-function layoutPanel(r) { simRes.replaceChildren(...results(r)); return FREE.includes(r) ? [simBox, simRes] : [simRes]; }
+function layoutPanel(r) { simRes.replaceChildren(...results(r)); return [simBox, simRes]; }
 // arrumação da recepção sem sair do auditório: a vista de cima mostra as duas juntas
+const junto = el('div', { className: 'junto' });
 function recepcaoJunto() {
   const l = layoutOf('recepcao'), list = el('div', { className: 'lista' });
   list.append(...LAYOUTS.recepcao.map(o => btn(o.name, () => { chosen.recepcao = o.id; arruma('recepcao'); if (tour.state().view !== 'cima') $('cima').click(); panel(); brief(); $('painel').querySelector('.junto [aria-pressed=true]').focus(); }, o.id === l.id)));
-  const d = el('div', { className: 'junto' }); d.append(el('h3', { textContent: 'E na recepção?' }), el('p', { textContent: l.use }), list); return d;
+  junto.replaceChildren(el('h3', { textContent: 'E na recepção?' }), el('p', { textContent: naRecepcao(l) }), list); return junto;
 }
 function panel() {
   const p = $('painel'); $('hud').classList.toggle('simulando', aberto); $('simular').setAttribute('aria-expanded', aberto); $('simular').textContent = aberto ? 'Ver fotos' : 'Simular evento';
@@ -223,15 +231,9 @@ addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(
 
 let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
-// o voo para em cima do Hub, as boas-vindas aparecem e o mesmo quadro vira 3D e entra pela porta
-let boas = 0;
-function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1200 : 900); entrar(); }
-function entrar() {
-  if (!root.classList.contains('entrando')) return; if (failed) return ficar(); const falta = boas - performance.now(); if (!tour || falta > 0) return void setTimeout(entrar, Math.max(120, tour ? falta : 0));
-  open3D('recepcao', () => root.classList.remove('entrando', 'chegou'));
-}
-function ficar() { root.classList.remove('entrando', 'chegou'); }
-$('pular').onclick = () => { if (body.classList.contains('passeio')) close3D(); else { $('filme').pause(); root.classList.remove('intro'); } ficar(); };
+// o voo para em cima do Hub, as boas-vindas aparecem e a página fica na fachada; no 3D só entra quem clicar
+function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
+$('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = chegar; v.onerror = chegar;
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito

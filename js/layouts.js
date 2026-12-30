@@ -170,24 +170,28 @@ const PLE = [
   { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia: bancadas para o público e quatro convidados à frente.', make(o, n) { o.desks = true; mesaFrente(o, 7.05); if (n > 4) fila(o, n - 4, 10, -0.55); } },
 ];
 
-// Recepção: balcão, bar e sofá são fixos. O resto da mobília muda.
+// Recepção: balcão, bar e sofá são fixos. O resto da mobília muda, na quantidade que o público do evento pede.
+const porGente = (n, cada, min, max) => n === Infinity ? max : clamp(Math.ceil(n / cada), min, max), conta = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
 const REC = [
-  { id: 'estar', tags: [], name: 'Sala de espera', use: 'Sofá de frente para o telão de LED, com a passagem livre para as portas do auditório.', base: true, places: 20, make() {} },
-  { id: 'cred', tags: ['apoio'], name: 'Credenciamento', use: 'Três balcões ao lado das portas do auditório e mesas altas para esperar.', label: '3 balcões de atendimento', make(o) {
-    for (const x of [11.1, 12.95, 16.5]) { o.rect.push([x, 3.75, 0]); for (const d of [-0.4, 0.4]) o.chairs.push([x + d, 4.3, Math.PI]); }
-    o.high.push([7.3, 2.6], [8.2, 3.9], [11.6, 2.35]);
+  { id: 'estar', tags: [], name: 'Sala de espera', use: 'Sofá de frente para o telão de LED, com a passagem livre para as portas do auditório.', base: true, places: 20, make(o, n) {
+    if (n === Infinity || n <= 20) return; const k = clamp(Math.ceil((n - 20) / 40), 1, 3); o.high.push(...[[16.2, 3.6], [17.2, 2.9], [15.9, 2.4]].slice(0, k)); o.nota = `Lugar para 20 sentados e ${conta(k, 'mesa alta', 'mesas altas')} para quem espera em pé.`;
   } },
-  { id: 'coffee', tags: ['coquetel', 'apoio'], name: 'Welcome coffee', use: 'Mesa de quitutes entre as portas e bistrôs para conversar em pé.', make(o) {
-    o.rect.push([11.1, 4.35, 0], [12.95, 4.35, 0]); o.high.push([7.2, 2.5], [7.4, 3.9], [8.6, 3.1], [11.2, 2.6], [12.9, 2.6], [16.4, 2.7], [16.9, 4]);
+  { id: 'cred', tags: ['apoio'], name: 'Credenciamento', use: 'Balcões ao lado das portas do auditório e mesas altas para esperar.', label: '3 balcões de atendimento', make(o, n) {
+    const k = porGente(n, 60, 1, 3); for (const x of [12.95, 11.1, 16.5].slice(0, k)) { o.rect.push([x, 3.75, 0]); for (const d of [-0.4, 0.4]) o.chairs.push([x + d, 4.3, Math.PI]); }
+    o.high.push(...[[8.2, 3.9], [7.3, 2.6], [11.6, 2.35]].slice(0, k)); o.label = conta(k, 'balcão', 'balcões') + ' de atendimento'; o.nota = 'Um balcão para cada 60 pessoas, para a fila andar.';
   } },
-  { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Mesas redondas postas ao lado do bar, perto do auditório.', make(o) {
-    for (const x of [12.05, 7.75, 16.6]) around(o, x, 3.25, 1.08, OITO);
+  { id: 'coffee', tags: ['coquetel', 'apoio'], name: 'Welcome coffee', use: 'Mesa de quitutes entre as portas e bistrôs para conversar em pé.', make(o, n) {
+    const m = porGente(n, 60, 1, 2), k = porGente(n, 12, 3, 10); o.rect.push(...[[12.95, 4.35, 0], [11.1, 4.35, 0]].slice(0, m));
+    o.high.push(...[[11.2, 2.6], [12.9, 2.6], [8.6, 3.1], [16.4, 2.7], [7.2, 2.5], [16.9, 4], [7.4, 3.9], [12.05, 3.3], [10.1, 2.1], [8.5, 1.95]].slice(0, k)); o.nota = `${conta(m, 'mesa', 'mesas')} de quitutes e ${conta(k, 'bistrô', 'bistrôs')}.`;
   } },
-  { id: 'expo', tags: ['lancamento', 'apoio'], name: 'Expositores', use: 'Estandes de parceiros no caminho de quem entra.', label: '5 estandes', make(o) {
-    for (const x of [7.6, 11.1, 12.95, 16.6]) o.rect.push([x, 4.3, 0]); o.rect.push([12.05, 2.55, 0]); o.high.push([7.6, 2.5], [16.5, 2.6]);
+  { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Mesas redondas postas ao lado do bar, perto do auditório.', make(o, n) {
+    for (const x of [12.05, 7.75, 16.6]) around(o, x, 3.25, 1.08, OITO); if (n > 24 && n < Infinity) o.nota = `Cabem 24 por vez. Para ${n}, sirva em ${Math.ceil(n / 24)} turnos${n <= 120 ? ' ou use o Banquete no auditório' : ''}.`;
   } },
-  { id: 'papo', tags: ['palestra', 'dinamica'], name: 'Conversa rápida', use: 'Bate-papo de abertura ou lançamento pequeno, sem ocupar o auditório.', make(o) {
-    for (const x of [13.2, 12.4, 11.6, 10.8, 8, 7.2]) for (const z of centro(5, 0.58, 3.16)) seat(o, x, z, Q);
+  { id: 'expo', tags: ['lancamento', 'apoio'], name: 'Expositores', use: 'Estandes de parceiros no caminho de quem entra.', label: '5 estandes', make(o, n) {
+    const k = porGente(n, 35, 2, 5); o.rect.push(...[[11.1, 4.3, 0], [12.95, 4.3, 0], [16.6, 4.3, 0], [7.6, 4.3, 0], [12.05, 2.55, 0]].slice(0, k)); o.high.push(...[[16.5, 2.6], [7.6, 2.5]].slice(0, k > 3 ? 2 : 1)); o.label = conta(k, 'estande', 'estandes'); o.nota = 'Quanto mais gente, mais estandes para o público circular.';
+  } },
+  { id: 'papo', tags: ['palestra', 'dinamica'], name: 'Conversa rápida', use: 'Bate-papo de abertura ou lançamento pequeno, sem ocupar o auditório.', make(o, n) {
+    for (const x of [13.2, 12.4, 11.6, 10.8, 8, 7.2]) for (const z of centro(5, 0.58, 3.16)) seat(o, x, z, Q); if (n > 30 && n < Infinity) o.nota = `Cabem 30 sentados aqui. Para ${n}, use o auditório.`;
   } },
 ];
 

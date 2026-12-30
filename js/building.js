@@ -76,34 +76,34 @@ export function build(art) {
     b0.box('woodT', 1.51, 0.5, 2.0, X, 0.8, 4.3); b0.box('marble', 1.51, 0.8, 1.98, X + 0.03, 0.84, 4.32); b0.box('metal', 1.512, 1.15, 2.1, 1.525, 2.05, 4.2, '#b9c6ca'); led(b0, 1.515, 2.06, 2.1, 1.54, 2.09, 4.2); led(b0, 1.515, 1.11, 2.1, 1.54, 1.14, 4.2);
     for (let i = 0; i < 4; i++) { const z = 2.32 + i * 0.57; cuba(1.76, 0.84, z); torneira(1.57, 0.84, z); }
     plant(b0, 1.76, 0.84, 4.2, 0.32);
-    // masculino compartilhado: dois boxes à esquerda e três mictórios no fundo
-    const placaB = (t, z, w = 0.8) => sign(G.g0, picture(640, 128, (g, W2) => { g.fillStyle = '#0c5a30'; g.font = font(600, 74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W2 / 2, 66); }), X + 0.045, 1.72, z, w, w / 5, H, { alpha: true });
-    const M0 = 4.38, M1 = 6.82, F1 = 7.82, F2 = 8.82, F3 = 10.32, AZ = (z0, z1) => { b0.box('tile', 0.06, 0, z0 + 0.06, 0.07, 1.25, z1 - 0.06); };
-    wallZ(b0, 0, X, M0, M1, W2, 0, CG, [[4.5, 5.3, 2.1]], 0.04); porta(X, 5.28, H + 0.35, 0.76); AZ(M0, M1); placaB('Masculino', 5.85, 0.95);
-    for (const z of [5.24, 6.04]) wallX(b0, 0, z, 0.06, 1.15, W2, 0, 2.2, [], 0.02); wallZ(b0, 0, 1.15, M0 + 0.06, 6.04, W2, 0, 2.2, [[4.5, 5.12, 2.05], [5.32, 5.94, 2.05]], 0.02);
-    for (const z of [4.82, 5.64]) { vaso(0.4, z, H); porta(1.15, z + 0.3, H + 0.45, 0.58); }
-    wallX(b0, 0, M1, 0.06, X, W2, 0, CG, [], 0.04); b0.box('tile', 0.06, 0, M1 - 0.052, X - 0.04, 1.5, M1 - 0.04); for (const x of [0.4, 1.0, 1.6]) mictorioEm(b0, x, 0, M1 - 0.05); for (const x of [0.7, 1.3]) b0.box('metal', x - 0.01, 0.45, M1 - 0.45, x + 0.01, 1.25, M1 - 0.05, '#c9cccd');
-    // três femininos individuais, cada um com vaso e pia; o último é mais largo, com barras de apoio
-    for (const [z0, z1, l] of [[M1, F1, 0.7], [F1, F2, 0.7], [F2, F3, 0.88]]) {
-      const largo = l > 0.8, zp = z0 + 0.12; wallZ(b0, 0, X, z0, z1, W2, 0, CG, [[zp, zp + l, 2.1]], 0.04); porta(X, zp + l - 0.02, H + 0.35, l - 0.04); wallX(b0, 0, z1, 0.06, X, W2, 0, CG, [], 0.04); AZ(z0, z1);
-      const zv = largo ? 9.75 : (z0 + z1) / 2; vaso(0.42, zv, H); const c0 = z1 - 0.36; b0.box('marble', 1.0, 0.76, c0, 1.6, 0.8, z1 - 0.04); cuba(1.3, 0.8, c0 + 0.16, 0.14); b0.box('metal', 1.02, 1.1, z1 - 0.05, 1.58, 1.9, z1 - 0.04, '#b9c6ca'); placaB('Feminino', largo ? z1 - 0.24 : z1 - 0.1, largo ? 0.42 : 0.15 + 0.2);
+    // três femininos individuais na lateral do corredor, cada um com vaso e pia; o último é mais largo, com barras de apoio
+    const placaB = (t, x, y, z, w, ry) => sign(G.g0, picture(640, 128, (g, W2) => { g.fillStyle = '#0c5a30'; g.font = font(600, 74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W2 / 2, 66); }), x, y, z, w, w / 5, ry, { alpha: true });
+    const M0 = 8.34, M1 = 11.4, AZ = (z0, z1) => b0.box('tile', 0.06, 0, z0 + 0.06, 0.07, 1.25, z1 - 0.06);
+    for (const [z0, z1, l] of [[4.38, 5.6, 0.7], [5.6, 6.82, 0.7], [6.82, M0, 0.88]]) {
+      const largo = l > 0.8, zp = z0 + 0.14, c0 = z1 - 0.36, zv = largo ? z1 - 0.6 : z0 + 0.5; wallZ(b0, 0, X, z0, z1, W2, 0, CG, [[zp, zp + l, 2.1]], 0.04); porta(X, zp + l - 0.02, H + 0.35, l - 0.04); if (!largo) wallX(b0, 0, z1, 0.06, X, W2, 0, CG, [], 0.04); AZ(z0, z1);
+      vaso(0.42, zv, H); b0.box('marble', 1.0, 0.76, c0, 1.6, 0.8, z1 - 0.04); cuba(1.3, 0.8, c0 + 0.16, 0.14); b0.box('metal', 1.02, 1.1, z1 - 0.05, 1.58, 1.9, z1 - 0.04, '#b9c6ca'); placaB('Feminino', X + 0.045, 1.72, zp + l + (z1 - zp - l) / 2, 0.34, H);
     }
-    for (const q of [[[0.1, 0.75, 10.2], [0.95, 0.75, 10.2]], [[0.09, 0.75, 9.3], [0.75, 0.75, 9.3]]]) b0.rod('metal', ...q, 0.018, '#c9cccd');
-    // camarim, com banheiro próprio
-    wallX(b0, 0, 10.4, X, 3.14, W2, 0, CG, [[2.1, 3.0, 2.1]], 0.04); wallZ(b0, 0, 1.4, 10.4, 12.7, W2, 0, CG, [], 0.04); wallX(b0, 0, 11.25, 0.06, 1.4, W2, 0, CG, [], 0.04); wallX(b0, 0, 12.7, 0.06, 1.4, W2, 0, CG, [[0.6, 1.3, 2.1]], 0.04);
-    vaso(0.45, 11.65, H); cuba(0.32, 0.78, 12.35, 0.17); b0.cyl('paint', 0.32, 0, 12.35, 0.78, 0.06, '#eeede8'); b0.box('metal', 0.1, 0, 10.5, 0.7, 1.5, 11.15, '#a9adaf');
+    for (const q of [[[0.1, 0.75, M0 - 0.12], [0.95, 0.75, M0 - 0.12]], [[0.09, 0.75, M0 - 1.05], [0.75, 0.75, M0 - 1.05]]]) b0.rod('metal', ...q, 0.018, '#c9cccd');
+    // masculino compartilhado, de frente para o corredor: dois boxes, três mictórios no fundo e pias
+    wallX(b0, 0, M0, 0.06, 3.14, W2, 0, CG, [[2.15, 2.95, 2.1]], 0.04); porta(2.17, M0, -0.35 - H, 0.76); placaB('Masculino', 2.55, 2.32, M0 - 0.045, 0.95, Math.PI); AZ(M0, M1);
+    for (const z of [9.3, 10.22]) wallX(b0, 0, z, 0.06, 1.35, W2, 0, 2.2, [], 0.02); wallZ(b0, 0, 1.35, M0 + 0.04, 10.22, W2, 0, 2.2, [[8.55, 9.17, 2.05], [9.45, 10.07, 2.05]], 0.02);
+    for (const z of [8.84, 9.76]) { vaso(0.42, z, H); porta(1.35, z + 0.32, H + 0.45, 0.58); }
+    wallX(b0, 0, M1, 0.06, 3.14, W2, 0, CG, [], 0.04); b0.box('tile', 0.06, 0, M1 - 0.052, 3.14, 1.5, M1 - 0.04); for (const x of [0.45, 1.1, 1.75]) mictorioEm(b0, x, 0, M1 - 0.05); for (const x of [0.775, 1.425]) b0.box('metal', x - 0.01, 0.45, M1 - 0.45, x + 0.01, 1.25, M1 - 0.05, '#c9cccd');
+    b0.box('woodT', 2.72, 0.5, 9.5, 3.14, 0.8, 10.9); b0.box('marble', 2.7, 0.8, 9.48, 3.14, 0.84, 10.92); b0.box('metal', 3.115, 1.12, 9.55, 3.13, 1.95, 10.85, '#b9c6ca'); led(b0, 3.1, 1.96, 9.55, 3.14, 1.99, 10.85); for (const z of [9.85, 10.55]) { cuba(2.92, 0.84, z, 0.17); torneiraEm(b0, 3.08, 0.84, z, -1); }
+    // camarim: entra-se pela porta cinza ao lado do palco, sem ligação com os banheiros
+    b0.box('paint', 3.11, 0, 12.4, 3.14, 2.22, 13.32, '#a0a4a6'); b0.box('paint', 3.1, 0, 12.46, 3.13, 2.16, 13.26, '#6d7174'); b0.box('metal', 3.05, 1.0, 12.54, 3.1, 1.03, 12.68, '#1c1d1f');
     // penteadeira com espelho iluminado
-    b0.box('woodT', 1.46, 0.66, 10.5, 1.95, 0.76, 12.6); b0.box('metal', 1.445, 0.98, 10.6, 1.46, 1.9, 12.5, '#c3d0d4'); const c = F.chair(); for (const z of [11.1, 11.95]) place(b0, c, 2.3, 0, z, -H);
-    const luz = (y, z) => b0.add('warm', new THREE.SphereGeometry(0.035, 12, 8), at(1.485, y, z)); for (let i = 0; i < 9; i++) { luz(1.96, 10.6 + i * 0.2375); luz(0.92, 10.6 + i * 0.2375); } for (const y of [1.17, 1.44, 1.7]) { luz(y, 10.55); luz(y, 12.55); }
-    glow(G.g0, 1.47, 1.45, 11.55, 2.5, 1.7, [0, H], 0xffd9a0, 0.5, true);
+    b0.box('woodT', 0.4, 0.66, M1 + 0.04, 2.6, 0.76, 11.95); b0.box('metal', 0.5, 0.98, M1 + 0.04, 2.5, 1.9, M1 + 0.055, '#c3d0d4'); const c = F.chair(); for (const x of [0.95, 2.0]) place(b0, c, x, 0, 12.3, Math.PI);
+    const luz = (x, y) => b0.add('warm', new THREE.SphereGeometry(0.035, 12, 8), at(x, y, M1 + 0.075)); for (let i = 0; i < 9; i++) for (const y of [0.92, 1.96]) luz(0.5 + i * 0.25, y); for (const y of [1.18, 1.44, 1.7]) for (const x of [0.44, 2.56]) luz(x, y);
+    glow(G.g0, 1.5, 1.45, M1 + 0.06, 2.6, 1.7, [0, 0], 0xffd9a0, 0.5, true);
     // sofá, mesa de centro, arara de roupas e espelho de corpo inteiro
     b0.slab('carpet', 1.75, 0.006, 13.95, 2.3, 1.5, 0.01, 0.1); const so = new Batch(); so.slab('soft', 0, 0.12, 0, 1.9, 0.78, 0.3, 0.16, '#a09a8f'); so.slab('soft', 0, 0.36, -0.3, 1.9, 0.2, 0.42, 0.09, '#8f8a80'); for (const q of [-0.68, 0.68]) so.slab('soft', q, 0.42, -0.1, 0.4, 0.16, 0.34, 0.07, '#2f7a45'); place(b0, so, 1.75, 0, 14.45, Math.PI);
     b0.cyl('woodT', 1.75, 0.34, 13.55, 0.37, 0.27); b0.cyl('paint', 1.75, 0, 13.55, 0.34, 0.03, '#1c1d1f'); plant(b0, 2.85, 0, 14.6, 1.3);
     for (const z of [13.05, 14.2]) { b0.rod('paint', [0.38, 0, z], [0.38, 1.65, z], 0.016, '#1c1d1f'); b0.rod('paint', [0.16, 0.02, z], [0.6, 0.02, z], 0.016, '#1c1d1f'); } b0.rod('paint', [0.38, 1.65, 13.05], [0.38, 1.65, 14.2], 0.016, '#1c1d1f');
     ['#23262a', '#f1eee6', '#2f7a45', '#23262a', '#b9a98f', '#f1eee6', '#3c4a5c'].forEach((k, i) => b0.slab('soft', 0.38, 0.62 + (i % 3) * 0.08, 13.2 + i * 0.13, 0.42, 0.05, 0.94 - (i % 3) * 0.08, 0.02, k));
-    b0.box('metal', 3.115, 0.2, 12.9, 3.13, 1.95, 13.6, '#c3d0d4');
-    for (const [z0, z1] of [[2.2, 4.2], [5.2, 7.4], [8.2, 10], [11, 13.4]]) led(nc, 2.5, CG - 0.035, z0, 2.56, CG - 0.02, z1, 'cool');
-    glow(G.g0, 1.6, 1.62, 3.15, 2.4, 1.5, [0, H], 0xffd9a0, 0.4, true); ao(G.g0, 1.99, 1.98, 3.14, 10.36, 0.004, 0.35);
+    b0.box('metal', 0.07, 0.2, 12.1, 0.085, 1.95, 12.75, '#c3d0d4');
+    for (const [z0, z1] of [[2.2, 4.2], [5.2, 7.6], [8.9, 10.9], [12, 14.2]]) led(nc, 2.5, CG - 0.035, z0, 2.56, CG - 0.02, z1, 'cool');
+    glow(G.g0, 1.6, 1.62, 3.15, 2.4, 1.5, [0, H], 0xffd9a0, 0.4, true); ao(G.g0, 1.99, 1.98, 3.14, 8.3, 0.004, 0.35);
   }
 
   /* ================= TÉRREO: recepção e café ================= */

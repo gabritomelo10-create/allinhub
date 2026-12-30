@@ -28,9 +28,5 @@ export const FILMS = [
 export const PLACES = [
   ['Centro de Convenções Vasco Vasquez', 'Na mesma avenida', '200 m'],
   ['Estação Arena', 'Ônibus, na Av. Constantino Nery', '440 m'],
-  ['Arena Amadeu Teixeira', 'Ginásio, na Av. Lóris Cordovil', '470 m'],
-  ['Sambódromo', 'Depois da Arena da Amazônia', '480 m'],
-  ['Vila Olímpica', 'Na mesma avenida', '600 m'],
   ['Amazonas Shopping', 'Na Av. Djalma Batista', '1 km'],
-  ['Rodoviária de Manaus', 'Seguindo pela Av. Constantino Nery', '1,2 km'],
 ];

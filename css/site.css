@@ -40,10 +40,7 @@ button{cursor:pointer}
 @keyframes pulsa{from{opacity:.72;transform:scale(.95)}to{opacity:1;transform:scale(1.04)}}
 .anel.fim-c{opacity:0;transform:scale(1.25)}
 #pular{display:none;position:fixed;z-index:101;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:8px 12px;border:0;background:none;color:#fff;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-:is(.intro,.entrando) #pular{display:block}
-.entrando{overflow:hidden}
-.entrando :is(.top,.base,.hero-text>:not(h1)){visibility:hidden!important}
-.entrando .hero-text .carga{visibility:visible!important}
+.intro #pular{display:block}
 h1 span{display:inline-block;overflow:hidden;padding:.08em .03em .12em 0;margin-bottom:-.2em;vertical-align:top}
 h1 i{display:block;font-style:normal}
 .chegou h1 i{animation:sobe .6s cubic-bezier(.16,.8,.24,1) both}
@@ -75,7 +72,6 @@ h1{font-size:clamp(34px,min(4.9vw,8.6vh),76px);line-height:1}
 .passeio{overflow:hidden}
 .passeio .top,.passeio .hero-text,.passeio .hero::after{opacity:0;pointer-events:none;visibility:hidden}
 /* as boas-vindas acompanham o começo da descida */
-.entrando .passeio .hero-text{z-index:51;visibility:visible;animation:some .5s 1s both}
 @keyframes some{from{opacity:1}to{opacity:0}}
 .passeio .stage{position:fixed;inset:0;z-index:50;background-color:#111;user-select:none;-webkit-user-select:none}
 .passeio .hero{z-index:50;overflow:visible}
@@ -189,7 +185,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .troca button{min-height:50px;padding:10px 22px;border:0;border-radius:8px;background:none;color:#fff;font-weight:600}
 .troca [aria-pressed=true]{background:var(--luz);color:#12240f}
 .vazio .troca [aria-pressed=true]{background:#e9dcc8;color:#2a1c0e}
-.itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .itens li{display:grid;align-content:center;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:22px;border-radius:12px;background:var(--verde);transition:background .4s calc(var(--i)*45ms),color .4s calc(var(--i)*45ms)}
 .itens b{font-size:22px;font-weight:800;line-height:1.15}
 .itens small{grid-row:2;font-size:16px;line-height:1.35}
@@ -205,10 +201,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .passos3 li::before{content:counter(p);display:block;font-size:56px;font-weight:800;line-height:1;color:var(--luz);margin-bottom:10px}
 .passos3 b,.alem li b{display:block;font-size:21px;font-weight:800;margin-bottom:4px}
 .alem{margin:52px 0 34px;padding:28px;border:1px solid #5a4b3d;border-radius:14px}
-.alem h3{font-size:24px;margin:0 0 18px}
-.alem ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;line-height:1.45}
-.incluso .club{margin-top:40px}
-.club{font-size:18px;padding-top:26px;border-top:1px solid #5a4b3d}
+.alem h3{font-size:28px;margin:0 0 8px}.alem p{margin:0 0 28px;max-width:62ch;font-size:18px;line-height:1.5}
+.alem li{display:flex;flex-direction:column;align-items:flex-start}.alem button{margin-top:auto;font:inherit;font-weight:700;color:#fff;background:none;border:2px solid var(--luz);border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;margin-block-start:18px}.alem button[aria-pressed=true]{background:var(--luz);color:var(--preto)}
+.alem ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;line-height:1.45}
 
 .eventos{padding:clamp(56px,7vw,92px) 0 clamp(64px,9vw,112px);background:var(--claro)}
 .cab{display:flex;justify-content:space-between;align-items:end;gap:20px}
@@ -299,7 +294,7 @@ footer img{width:170px;height:auto}
  .foto img{aspect-ratio:16/9}.minis,.simulando .foto{display:none}
  .foto.grande figcaption{padding-bottom:30px}
  .painel{padding:12px}.painel .res>p:not(.nao){display:none}
- .painel h3{font-size:18px}.painel .junto{margin-top:12px;padding-top:10px}.painel .junto p{display:none}
+ .painel h3{font-size:18px}.painel .junto{margin-top:12px;padding-top:10px}
  .painel .lista:not(.onde3d){display:flex;overflow-x:auto;margin-top:8px}.painel .lista:not(.onde3d) button{flex:none;padding:8px 14px}
  .sim{display:grid;grid-template-columns:1fr 1.1fr;gap:4px 10px;align-items:center;padding:0;margin:0 0 6px;border:0}.sim label{grid-column:1/-1;margin:0}.sim select{margin:0;font-size:16px}
  .fim{margin-top:8px} .barra{flex-direction:column-reverse;gap:8px;padding:10px 14px 14px}.barra>*{gap:4px}.hud .barra button{flex:1 1 0;padding:8px 6px;font-size:16px}
