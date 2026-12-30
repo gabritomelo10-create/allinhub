@@ -69,28 +69,37 @@ function toOrder(r) {
 const openSim = () => open3D('auditorio', () => abrir(true));
 $('s3d').onclick = $('sim-hero').onclick = openSim;
 
-/* ---------- eventos ---------- */
-let parado = reduced, ev = 0, item = 0, vista = false, desde = 0; const tela = $('tela'), cine = $('cine');
-const itens = e => [...e.fotos.map(([src, alt]) => ({ src, alt })), ...(e.filme ? [{ v: e.filme[0], src: e.filme[1], alt: `Filme do evento ${e.title}` }] : [])];
-$('ev-op').append(...EVENTS.map((e, i) => { const b = el('button', { type: 'button', textContent: e.title }); b.dataset.i = i; b.onclick = () => evento(i); return b; }));
-function mostra(k) { // troca a imagem grande com fusão; o filme toca por cima da própria capa
-  const L = itens(EVENTS[ev]); item = (k + L.length) % L.length; const m = L[item], nova = el('img', { src: m.src, alt: m.alt }), velhas = [...tela.querySelectorAll('img')]; desde = Date.now(); nova.className = 'nova'; tela.prepend(nova); if (velhas.length) tela.prepend(...velhas);
-  const entra = () => { requestAnimationFrame(() => nova.classList.add('on')); setTimeout(() => velhas.forEach(v => v.remove()), reduced ? 0 : 700); }; nova.decode ? nova.decode().then(entra, entra) : entra();
-  cine.hidden = !m.v; if (m.v) { if (cine.dataset.src !== m.v) { cine.dataset.src = m.v; cine.poster = m.src; cine.src = m.v; } cine.setAttribute('aria-label', m.alt); toca(); } else cine.pause();
-  $('ev-conta').textContent = `${item + 1} / ${L.length}`; press($('ev-mini'), 'k', String(item));
+/* ---------- eventos: mural que desliza sem parar, como uma exposição ---------- */
+let parado = reduced, vista = false, pos = 0, espera = 0, alvo = null, ultimo = 0; const mural = $('mural');
+const quadros = copia => EVENTS.flatMap((e, i) => {
+  const placa = el('div', { className: 'placa-ev' }, el('p', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
+  const L = [placa, ...e.fotos.map(([src, alt, r, p]) => { const f = el('img', { src, alt: copia ? '' : alt, loading: 'lazy', draggable: false }); f.style.setProperty('--r', r); f.style.objectPosition = p; return f; })];
+  L.forEach(x => { x.dataset.i = i; if (copia) x.setAttribute('aria-hidden', 'true'); }); return L;
+});
+mural.append(...quadros(false), ...quadros(true)); const N = mural.children.length / 2;
+const volta = () => mural.children[N].offsetLeft - mural.children[0].offsetLeft, borda = k => mural.children[k].offsetLeft - mural.children[0].offsetLeft;
+const segura = ms => { espera = performance.now() + ms; };
+$('ev-op').append(...EVENTS.map((e, i) => { const b = el('button', { type: 'button', textContent: e.title }); b.dataset.i = i; b.onclick = () => vai([...mural.children].findIndex(x => +x.dataset.i === i)); return b; }));
+function vai(k) { alvo = borda(k); segura(5000); if (reduced) { pos = alvo; alvo = null; mural.scrollLeft = pos; } }
+function passo(d) { const V = volta(); let a = alvo ?? mural.scrollLeft; if (d < 0 && a < 4) { a += V; pos += V; mural.scrollLeft = pos; } const B = [...mural.children].map((_, k) => borda(k)); const k = d > 0 ? B.findIndex(b => b > a + 4) : B.findLastIndex(b => b < a - 4); if (k >= 0) vai(k); }
+$('ev-ant').onclick = () => passo(-1); $('ev-prox').onclick = () => passo(1);
+function anda(t) {
+  requestAnimationFrame(anda); const dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t; if (!vista || document.hidden || body.classList.contains('passeio')) return;
+  if (alvo !== null) { pos += (alvo - pos) * (1 - Math.exp(-dt * 5)); if (Math.abs(alvo - pos) < 0.6) { pos = alvo; alvo = null; } mural.scrollLeft = pos; }
+  else if (parado || t < espera || arrasta) pos = mural.scrollLeft;
+  else { pos += dt * 46; mural.scrollLeft = pos; }
+  const V = volta(); if (pos >= V) { pos -= V; if (alvo !== null) alvo -= V; mural.scrollLeft = pos; }
+  const c = pos + mural.clientWidth * 0.42; let i = 0; for (const x of mural.children) if (x.offsetLeft - mural.children[0].offsetLeft <= c) i = x.dataset.i; else break; if ($('ev-op').dataset.at !== String(i)) { $('ev-op').dataset.at = i; press($('ev-op'), 'i', String(i)); }
 }
-const toca = () => { if (vista && !parado && !cine.hidden) cine.play().catch(() => {}); else cine.pause(); };
-function evento(i) {
-  ev = i; const e = EVENTS[i]; press($('ev-op'), 'i', String(i)); $('ev-data').textContent = e.date; $('ev-nome').textContent = e.title; $('ev-texto').textContent = e.text;
-  $('ev-mini').replaceChildren(...itens(e).map((m, k) => { const b = el('button', { type: 'button', className: m.v ? 'filme' : '' }, el('img', { src: m.src, alt: '', loading: 'lazy' })); b.dataset.k = k; b.setAttribute('aria-label', m.alt); b.onclick = () => mostra(k); return b; })); mostra(0);
-}
-$('ev-ant').onclick = () => mostra(item - 1); $('ev-prox').onclick = () => mostra(item + 1); evento(0);
-{ let x0 = null; tela.addEventListener('pointerdown', e => { x0 = e.clientX; }); tela.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) mostra(item + (e.clientX < x0 ? 1 : -1)); x0 = null; }); }
-new IntersectionObserver(([e]) => { vista = e.isIntersecting; desde = Date.now(); toca(); }, { threshold: 0.25 }).observe(tela);
-// passa sozinho: fotos ficam 5 s, o filme 12 s; no fim, segue para o próximo evento
-setInterval(() => { if (parado || !vista || document.hidden || body.classList.contains('passeio') || tela.matches(':hover') || document.activeElement?.closest('.galeria')) return; if (Date.now() - desde < (cine.hidden ? 5000 : 12000)) return; item + 1 < itens(EVENTS[ev]).length ? mostra(item + 1) : evento((ev + 1) % EVENTS.length); }, 500);
+let arrasta = null; // arrastar com o mouse; no toque, a rolagem nativa já resolve
+mural.addEventListener('pointerdown', e => { alvo = null; segura(3000); if (e.pointerType === 'mouse' && e.button === 0) { arrasta = { x: e.clientX, s: mural.scrollLeft }; mural.setPointerCapture(e.pointerId); } });
+mural.addEventListener('pointermove', e => { if (arrasta) { let s = arrasta.s - (e.clientX - arrasta.x); if (s < 0) { s += volta(); arrasta.s += volta(); } mural.scrollLeft = s; } });
+for (const n of ['pointerup', 'pointercancel']) mural.addEventListener(n, () => { arrasta = null; segura(1800); });
+for (const n of ['wheel', 'touchmove']) mural.addEventListener(n, e => { if (n === 'wheel' && Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; alvo = null; segura(2500); }, { passive: true });
+mural.addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); passo(e.key === 'ArrowRight' ? 1 : -1); } });
+new IntersectionObserver(([e]) => { vista = e.isIntersecting; }).observe(mural); requestAnimationFrame(anda); press($('ev-op'), 'i', '0');
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
-$('pausa').onclick = () => { parado = !parado; pausa(); toca(); $('pausa').blur(); }; pausa();
+$('pausa').onclick = () => { parado = !parado; espera = 0; pausa(); }; pausa();
 $('ev3d').onclick = () => open3D('auditorio');
 
 /* ---------- pedido ---------- */
@@ -238,15 +247,20 @@ addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(
 let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e a página fica na fachada; no 3D só entra quem clicar
-function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
+let chegou; const naFachada = new Promise(f => { chegou = f; if (!root.classList.contains('intro')) f(); });
+function chegar() { if (!root.classList.contains('intro')) return; setTimeout(chegou, 900); root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
 $('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = chegar; v.onerror = chegar;
+  // começa a tocar já carregado, para não engasgar; se a rede demorar, troca pela versão leve
+  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => ['vendor/three.module.min.js', 'js/tour.js', 'js/building.js', 'js/layouts.js'].forEach(u => fetch(u).catch(() => {})), 1200); }, { once: true });
+  setTimeout(() => { if (v.dataset.toca) return; if (!v.src.includes('-leve')) v.src = v.src.replace('.mp4', '-leve.mp4'); setTimeout(toca, 2000); }, 3000);
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
-  let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.currentTime === t && !document.hidden)) chegar(); t = v.currentTime; }, 1500);
+  let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.dataset.toca && v.currentTime === t && !document.hidden)) chegar(); if (v.dataset.toca) t = v.currentTime; }, 2500);
 }
 async function load() {
   try {
+    await naFachada; // o vídeo tem a máquina só para ele; o prédio é montado depois
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { reduced, onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });

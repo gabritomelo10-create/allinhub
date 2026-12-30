@@ -44,9 +44,9 @@ const roomAt = (x, z, lv) => {
 const W0 = 21.5;
 
 export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView, onPlacas = () => {}, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], reduced }) {
-  const art = await loadArt();
+  const folga = () => new Promise(r => setTimeout(r, 24)), art = await loadArt(); await folga(); // monta por partes, para a página não travar
   const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
-  let ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.6 : 2);
+  let ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
   renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   renderer.setClearColor(0x17191b); const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4); renderer.clippingPlanes = [cut];
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -60,7 +60,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   { const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 300); q.addColorStop(0, '#16275a'); q.addColorStop(0.5, '#3b4d92'); q.addColorStop(0.78, '#9a7da6'); q.addColorStop(0.93, '#eba06a'); q.addColorStop(1, '#f7c07c'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(18,30,78,.5)'; const l = g.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, 'rgba(18,30,78,.0)'); l.addColorStop(0.5, 'rgba(18,30,78,.72)'); l.addColorStop(1, 'rgba(18,30,78,0)'); g.fillStyle = l; g.fillRect(0, 0, 512, 512);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.offset.x = 0.18; const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 24), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false })); sky.position.x = 20; scene.add(sky); scene.userData.sky = sky; }
 
-  const B = build(art), { G } = B; scene.add(G.ext, G.g0, G.g1, G.stair, G.cap);
+  await folga(); const B = build(art), { G } = B; await folga(); scene.add(G.ext, G.g0, G.g1, G.stair, G.cap);
   // topo das paredes, visível só na visão superior
   const tops = B.walls.map((list, lv) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xf2f0ea }); for (const [a, b, c, d, stair] of list) { if (stair || c - a < 0.02 || d - b < 0.02) continue; const q = new THREE.Mesh(new THREE.BoxGeometry(c - a, 0.03, d - b), m); q.position.set((a + c) / 2, (lv ? UP : 0) + 2.225, (b + d) / 2); g.add(q); } g.visible = false; scene.add(g); return g; });
   const hemi = new THREE.HemisphereLight(0xfffaf3, 0xb3aba1, 0.85); scene.add(hemi);
@@ -232,7 +232,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function nomear(e) {
     let z = null;
     if (e && mode === 'dentro' && view === 'cima') { mirar(e); const y = VIEWS[room].y, o = ray.ray.origin, d = ray.ray.direction, t = (y - o.y) / d.y, px = o.x + d.x * t, pz = o.z + d.z * t; z = NOMES[y ? 1 : 0].find(q => px >= q[0] && px <= q[2] && pz >= q[1] && pz <= q[3]) || null; if (z && y && !aceso(px, pz)) z = null; }
-    zona = z; luz.visible = !!z; if (z) { luz.position.set((z[0] + z[2]) / 2, VIEWS[room].y + 0.04, (z[1] + z[3]) / 2); luz.scale.set(z[2] - z[0], z[3] - z[1], 1); }
+    if (z !== zona) need = true; zona = z; luz.visible = !!z; if (z) { luz.position.set((z[0] + z[2]) / 2, VIEWS[room].y + 0.04, (z[1] + z[3]) / 2); luz.scale.set(z[2] - z[0], z[3] - z[1], 1); }
     onNome(z ? z[4] : '', e);
   }
   canvasEl.addEventListener('pointermove', e => { if (!drag && e.pointerType !== 'touch') nomear(e); });
@@ -270,6 +270,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   }
   function lens() { if (mode === 'fora' || mode === 'voo') cam.fov = rua.fov(el.clientWidth, el.clientHeight) + (inside() - rua.fov(el.clientWidth, el.clientHeight)) * ease(clamp(voo * 1.3 - 0.3, 0, 1)); else cam.fov = view === 'cima' ? 40 : inside(); cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(el);
+  const visto = new Float32Array(32); let desenha = true, feito = 0, parada = false;
   let last = 0, seen = true, need = true, slow = 0, frames = 0; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(el);
   const tv = new THREE.Vector3(), tq = new THREE.Quaternion(), lm = new THREE.Matrix4();
   const lookQ = (p, t) => tq.clone().setFromRotationMatrix(lm.lookAt(new THREE.Vector3(...p), new THREE.Vector3(...t), up));
@@ -292,9 +293,13 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     for (const r in anim) if (anim[r] < 1) { anim[r] = Math.min(1, anim[r] + dt / 1.15); step(r, anim[r]); }
     placas();
     if (dot.material.opacity > 0) dot.material.opacity = Math.max(0, dot.material.opacity - dt * 0.6);
-    if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
-    renderer.render(scene, cam); need = false; frames++;
-    if (frames > 30 && raw < 200) { slow = slow * 0.95 + raw * 0.05; if (slow > 30 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.8); renderer.setPixelRatio(ratio); size(); slow = 16; } }
+    // parado, o quadro anterior serve: só desenha quando a câmera, os móveis ou os destaques mudam
+    cam.updateMatrixWorld(); const E = cam.matrixWorld.elements, Pm = cam.projectionMatrix.elements; let mudou = need || desenha || shadowDirty > 0 || dot.material.opacity > 0 || !!fly || now - feito > 1000;
+    for (let i = 0; i < 16; i++) { if (Math.abs(E[i] - visto[i]) > 1e-5 || Math.abs(Pm[i] - visto[i + 16]) > 1e-5) mudou = true; visto[i] = E[i]; visto[i + 16] = Pm[i]; }
+    if (!mudou) { parada = true; return; }
+    desenha = shadowDirty > 0; if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
+    renderer.render(scene, cam); need = false; frames++; feito = now; if (parada) { parada = false; return; } // o 1º quadro depois da pausa não conta na medida de velocidade
+    if (frames > 30 && raw < 200) { slow = slow * 0.93 + raw * 0.07; if (slow > 23 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); renderer.setPixelRatio(ratio); size(); slow = 14; } }
   }
   function enter(place = 'recepcao', done = () => {}) {
     const p = PLACES[place]; size(); const start = () => { mode = 'dentro'; lens(); goTo(place, true); room = null; visible(); done(); };
@@ -305,6 +310,6 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function leave() { view = 'andar'; zoom = zoomTo = 0; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = sombra.visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 
   setLayout('recepcao', 'estar', true); setLayout('auditorio', 'escolar', true); setLayout('plenaria', 'bancadas', true); rua.pose(cam); size(); visible();
-  renderer.compile(scene, cam); requestAnimationFrame(t => { last = t; frame(t); onReady(); });
+  await folga(); await (renderer.compileAsync ? renderer.compileAsync(scene, cam) : renderer.compile(scene, cam)); await folga(); requestAnimationFrame(t => { last = t; frame(t); onReady(); });
   return { quadro: t => { passo = 0; if (fly) fly.t = t; }, enter, leave, goTo, setView, zoomBy, nomear, turn, setLayout, stick, walls: B.walls, stair: STAIR, state: () => ({ x: me.x, z: me.z, lv: me.lv, yaw, pitch, mode, view, room, walking: !!walk, ratio }), pose: (x, z, lv, y, p = 0) => { Object.assign(me, { x, z, lv }); yaw = y; pitch = p; walk = settle = null; camY = floor() + EYE; } };
 }
