@@ -82,6 +82,11 @@ export function makeMaterials() {
     felt: std({ map: tiled(256, 256, 0.7, 0.7, (g, w, h) => { mineral('#b8b0a6', 0.04)(g, w, h); speckle(g, w, h, 9000, 0.22, 2); }), roughness: 1 }),
     marble: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#2f5a48', 0.12)(g, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,232,220,${0.08 + rnd() * 0.3})`; g.lineWidth = 0.6 + rnd() * 2.5; let x = rnd() * w, y = 0; g.beginPath(); g.moveTo(x, y); while (y < h) g.lineTo(x += (rnd() - 0.45) * 50, y += 30); g.stroke(); } }), roughness: 0.14 }),
     leaf: std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
+    porc: std({ map: tiled(1024, 1024, 2.4, 2.4, (g, w, h) => { mineral('#a9a8a5', 0.03)(g, w, h); g.fillStyle = 'rgba(110,104,96,.55)'; for (const q of [0, 512]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } }), roughness: 0.24, envMapIntensity: 1 }),
+    ceram: std({ map: tiled(512, 512, 1.8, 1.8, (g, w, h) => { mineral('#d8cfba', 0.02)(g, w, h); g.fillStyle = 'rgba(150,140,120,.35)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }), roughness: 0.35 }),
+    louver: std({ map: tiled(64, 512, 1, 0.56, (g, w, h) => { for (let i = 0; i < 8; i++) { const q = g.createLinearGradient(0, i * 64, 0, i * 64 + 64); q.addColorStop(0, '#0a0a0b'); q.addColorStop(0.22, '#17181a'); q.addColorStop(0.75, '#2b2c2f'); q.addColorStop(0.9, '#4a4b4f'); q.addColorStop(1, '#0c0c0d'); g.fillStyle = q; g.fillRect(0, i * 64, w, 64); } }), roughness: 0.42 }),
+    carv: std({ map: tiled(1024, 1024, 1.6, 2.6, grain([158, 138, 122], 9)), roughness: 0.55 }),
+    fosco: std({ color: 0xdfe5e8, roughness: 0.3 }),
     black: std({ color: 0x17181a, roughness: 0.7 }), graphite: std({ color: 0x46494d, roughness: 0.85 }),
     deck: std({ map: tiled(512, 256, 1.2, 0.6, (g, w, h) => { g.fillStyle = '#2b2c2f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1c1e'; g.fillRect(0, i * 64, w, 26); g.fillStyle = '#3a3b3f'; g.fillRect(0, i * 64 + 26, w, 3); } g.fillStyle = 'rgba(0,0,0,.55)'; for (let x = 4; x < w; x += 10) for (let y = 34; y < h; y += 10) if (y % 64 > 30) g.fillRect(x, y, 4, 4); }), roughness: 0.8 }),
     clad: std({ map: tiled(64, 256, 1, 1.2, (g, w, h) => { g.fillStyle = '#1b1b1e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.fillStyle = '#26262a'; g.fillRect(0, i * h / 12, w, 12); g.fillStyle = '#0e0e10'; g.fillRect(0, i * h / 12 + 16, w, 3); } }), roughness: 0.6 }),
@@ -184,6 +189,12 @@ export const F = {
     const b = new Batch(); b.slab('paint', 0, 0.72, 0, 0.4, 0.4, 0.035, 0.09, seat); b.add('paint', bent(0.4, 0.2, 0.022, 0.06), at(0, 0.87, -0.2), back);
     for (const s of [-1, 1]) for (const t of [-1, 1]) b.rod('paint', [s * 0.2, 0, t * 0.2], [s * 0.15, 0.73, t * 0.14], 0.01, K);
     for (const [p, q] of [[[-0.18, 0.28, 0.18], [0.18, 0.28, 0.18]], [[-0.18, 0.28, -0.18], [0.18, 0.28, -0.18]], [[-0.18, 0.28, -0.18], [-0.18, 0.28, 0.18]], [[0.18, 0.28, -0.18], [0.18, 0.28, 0.18]]]) b.rod('paint', p, q, 0.008, K);
+    return b;
+  },
+  concha(c = '#1b1c1e') { // banqueta alta de concha com pé de trenó, como as do bar
+    const b = new Batch(); b.slab('paint', 0, 0.73, 0.01, 0.42, 0.38, 0.03, 0.12, c); b.add('paint', bent(0.42, 0.17, 0.022, 0.09), at(0, 0.83, -0.17), c);
+    for (const s of [-1, 1]) { b.add('paint', new THREE.BoxGeometry(0.02, 0.09, 0.24), at(s * 0.2, 0.785, -0.07), c); for (const t of [-1, 1]) b.rod('paint', [s * 0.21, 0.01, t * 0.2], [s * 0.15, 0.74, t * 0.13], 0.009, K); b.rod('paint', [s * 0.21, 0.01, -0.2], [s * 0.21, 0.01, 0.2], 0.009, K); }
+    for (const t of [-1, 1]) b.rod('paint', [-0.19, 0.26, t * 0.18], [0.19, 0.26, t * 0.18], 0.008, K);
     return b;
   },
   bistro() { // cadeira de madeira do café

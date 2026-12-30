@@ -13,7 +13,7 @@ const SPACES = [
   ['Estúdio', 'espaco-estudio.jpg', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
   ['Café', 'espaco-cafe.jpg', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
   ['Sala de conselho', 'espaco-conselho.jpg', 'Para a diretoria sentar em volta da mesma mesa e sair com a decisão tomada.', ['Mesa única', 'Tela', 'Ambiente reservado']],
-  ['Recepção', 'espaco-recepcao.jpg', 'O primeiro abraço do evento: balcão, sofá de espera e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout']],
+  ['Recepção', 'espaco-recepcao.jpg', 'O primeiro abraço do evento: balcão, mesas altas, bar e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout']],
 ];
 // leque: um ambiente aberto por vez, os outros viram faixas
 const abre = i => [...$('leque').children].forEach((a, k) => { const on = k === i; a.classList.toggle('on', on); a.querySelector('.faixa').setAttribute('aria-expanded', on); a.querySelector('.mais').inert = !on; });

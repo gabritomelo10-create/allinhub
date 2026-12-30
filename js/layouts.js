@@ -173,8 +173,8 @@ const PLE = [
 // Recepção: balcão, bar e sofá são fixos. O resto da mobília muda, na quantidade que o público do evento pede.
 const porGente = (n, cada, min, max) => n === Infinity ? max : clamp(Math.ceil(n / cada), min, max), conta = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
 const REC = [
-  { id: 'estar', tags: [], name: 'Sala de espera', use: 'Sofá de frente para o telão de LED, com a passagem livre para as portas do auditório.', base: true, places: 20, make(o, n) {
-    if (n === Infinity || n <= 20) return; const k = clamp(Math.ceil((n - 20) / 40), 1, 3); o.high.push(...[[16.2, 3.6], [17.2, 2.9], [15.9, 2.4]].slice(0, k)); o.nota = `Lugar para 20 sentados e ${conta(k, 'mesa alta', 'mesas altas')} para quem espera em pé.`;
+  { id: 'estar', tags: [], name: 'Sala de espera', use: 'Mesas altas com banquetas, bar e sofá ao lado do telão de LED, com a passagem livre para as portas do auditório.', base: true, places: 20, make(o, n) {
+    if (n === Infinity || n <= 20) return; const k = clamp(Math.ceil((n - 20) / 40), 1, 3); o.high.push(...[[12.9, 3.5], [15.3, 3.6], [14.6, 2.4]].slice(0, k)); o.nota = `Lugar para 20 sentados e ${conta(k, 'mesa alta', 'mesas altas')} para quem espera em pé.`;
   } },
   { id: 'cred', tags: ['apoio'], name: 'Credenciamento', use: 'Balcões ao lado das portas do auditório e mesas altas para esperar.', label: '3 balcões de atendimento', make(o, n) {
     const k = porGente(n, 60, 1, 3); for (const x of [12.95, 11.1, 16.5].slice(0, k)) { o.rect.push([x, 3.75, 0]); for (const d of [-0.4, 0.4]) o.chairs.push([x + d, 4.3, Math.PI]); }
