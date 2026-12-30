@@ -38,7 +38,12 @@ drawLayout();
 /* ---------- eventos ---------- */
 $('trilho').append(...EVENTS.map(e => {
   const art = el('div', { className: 'arte' + (e.photo ? '' : ` tom ${e.tone}`) }, el('img', { src: e.photo || 'assets/simbolo.png', alt: e.photo ? `${e.title}, ${e.date}` : '', loading: 'lazy' }));
-  if (e.more) { art.classList.add('trio'); art.append(...e.more.map((src, i) => el('img', { src, alt: `${e.title}, foto ${i + 2}`, loading: 'lazy' }))); }
+  if (e.more) {
+    const all = [e.photo, ...e.more], img = art.firstChild, n = el('span', { textContent: `1 de ${all.length}` }); let k = 0; n.setAttribute('aria-live', 'polite');
+    const go = d => { k = (k + d + all.length) % all.length; img.src = all[k]; img.alt = `${e.title}, foto ${k + 1}`; n.textContent = `${k + 1} de ${all.length}`; };
+    const b = (t, d, l) => { const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-label', `${l} de ${e.title}`); x.onclick = () => go(d); return x; };
+    art.append(el('div', { className: 'fotos' }, b('←', -1, 'Foto anterior'), n, b('→', 1, 'Próxima foto')));
+  }
   return el('article', { className: e.wide ? 'wide' : '' }, art, el('span', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
 }));
 const slide = d => $('trilho').scrollBy({ left: d * 340, behavior: reduced ? 'auto' : 'smooth' });
@@ -77,7 +82,7 @@ const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria
 const FREE = ['auditorio', 'plenaria', 'estudio'];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['foto-auditorio-palco.jpg', 'evento-food-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
+  auditorio: ['foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
   hall: ['espaco-coworking.jpg'], coworking: ['espaco-coworking.jpg'], reuniao: ['espaco-reuniao.jpg'], escritorios: ['espaco-sala.jpg'],
 };
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';

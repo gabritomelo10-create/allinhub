@@ -12,7 +12,7 @@ Depois acesse http://localhost:8000
 
 ## Onde mudar
 
-- `js/data.js`: WhatsApp, Instagram, endereço e lista de eventos (`photo`, `more` para duas fotos extras, `wide` para cartão largo)
+- `js/data.js`: WhatsApp, Instagram, endereço e lista de eventos (`photo`, `more` para fotos extras, `wide` para cartão largo)
 - `js/layouts.js`: layouts de mesas e cadeiras (alimenta o 3D e as plantas)
 - `js/building.js`: prédio, paredes e móveis fixos
 - `js/tour.js`: câmera, caminhada e rotas
