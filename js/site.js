@@ -257,10 +257,9 @@ let chegou; const naFachada = new Promise(f => { chegou = f; if (!root.classList
 function chegar() { if (!root.classList.contains('intro')) return; setTimeout(chegou, 900); root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
 $('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
-  const v = $('filme'); v.onended = chegar; v.onerror = chegar;
-  // começa a tocar já carregado, para não engasgar; se a rede demorar, troca pela versão leve
-  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => TOQUE || fetch('vendor/three.module.min.js').catch(() => {}), 1200); }, { once: true });
-  setTimeout(() => { if (v.dataset.toca) return; if (!v.src.includes('-leve')) v.src = v.src.replace('.mp4', '-leve.mp4'); setTimeout(toca, 2000); }, 3000);
+  const v = $('filme'); v.onended = () => { const q = v.getVideoPlaybackQuality?.(); try { if (q && q.totalVideoFrames > 60 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) localStorage.setItem('filme-leve', 1); } catch {} chegar(); }; // perdeu muitos quadros: na próxima visita vem a versão leve
+  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => TOQUE || fetch('vendor/three.module.min.js').catch(() => {}), 1200); }, { once: true });
+  setTimeout(() => { if (!v.dataset.toca) chegar(); }, 9000); // rede muito lenta: abre a página sem o vídeo
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
   let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.dataset.toca && v.currentTime === t && !document.hidden)) chegar(); if (v.dataset.toca) t = v.currentTime; }, 2500);
 }
