@@ -25,7 +25,7 @@ button{cursor:pointer}
 .alt:hover{background:rgba(255,255,255,.14)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
-.abertura{position:fixed;inset:0;z-index:100;background:#0c1420;opacity:0;visibility:hidden;transition:opacity 1.1s,visibility 0s 1.1s}
+.abertura{position:fixed;inset:0;z-index:100;background:#0c1420;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .abertura video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .intro .abertura{opacity:1;visibility:visible;transition:none}
 .intro{overflow:hidden}
@@ -99,6 +99,7 @@ h1{font-size:clamp(34px,min(4.9vw,8.6vh),76px);line-height:1}
 .simulando .lado{width:360px}.simulando .minis{display:none}
 .dica{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(18,20,22,.82);padding:9px 16px;border-radius:8px;font-size:15px;transition:opacity .6s;text-align:center;pointer-events:none;width:max-content;max-width:calc(100% - 40px)}
 .nome{position:absolute;margin:0;transform:translate(-50%,calc(-100% - 14px));background:#fff;color:#16181a;font-weight:600;font-size:16px;padding:7px 13px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:3}.hud>.nome{pointer-events:none}
+.hud .placa{color:#10210f;left:0;top:0;border:0;cursor:pointer;pointer-events:auto!important;background:var(--luz);font-size:18px;z-index:1}.placa::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--luz);border-bottom:0}
 .dica.off{opacity:0}
 .painel{flex:0 1 auto;min-height:0;overflow:auto;background:rgba(18,20,22,.86);border-radius:10px;padding:16px;font-size:16px;line-height:1.45}
 .painel:empty{display:none}

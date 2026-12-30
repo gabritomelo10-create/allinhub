@@ -1,7 +1,7 @@
 // Passeio: câmera, caminhada, rotas, troca de layouts e telas da plenária.
 import { THREE, F, merged } from './kit.js';
 import { build, loadArt, telaMarca, UP, STAIR, font, wrap, grid } from './building.js';
-import { LAYOUTS, tierHeight } from './layouts.js';
+import { LAYOUTS, arrange, tierHeight } from './layouts.js';
 import { createFacade } from './facade.js';
 
 const EYE = 1.62, R = 0.24, CELL = 0.2, NX = 108, NZ = 76;
@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 -
 const angle = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 // yaw 0 olha para +z; PI/2 olha para +x
 export const PLACES = {
-  recepcao: { name: 'Recepção', x: 19.9, z: 1.3, lv: 0, yaw: -0.2, pitch: 0.02 },
+  recepcao: { name: 'Recepção', x: 21.1, z: 1.75, lv: 0, yaw: -1.2, pitch: -0.05, zoom: -0.8 },
   salao: { name: 'Recepção', x: 17.75, z: 1.75, lv: 0, yaw: -1.33, pitch: -0.1 }, // recepção vista de dentro, para ver os layouts
   auditorio: { name: 'Auditório', x: 12.05, z: 6.8, lv: 0, yaw: 0, pitch: 0 },
   plenaria: { name: 'Plenária', x: 6.75, z: 0.75, lv: 1, yaw: -0.36, pitch: -0.03 },
@@ -34,7 +34,7 @@ const NOMES = [[
   [6.4, 10.6, 21.5, 12.1, 'Circulação'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 4.05, 21.5, 10.6, 'Coworking'], [17.5, 2.3, 21.5, 4.05, 'Coworking'], [13, 1.3, 14.2, 4.05, 'Circulação'],
 ]];
 // ajustes para tela em pé
-const TALL = { recepcao: { yaw: -0.02 } };
+const TALL = { recepcao: { yaw: -1.43 } };
 const roomAt = (x, z, lv) => {
   if (lv === 0) return x > W0 ? 'rua' : z > 4.8 && x > 3.2 ? 'auditorio' : x > 10.6 ? 'recepcao' : 'cafe';
   if (x < 7.9 && z < 10.6) return 'plenaria'; if (x < 13 && z > 7.1 && z < 10.6) return 'reuniao'; if (x < 13 && z > 3.2 && z < 7.1) return 'estudio';
@@ -42,7 +42,7 @@ const roomAt = (x, z, lv) => {
 };
 const W0 = 21.5;
 
-export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], reduced }) {
+export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView, onPlacas = () => {}, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], reduced }) {
   const art = await loadArt();
   const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.6 : 2);
@@ -86,7 +86,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const fm = B.M.paint;
   const pool = (piece, n) => { const m = new THREE.InstancedMesh(merged(piece), fm, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G[n < 0 ? 'g0' : 'g0'].add(m); return { m, n, cur: Array.from({ length: n }, () => [12, 0, 9, 0, 0]), from: null, to: null }; };
   const sets = {
-    auditorio: { chairs: pool(F.chair(), 180), rect: pool(F.desk(), 50), round: pool(F.banquet('#1a1b1e', true), 12), high: pool(F.high(), 14), run: pool(F.runway(), 1), y: () => 0 },
+    auditorio: { chairs: pool(F.chair(), 180), rect: pool(F.desk(), 50), round: pool(F.banquet('#1a1b1e', true), 16), high: pool(F.high(), 22), run: pool(F.runway(), 1), y: () => 0 },
     recepcao: { chairs: pool(F.chair(), 40), rect: pool(F.desk(), 6), round: pool(F.banquet(), 3), high: pool(F.high(), 8), y: () => 0 },
     plenaria: { chairs: pool(F.office(), 56), round: pool(F.round(), 16), high: pool(F.high(), 14), y: (x, z) => UP + tierHeight(x, z) + 0.012 },
   };
@@ -94,8 +94,8 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const dyn = { auditorio: [], plenaria: [], recepcao: [] }, current = {}, anim = {};
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
   function write(p) { p.cur.forEach(([x, y, z, a, s], i) => p.m.setMatrixAt(i, m4.compose(v1.set(x, y, z), q4.setFromAxisAngle(up, a), v2.setScalar(Math.max(s, 0.0001))))); p.m.instanceMatrix.needsUpdate = true; }
-  function setLayout(room, id, instant) {
-    const l = LAYOUTS[room].find(v => v.id === id); if (!l) return; current[room] = id; const S = sets[room];
+  function setLayout(room, id, instant, n) {
+    const base = LAYOUTS[room].find(v => v.id === id); if (!base) return; const l = arrange(base, n); current[room] = id; const S = sets[room];
     for (const k of ['chairs', 'rect', 'round', 'high', 'run']) { const p = S[k]; if (!p) continue; const list = l[k]; p.from = p.cur.map(v => v.slice());
       p.to = p.cur.map((v, i) => { const t = list[i]; if (!t) return [v[0], v[1], v[2], v[3], 0]; return [t[0], S.y(t[0], t[1]), t[1], t[2] || 0, 1]; });
       p.from.forEach((f, i) => { if (f[4] === 0) { const t = p.to[i]; f[0] = t[0]; f[1] = t[1]; f[2] = t[2]; f[3] = t[3]; } else p.to[i][3] = f[3] + angle(f[3], p.to[i][3]); }); }
@@ -149,7 +149,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function follow(pts, speed, end) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); walk = { pts, i: 1, v: speed || clamp(L / 7, 2.4, 5.2), end, look: true, left: L }; }
   function goTo(id, instant) {
     if (view !== 'andar') setView('andar');
-    const p = cam.aspect < 1 && TALL[id] ? { ...PLACES[id], ...TALL[id] } : PLACES[id]; if (!p) return; if (instant || reduced) { me.x = p.x; me.z = p.z; me.lv = p.lv; const f = free(p.x, p.z, p.lv) ? [p.x, p.z] : nearest(p.x, p.z, p.lv); if (f) { me.x = f[0]; me.z = f[1]; } yaw = p.yaw; pitch = p.pitch; walk = null; camY = floor() + EYE; visible(); return; }
+    const p = cam.aspect < 1 && TALL[id] ? { ...PLACES[id], ...TALL[id] } : PLACES[id]; if (!p) return; zoomTo = p.zoom || 0; if (instant || reduced) { zoom = zoomTo; lens(); me.x = p.x; me.z = p.z; me.lv = p.lv; const f = free(p.x, p.z, p.lv) ? [p.x, p.z] : nearest(p.x, p.z, p.lv); if (f) { me.x = f[0]; me.z = f[1]; } yaw = p.yaw; pitch = p.pitch; walk = null; camY = floor() + EYE; visible(); return; }
     const r = fullRoute(p.x, p.z, p.lv); if (r) follow(r, 0, p); else goTo(id, true);
   }
   function floor() { return me.lv === 's' ? rampY(me.x) : me.lv ? UP + (me.x < 7.8 && me.z < 10.6 ? tierHeight(me.x, me.z) : 0) : 0; }
@@ -266,6 +266,12 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   let last = 0, seen = true, need = true, slow = 0, frames = 0; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(el);
   const tv = new THREE.Vector3(), tq = new THREE.Quaternion(), lm = new THREE.Matrix4();
   const lookQ = (p, t) => tq.clone().setFromRotationMatrix(lm.lookAt(new THREE.Vector3(...p), new THREE.Vector3(...t), up));
+  // placas de "Auditório" e "Plenária" presas na porta e na escada, só na recepção
+  const PLACAS = [new THREE.Vector3(14.45, 2.75, 4.7), new THREE.Vector3(15.3, 1.75, 0.66)]; let placasOn = false;
+  function placas() {
+    const on = mode === 'dentro' && view === 'andar' && room === 'recepcao' && !walk; if (!on && !placasOn) return; placasOn = on; cam.updateMatrixWorld();
+    onPlacas(on ? PLACAS.map(p => { v1.copy(p).project(cam); return Math.abs(v1.x) < 0.98 && Math.abs(v1.y) < 0.95 && v1.z < 1 ? [(v1.x + 1) / 2, (1 - v1.y) / 2] : null; }) : [null, null]);
+  }
   function frame(now) {
     requestAnimationFrame(frame); if (!seen && mode === 'fora') { last = now; return; } if (mode === 'fora' && frames > 4 && !document.body.classList.contains('passeio')) { last = now; return; } // fora do passeio aparece a foto da fachada
     const raw = now - last, dt = Math.min(0.2, raw / 1000); last = now;
@@ -277,6 +283,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     else if (view !== 'andar') viewTick(dt);
     else { tick(dt); visible(); }
     for (const r in anim) if (anim[r] < 1) { anim[r] = Math.min(1, anim[r] + dt / 1.15); step(r, anim[r]); }
+    placas();
     if (dot.material.opacity > 0) dot.material.opacity = Math.max(0, dot.material.opacity - dt * 0.6);
     if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
     renderer.render(scene, cam); need = false; frames++;
@@ -285,8 +292,8 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function enter(place = 'recepcao', done = () => {}) {
     const p = PLACES[place]; size(); const start = () => { mode = 'dentro'; lens(); goTo(place, true); room = null; visible(); done(); };
     if (reduced || place !== 'recepcao') { start(); return; }
-    mode = 'voo'; voo = 0; rua.pose(cam); lens(); visible(); light('recepcao'); const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, p0 = cam.position.clone();
-    fly = { t: 0, d: 3.2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, EYE, f.z], [f.x + Math.sin(f.yaw), EYE + 0.02, f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, EYE, f.z)], false, 'centripetal') };
+    mode = 'voo'; voo = 0; const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, fy = EYE - f.zoom * 0.75; zoom = zoomTo = f.zoom; rua.pose(cam); lens(); visible(); light('recepcao'); const p0 = cam.position.clone();
+    fly = { t: 0, d: 2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, fy, f.z], [f.x + Math.sin(f.yaw), fy + Math.tan(f.pitch), f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, fy, f.z)], false, 'centripetal') };
   }
   function leave() { view = 'andar'; zoom = zoomTo = 0; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 

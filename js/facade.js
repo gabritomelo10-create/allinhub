@@ -28,15 +28,15 @@ export async function createFacade(X) {
   const sob = new THREE.MeshBasicMaterial({ color: 0x1b1310, side: THREE.DoubleSide, toneMapped: false }); chao(sob, 2.72, F, M, -60, Z);
   // calçada e estacionamento
   chao(base, 0, X, X + 2.45, -60, 60); wall(base, X + 2.45, -60, 60, -0.2, 0); chao(base, -0.2, X + 2.45, X + 80, -60, 60);
-  // carros e pessoas recortados da foto, cada um na sua distância
-  const carro = mat(foto, new THREE.Vector3(1, 0, 0)), carros = mat(foto, new THREE.Vector3(0, 1, 0)), gente = mat(foto, new THREE.Vector3(0, 0, 1));
-  wall(carro, X + 3.6, 3.5, 11, -0.4, 2.2, 5); wall(carros, X + 3.4, -14, 0, -0.6, 2.2, 5); const pes = wall(gente, X + 0.95, 0, 4, -0.1, 2.2, 6);
+  // carros recortados da foto, cada um na sua distância
+  const carro = mat(foto, new THREE.Vector3(1, 0, 0)), carros = mat(foto, new THREE.Vector3(0, 1, 0));
+  wall(carro, X + 3.6, 3.5, 11, -0.4, 2.2, 5); wall(carros, X + 3.4, -14, 0, -0.6, 2.2, 5);
   return {
     group,
     // mesmo recorte que o navegador faz na foto de fundo (cover, centralizado)
     fov: (w, h) => { const k = Math.max(w / (w <= 640 ? 648 : PW), h / PH); return 2 * Math.atan(h / 2 / (FOCO * k)) * 180 / Math.PI; },
     pose: cam => { cam.position.copy(drone.position); cam.quaternion.copy(drone.quaternion); },
-    fade: t => { porta.uniforms.some.value = 1 - t; vao.visible = t < 1; gente.uniforms.some.value = Math.max(0, 1 - t * 2); pes.visible = t < 0.5; },
+    fade: t => { porta.uniforms.some.value = 1 - t; vao.visible = t < 1; },
     show: (on, ext, doors) => { group.visible = on; const d = doors.map(v => v.p); for (const c of ext.children) if (!d.includes(c)) c.visible = !on; },
   };
 }

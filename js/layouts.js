@@ -20,119 +20,152 @@ export function tierHeight(x, z) {
   return 0;
 }
 
+// Cada formato recebe quantas pessoas vêm (n) e se monta para esse número, da frente para o fundo e do centro para fora.
+// Sem número, mostra a lotação máxima. As cadeiras entram em ordem de prioridade: o que passar de n sai do fim da lista.
 const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], desks: false });
+const CX = 12.1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// onde pode ter cadeira no auditório: longe das paredes, do palco, das portas e do ponto de controle
+const livre = (x, z) => x > 3.55 && x < 20.65 && z > 5.3 && z < 12.85 && !(x > 10.05 && x < 14.05 && z < 6.9) && !(x > 8.6 && x < 15.5 && z < 6.15);
+const seat = (o, x, z, a, dono) => o.chairs.push([x, z, a, dono]);
+const centro = (n, p, c = CX) => Array.from({ length: n }, (_, i) => c + (i - (n - 1) / 2) * p).sort((a, b) => Math.abs(a - c) - Math.abs(b - c)); // n posições, do meio para fora
 
 function around(o, x, z, r, angles) {
-  for (const a of angles) o.chairs.push([x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI]);
+  const t = [x, z]; o.round.push(t); for (const a of angles) seat(o, x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI, t);
 }
 function table(o, x, z, rot, back = true, front = false) {
-  o.rect.push([x, z, rot]);
-  const c = Math.cos(rot), s = Math.sin(rot);
-  for (const k of [-0.58, 0, 0.58]) {
-    if (back) o.chairs.push([x + k * c - 0.55 * s, z - k * s - 0.55 * c, rot]);
-    if (front) o.chairs.push([x + k * c + 0.55 * s, z - k * s + 0.55 * c, rot + Math.PI]);
+  const t = [x, z, rot], c = Math.cos(rot), s = Math.sin(rot); o.rect.push(t);
+  for (const k of [0, -0.58, 0.58]) {
+    if (back) seat(o, x + k * c - 0.55 * s, z - k * s - 0.55 * c, rot, t);
+    if (front) seat(o, x + k * c + 0.55 * s, z - k * s + 0.55 * c, rot + Math.PI, t);
   }
 }
-const ROUND_X = [4.9, 7.75, 10.6, 13.45, 16.3, 19.15];
+const OITO = [0, 4, 2, 6, 1, 5, 3, 7].map(i => i * Q / 2);
+
+// mesas redondas: 1 fila até 3, 2 filas até 12, e mais uma encaixada nos cantos do fundo
+function rodas(t) {
+  if (t <= 3) return centro(t, 3.4).map(x => [x, 10.6]);
+  if (t <= 12) { const f = Math.ceil(t / 2), p = Math.min(3.5, 14.3 / (f - 1 || 1)); return [...centro(f, p).map(x => [x, 11.35]), ...centro(t - f, p).map(x => [x, 8.3])]; }
+  return [...centro(6, 2.86).map(x => [x, 11.5]), ...centro(5, 2.86).map(x => [x, 8.98]), ...centro(6, 2.86).filter(x => Math.abs(x - CX) > 4).map(x => [x, 6.65])].slice(0, t);
+}
+// plateia: dois blocos com corredor no meio; acima de 112 lugares, três blocos
+function plateia(o, n, maxR = 9) {
+  for (let k = 4; k <= 8; k++) {
+    const R = Math.ceil(n / (2 * k)); if (R > Math.min(maxR, 8, k * 0.75 + 1)) continue;
+    const p = R > 1 ? clamp(5.6 / (R - 1), 0.8, 0.95) : 0;
+    for (let r = 0; r < R; r++) for (let i = 0; i < k; i++) for (const s of [-1, 1]) seat(o, CX + s * (0.9 + i * 0.6), 12.7 - r * p, 0);
+    return;
+  }
+  for (let R = 3; R <= maxR; R++) {
+    const p = clamp(6.4 / (R - 1), 0.8, 0.95), L = [];
+    for (let r = 0; r < R; r++) for (const x of [...centro(5, 0.6), ...centro(8, 0.6, 6), ...centro(8, 0.6, 18.2)].sort((a, b) => Math.abs(a - CX) - Math.abs(b - CX))) { const z = 12.7 - r * p; if (Math.abs(x - CX) > 3 || z > 7.05) L.push([x, z]); }
+    if (L.length >= n || R === maxR) { for (const [x, z] of L) seat(o, x, z, 0); return; }
+  }
+}
 
 const AUD = [
-  { id: 'escolar', tags: ['treino'], photos: [['evento-food-summit-2.jpg', 'ALL IN Food Summit no auditório']], name: 'Escolar', use: 'Treinamento, curso e workshop com anotação.', make(o) {
-    const L = [4.2, 6, 7.8], M = [11.2, 13], D = [16.3, 18.1, 19.9];
-    [6.12, 7.1, 8.08, 9.06, 10.04, 11.02, 12].forEach((z, i) => { for (const x of i > 2 ? [...L, ...M, ...D] : [...L, ...D]) table(o, x, z, 0); }); // 50 mesas, 150 lugares
-  } },
-  { id: 'folgado', tags: ['treino', 'palestra'], name: 'Escolar com folga', use: 'As mesas da planta original do Hub, com corredor largo entre as fileiras.', make(o) {
-    [6.74, 8.09, 9.45, 10.82, 12.05].forEach((z, i) => { for (const x of [4.25, 6.02, 7.79, ...(i ? [11.19, 12.96] : []), 16.32, 18.09, 19.86]) table(o, x, z, 0); });
-  } },
-  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra, lançamento e convenção.', make(o) {
-    // 8 fileiras de 21 e uma de 12 ao fundo, ao lado da cabine: 180 lugares
-    for (let r = 0; r < 9; r++) for (const [c, n] of r ? [[6, 8], [12.1, 5], [18.2, 8]] : [[6, 6], [18.2, 6]])
-      for (let i = 0; i < n; i++) o.chairs.push([c + (i - (n - 1) / 2) * 0.6, 6.3 + r * 0.8, 0]);
-  } },
-  { id: 'banquete', tags: ['jantar'], name: 'Banquete', use: 'Jantar, premiação e confraternização.', make(o) {
-    for (const z of [8.2, 11.2]) for (const x of ROUND_X) { o.round.push([x, z]); around(o, x, z, 1.08, [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Q / 2)); }
-  } },
-  { id: 'meialua', photos: [['evento-imersao-club-3.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Dinâmica em grupo sem ninguém de costas para o palco.', make(o) {
-    for (const z of [8.2, 11.2]) for (const x of ROUND_X) {
-      o.round.push([x, z]);
-      for (const a of [-1.25, -0.62, 0, 0.62, 1.25]) o.chairs.push([x + Math.sin(a) * 1.08, z - Math.cos(a) * 1.08, -a * 0.55]);
+  { id: 'escolar', tags: ['treino', 'palestra'], photos: [['evento-food-summit-2.jpg', 'ALL IN Food Summit no auditório']], name: 'Escolar', use: 'Mesas de frente para o palco, para anotar. Com menos gente, as fileiras se afastam e chegam para o centro.', max: 150, make(o, n) {
+    const m = Math.min(50, Math.ceil(n / 3)), xs = m <= 12 ? [1.5, 3.3] : m <= 30 ? [1.5, 3.3, 5.1] : null, cols = (xs ? xs.flatMap(d => [CX - d, CX + d]) : [11.2, 13, 7.8, 16.4, 6, 18.2, 4.2, 20]);
+    for (let R = 1; R <= 7; R++) {
+      const p = R > 1 ? clamp(5.88 / (R - 1), 0.98, 1.35) : 0, L = [];
+      for (let r = 0; r < R; r++) for (const x of cols) { const z = 12 - r * p; if (Math.abs(x - CX) > 4 || z > 8) L.push([x, z]); }
+      if (L.length >= m) { for (const [x, z] of L.slice(0, m)) table(o, x, z, 0); return; }
     }
   } },
-  { id: 'u', tags: ['reuniao', 'treino'], name: 'Formato U', use: 'Mentoria e reunião em que todos se veem.', make(o) {
-    for (const x of [9.4, 11.2, 13, 14.8]) table(o, x, 7.5, 0);
-    for (const z of [8.65, 10.45, 12.25]) { table(o, 8.25, z, Q); table(o, 15.95, z, -Q); }
+  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Só cadeiras, com corredor. A plateia se junta perto do palco quando o grupo é menor.', max: 180, make(o, n) { plateia(o, n); } },
+  { id: 'banquete', tags: ['jantar'], name: 'Banquete', use: 'Mesas redondas de oito, para jantar, premiação e confraternização.', make(o, n) {
+    for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 8)))) around(o, x, z, 1.08, OITO);
   } },
-  { id: 'espinha', tags: ['treino', 'palestra'], name: 'Espinha de peixe', use: 'Aula com mesa e melhor ângulo para o telão.', make(o) {
-    const a = 0.27;
-    for (const z of [7.3, 8.65, 10, 11.35]) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-      const d = 1.75 + k * 1.82; table(o, 12.1 + s * d * Math.cos(a), z + d * Math.sin(a), -s * a);
+  { id: 'meialua', photos: [['evento-imersao-club-3.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Mesas redondas de cinco, sem ninguém de costas para o palco.', make(o, n) {
+    for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 5)))) { const t = [x, z]; o.round.push(t); for (const a of [0, -0.62, 0.62, -1.25, 1.25]) seat(o, x + Math.sin(a) * 1.08, z - Math.cos(a) * 1.08, -a * 0.55, t); }
+  } },
+  { id: 'u', tags: ['reuniao', 'treino'], name: 'Formato U', use: 'Todos se veem e veem o palco. O U cresce com o grupo e ganha um segundo e um terceiro U por dentro.', make(o, n) {
+    let best; // r: quantos U; b: mesas no fundo; l: mesas em cada lado
+    for (let r = 1; r <= 3; r++) for (let l = r; l <= 3; l++) for (let b = 2 * r; b <= 8; b++) {
+      let cap = 0; for (let i = 0; i < r; i++) cap += 3 * (b - 2 * i) + 6 * (l - i);
+      const nota = (cap < n ? 1e4 - cap * 10 : cap - n) + r * 15 + 3 * Math.abs(b - l * 1.6 - 1.5); if (!best || nota < best.nota) best = { nota, r, b, l };
+    }
+    const { r, b, l } = best, z0 = 7.5 + (3 - l) * 0.9;
+    for (let i = 0; i < r; i++) { const z = z0 + i * 1.7, w = (b - 2 * i) * 0.9 + 0.25; for (const x of centro(b - 2 * i, 1.8)) table(o, x, z, 0); }
+    for (let k = 0; k < l; k++) for (let i = 0; i < r; i++) if (k < l - i) { const z = z0 + i * 1.7 + 1.15 + k * 1.8, w = (b - 2 * i) * 0.9 + 0.25; table(o, CX - w, z, Q); table(o, CX + w, z, -Q); }
+  } },
+  { id: 'espinha', tags: ['treino', 'palestra'], name: 'Espinha de peixe', use: 'Mesas inclinadas para o centro, com melhor ângulo para o telão.', make(o, n) {
+    const a = 0.24, m = Math.ceil(n / 3), cols = m <= 12 ? 2 : m <= 20 ? 3 : 4;
+    for (let R = 1; R <= 6; R++) {
+      const p = R > 1 ? clamp(5.4 / (R - 1), 1.12, 1.4) : 0, L = [];
+      for (let r = 0; r < R; r++) for (let k = 0; k < cols; k++) for (const s of [-1, 1]) {
+        const d = 1.55 + k * 1.82, x = CX + s * d * Math.cos(a), z = 11.75 - r * p + d * Math.sin(a);
+        if (z < 12.35 && [-0.6, 0, 0.6].every(q => livre(x + q, z - 0.62))) L.push([x, z, -s * a]);
+      }
+      if (L.length >= m || R === 6) { for (const t of L) table(o, ...t); return; }
     }
   } },
-  { id: 'conselho', tags: ['reuniao'], name: 'Mesa única', use: 'Conselho, diretoria e rodada de negócios.', make(o) {
-    for (let i = 0; i < 5; i++) { const x = 8.5 + i * 1.8; table(o, x, 9.6, 0, true, false); table(o, x, 10.06, 0, false, true); }
-    o.chairs.push([7.2, 9.83, Q], [17, 9.83, -Q]);
+  { id: 'conselho', tags: ['reuniao'], name: 'Mesa única', use: 'Uma mesa só, do tamanho do grupo, para conselho, diretoria e rodada de negócios.', make(o, n) {
+    const m = clamp(Math.ceil((n - 2) / 6), 1, 8), xs = centro(m, 1.8), w = m * 0.9 + 0.4;
+    for (const [i, s] of [[0, 1], [m - 1, -1]]) { const x = CX - s * w; seat(o, x, 9.83, s * Q); }
+    for (const x of xs) { table(o, x, 9.6, 0, true, false); table(o, x, 10.06, 0, false, true); }
   } },
-  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Recepção, networking e ativação de marca.', make(o) {
-    for (const x of [5, 8.6, 12.2, 15.8, 19.4]) o.high.push([x, 7.8], [x, 12]);
-    for (const x of [6.8, 10.4, 14, 17.6]) o.high.push([x, 9.9]);
+  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Público em pé, com uma mesa alta para cada oito pessoas.', make(o, n) {
+    const t = n === Infinity ? 14 : clamp(Math.ceil(n / 8), 4, 22), R = t <= 5 ? 1 : t <= 10 ? 2 : 3, q = Math.ceil((t + 1) / R);
+    for (let r = 0, falta = t; r < R && falta > 0; r++) { const c = r === R - 1 ? falta : Math.min(falta, r % 2 ? q - 1 : q); o.high.push(...centro(c, Math.min(3.2, 15 / (q - 1))).map(x => [x, R === 1 ? 10.4 : 12 - r * (R === 2 ? 3 : 2.1)])); falta -= c; }
   } },
-  { id: 'arco', tags: ['palestra'], name: 'Arco', use: 'Palestra com a plateia abraçando o palco.', make(o) {
-    const cx = 12.1, cz = 15.6;
-    for (let r = 3.3; r < 9.2; r += 0.86) for (let k = -30; k <= 30; k++) {
-      const t = k * 0.62 / r, x = cx + r * Math.sin(t), z = cz - r * Math.cos(t);
-      if (Math.abs(t) > 1.35 || x < 4 || x > 20.3 || z > 12.7 || z < 6.4 || Math.abs(x - cx) < 0.6 || (z < 7.3 && x > 9.9 && x < 14.3)) continue;
-      o.chairs.push([x, z, Math.atan2(cx - x, cz - z)]);
+  { id: 'arco', tags: ['palestra'], name: 'Arco', use: 'A plateia abraça o palco, e todos ficam de frente para quem fala.', max: 180, make(o, n) {
+    const monta = (R, T) => { const L = []; for (let i = 0; i < R; i++) { const r = 3.3 + i * 0.84, f = []; for (let k = -34; k <= 34; k++) {
+      const t = k * 0.62 / r, x = CX + r * Math.sin(t), z = 15.6 - r * Math.cos(t); if (Math.abs(t) < T && Math.abs(x - CX) > 0.6 && z < 12.75 && livre(x, z - 0.2)) f.push([x, z, Math.atan2(CX - x, 15.6 - z), Math.abs(t)]);
+    } L.push(...f.sort((a, b) => a[3] - b[3])); } return L; };
+    let L; busca: for (let R = 3; R <= 12; R++) for (const T of [0.7, 0.95, 1.2, 1.45]) { L = monta(R, T); if (L.length >= n && R >= T * 3) break busca; }
+    for (const [x, z, a] of L) seat(o, x, z, a);
+  } },
+  { id: 'arena', tags: ['palestra', 'dinamica'], name: 'Arena', use: 'Conversa no centro e público em volta. Uma roda para grupo pequeno, mais anéis para grupo grande.', max: 180, make(o, n) {
+    let falta = n;
+    for (let i = 0; i < 9 && falta > 0; i++) {
+      const r = 1.9 + i * 0.85, k = Math.floor(2 * Math.PI * r / 0.64), f = [];
+      for (let j = 0; j < k; j++) { const t = j / k * 2 * Math.PI, x = CX + r * Math.sin(t), z = 9.95 + r * Math.cos(t); if (livre(x, z) && z > 7.2 && z < 12.8 && Math.abs(Math.abs(x - CX) - Math.abs(z - 9.95)) > 0.62) f.push([x, z, t + Math.PI]); }
+      const q = Math.min(falta, f.length); for (let j = 0; j < q; j++) seat(o, ...f[Math.floor(j * f.length / q)]); falta -= q;
     }
   } },
-  { id: 'arena', tags: ['palestra', 'dinamica'], name: 'Arena', use: 'Conversa no centro, com o público em volta dos quatro lados.', make(o) {
-    const cx = 12.1, cz = 9.9;
-    for (let r = 1.9; r < 5.2; r += 0.85) { const n = Math.floor(2 * Math.PI * r / 0.64); for (let i = 0; i < n; i++) {
-      const t = i / n * 2 * Math.PI, x = cx + r * Math.sin(t), z = cz + r * Math.cos(t), d = Math.min(Math.abs(Math.abs(x - cx) - Math.abs(z - cz)));
-      if (z < 7.2 || z > 12.7 || d < 0.62) continue; o.chairs.push([x, z, t + Math.PI]);
-    } }
+  { id: 'passarela', tags: ['lancamento'], name: 'Passarela', use: 'Desfile e lançamento, com o público dos dois lados.', make(o, n) {
+    o.run.push([CX, 10.4, 0]); let c = 1, m = 9;
+    for (; c < 8; c++) { m = Math.ceil(n / 2 / c); if (m <= Math.min(9, c * 3 + 3)) break; }
+    for (let i = 0; i < c; i++) for (const z of centro(Math.min(9, m), 0.6, 10.15)) for (const s of [-1, 1]) seat(o, CX + s * (1.55 + i * 0.85), z, -s * Q);
   } },
-  { id: 'passarela', tags: ['lancamento'], name: 'Passarela', use: 'Desfile e lançamento, com o público dos dois lados.', make(o) {
-    o.run.push([12.1, 10.4, 0]);
-    for (let c = 0; c < 6; c++) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) o.chairs.push([12.1 + s * (1.55 + c * 0.85), 7.75 + i * 0.6, -s * Q]);
+  { id: 'ilhas', tags: ['treino', 'dinamica'], name: 'Ilhas', use: 'Oficina em equipes de seis, cada uma na sua mesa.', make(o, n) {
+    const t = Math.min(18, Math.ceil(n / 6)), R = t <= 3 ? 1 : t <= 8 ? 2 : 3, q = Math.ceil(t / R), p = Math.min(3.6, 14.7 / (q - 1 || 1));
+    for (let r = 0; r < R; r++) for (const x of centro(Math.min(q, t - r * q), p)) { const z = R === 1 ? 10.6 : 11.95 - r * (R === 2 ? 2.8 : 2.1); table(o, x, z - 0.23, 0, true, false); table(o, x, z + 0.23, 0, false, true); }
   } },
-  { id: 'ilhas', tags: ['treino', 'dinamica'], name: 'Ilhas', use: 'Oficina em equipes de seis, cada uma na sua mesa.', make(o) {
-    for (const x of [5.2, 8.5, 12.1, 15.7, 19]) for (const z of [7.9, 10, 12.1]) { table(o, x, z - 0.23, 0, true, false); table(o, x, z + 0.23, 0, false, true); }
+  { id: 'quadrado', tags: ['reuniao'], name: 'Quadrado', use: 'Comitê e negociação, com todos de frente uns para os outros.', make(o, n) {
+    const l = n <= 24 ? 1 : 2, b = clamp(Math.ceil((n - 6 * l) / 6), 2, 8), z0 = l === 1 ? 8.6 : 7.7, z1 = z0 + 0.7 + l * 1.8, w = b * 0.9 - 0.22;
+    for (const x of centro(b, 1.8)) { table(o, x, z0, 0); table(o, x, z1, 0, false, true); }
+    for (let k = 0; k < l; k++) { const z = z0 + 1.25 + k * 1.8; table(o, CX - w, z, Q); table(o, CX + w, z, -Q); }
   } },
-  { id: 'quadrado', tags: ['reuniao'], name: 'Quadrado', use: 'Comitê e negociação, com todos de frente uns para os outros.', make(o) {
-    for (let i = 0; i < 5; i++) { const x = 8.5 + i * 1.8; table(o, x, 7.7, 0); table(o, x, 12, 0, false, true); }
-    for (const z of [8.95, 10.75]) { table(o, 7.82, z, Q); table(o, 16.38, z, -Q); }
+  { id: 'longas', tags: ['jantar'], name: 'Mesas longas', use: 'Jantar em mesas compartilhadas, com clima de família.', make(o, n) {
+    const c = clamp(Math.ceil(n / 18), 1, 6), xs = centro(c, Math.min(3.4, 14 / (c - 1 || 1))), m = Math.min(3, Math.ceil(n / 6 / c)), par = (x, z) => { table(o, x - 0.23, z, Q, true, false); table(o, x + 0.23, z, Q, false, true); };
+    for (let k = 0; k < m; k++) for (const x of xs) par(x, 11.51 - k * 1.78);
+    if (n > 108) for (const x of xs) if (Math.abs(x - CX) > 4) par(x, 6.17);
   } },
-  { id: 'longas', tags: ['jantar'], name: 'Mesas longas', use: 'Jantar em mesas compartilhadas, com clima de família.', make(o) {
-    for (const x of [5.1, 7.9, 10.7, 13.5, 16.3, 19.1]) for (const z of [7.95, 9.73, 11.51]) { table(o, x - 0.23, z, Q, true, false); table(o, x + 0.23, z, Q, false, true); }
-  } },
-  { id: 'misto', tags: ['palestra', 'lancamento', 'coquetel'], name: 'Teatro com bistrôs', use: 'Plateia na frente e mesas altas atrás para o networking.', make(o) {
-    for (let r = 0; r < 5; r++) for (const [c, n] of [[6, 8], [12.1, 5], [18.2, 8]]) for (let i = 0; i < n; i++) o.chairs.push([c + (i - (n - 1) / 2) * 0.6, 9.3 + r * 0.8, 0]);
-    for (const x of [4.8, 7, 9.2, 15, 17.2, 19.4]) o.high.push([x, 7.4]);
+  { id: 'misto', tags: ['palestra', 'lancamento', 'coquetel'], name: 'Teatro com bistrôs', use: 'Plateia na frente e mesas altas atrás para o networking.', make(o, n) {
+    plateia(o, n, 5); const t = n === Infinity ? 6 : clamp(Math.ceil(n / 14), 3, 6); o.high.push(...centro(t, t > 4 ? 2.9 : 2.5).map(x => [x, 7.9]));
   } },
 ];
 
-const row = (o, i, n, dx = 0, z0 = 1.95, z1 = 9.85) => {
-  for (let k = 0; k < n; k++) { const z = z0 + (z1 - z0) * k / (n - 1); o.chairs.push([arc(TIER_X[i], z) + dx, z, face(TIER_X[i], z)]); }
+// plenária: enche os níveis da frente primeiro e reparte o grupo por igual entre eles
+const fila = (o, n, per, dx, niveis = [3, 2, 1, 0]) => {
+  const R = clamp(Math.ceil(n / per), 1, niveis.length); let falta = Math.min(n, per * R);
+  for (let r = 0; r < R; r++) { const k = Math.ceil(falta / (R - r)); falta -= k; for (const z of centro(k, Math.min(7.9 / (per - 1), 0.95), MID)) { const i = niveis[r]; seat(o, arc(TIER_X[i], z) + dx, z, face(TIER_X[i], z)); } }
 };
+const mesaFrente = (o, x) => { for (const z of [4.4, 5.4, 6.4, 7.4]) seat(o, x, z, -Q); };
 const PLE = [
-  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['foto-plenaria.jpg', 'Imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação.', make(o) { o.desks = true; for (let i = 0; i < 4; i++) row(o, i, 10, -0.55); } },
-  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra e apresentação de resultados.', make(o) { for (let i = 0; i < 4; i++) row(o, i, 14, -0.35); } },
-  { id: 'meialua', tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Trabalho em grupos pequenos, de frente para o telão.', make(o) {
-    for (let i = 0; i < 4; i++) for (const z of [2.6, 4.8, 7, 9.2]) {
-      const x = arc(TIER_X[i], z) - 0.12; o.round.push([x, z]);
-      o.chairs.push([x - 0.02, z - 0.68, 0.55], [x - 0.68, z, Q], [x - 0.02, z + 0.68, Math.PI - 0.55]);
+  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['foto-plenaria.jpg', 'Imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação. O grupo menor fica nas bancadas da frente.', make(o, n) { o.desks = true; fila(o, n, 10, -0.55); } },
+  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra e apresentação de resultados.', make(o, n) { fila(o, n, 14, -0.35); } },
+  { id: 'meialua', tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Trabalho em grupos de três, de frente para o telão.', make(o, n) {
+    for (const i of [3, 2, 1, 0]) for (const z of centro(4, 2.2, MID)) {
+      const x = arc(TIER_X[i], z) - 0.12, t = [x, z]; o.round.push(t); seat(o, x - 0.68, z, Q, t); seat(o, x - 0.02, z - 0.68, 0.55, t); seat(o, x - 0.02, z + 0.68, Math.PI - 0.55, t);
     }
   } },
-  { id: 'debate', tags: ['palestra'], name: 'Painel', use: 'Debate e entrevista com convidados à frente.', make(o) {
-    for (let i = 0; i < 3; i++) row(o, i, 14, -0.35);
-    for (const z of [4.4, 5.4, 6.4, 7.4]) o.chairs.push([6.6, z, -Q]);
+  { id: 'debate', tags: ['palestra'], name: 'Painel', use: 'Debate e entrevista com quatro convidados à frente.', make(o, n) { mesaFrente(o, 6.6); if (n > 4) fila(o, n - 4, 14, -0.35, [2, 1, 0]); } },
+  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Encontro em pé depois da sessão.', make(o, n) {
+    const t = n === Infinity ? 14 : clamp(Math.ceil(n / 5), 4, 14), L = []; for (const i of [3, 2, 1, 0]) for (const z of i % 2 ? [6, 3, 9] : [4.6, 7.2, 2, 9.6]) L.push([arc(TIER_X[i], z) - 0.35, z]); o.high.push(...L.slice(0, t));
   } },
-  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Encontro em pé depois da sessão.', make(o) {
-    for (let i = 0; i < 4; i++) for (const z of i % 2 ? [3, 6, 9] : [2, 4.6, 7.2, 9.6]) o.high.push([arc(TIER_X[i], z) - 0.35, z]);
-  } },
-  { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia: bancadas para o público e quatro convidados à frente.', make(o) {
-    o.desks = true; for (let i = 0; i < 4; i++) row(o, i, 10, -0.55); for (const z of [4.4, 5.4, 6.4, 7.4]) o.chairs.push([7.05, z, -Q]);
-  } },
-  { id: 'intimo', tags: ['palestra', 'reuniao', 'dinamica'], name: 'Roda próxima', use: 'Encontro pequeno, só com as duas fileiras da frente.', make(o) { for (const i of [2, 3]) row(o, i, 12, -0.35, 2.4, 9.4); } },
+  { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia: bancadas para o público e quatro convidados à frente.', make(o, n) { o.desks = true; mesaFrente(o, 7.05); if (n > 4) fila(o, n - 4, 10, -0.55); } },
 ];
 
 // Recepção: balcão, bar e sofá são fixos. O resto da mobília muda.
@@ -146,16 +179,22 @@ const REC = [
     o.rect.push([11.1, 4.35, 0], [12.95, 4.35, 0]); o.high.push([7.2, 2.5], [7.4, 3.9], [8.6, 3.1], [11.2, 2.6], [12.9, 2.6], [16.4, 2.7], [16.9, 4]);
   } },
   { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Mesas redondas postas ao lado do bar, perto do auditório.', make(o) {
-    for (const x of [7.75, 12.05, 16.6]) { o.round.push([x, 3.25]); around(o, x, 3.25, 1.08, [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Q / 2)); }
+    for (const x of [12.05, 7.75, 16.6]) around(o, x, 3.25, 1.08, OITO);
   } },
   { id: 'expo', tags: ['lancamento', 'apoio'], name: 'Expositores', use: 'Estandes de parceiros no caminho de quem entra.', label: '5 estandes', make(o) {
     for (const x of [7.6, 11.1, 12.95, 16.6]) o.rect.push([x, 4.3, 0]); o.rect.push([12.05, 2.55, 0]); o.high.push([7.6, 2.5], [16.5, 2.6]);
   } },
   { id: 'papo', tags: ['palestra', 'dinamica'], name: 'Conversa rápida', use: 'Bate-papo de abertura ou lançamento pequeno, sem ocupar o auditório.', make(o) {
-    for (const x of [7.2, 8, 10.8, 11.6, 12.4, 13.2]) for (let i = 0; i < 5; i++) o.chairs.push([x, 2 + i * 0.58, Q]);
+    for (const x of [13.2, 12.4, 11.6, 10.8, 8, 7.2]) for (const z of centro(5, 0.58, 3.16)) seat(o, x, z, Q);
   } },
 ];
 
-const build = list => list.map(l => { const o = { ...empty(), id: l.id, name: l.name, use: l.use, tags: l.tags, photos: l.photos || [], label: l.label, base: !!l.base }; l.make(o); o.seats = l.label ? 0 : l.places || o.chairs.length; return o; });
+// monta o formato para n pessoas: tira as cadeiras que sobram e as mesas que ficaram sem ninguém
+export function arrange(l, n = Infinity) {
+  const o = { ...l, ...empty() }, lim = Math.min(n, l.max || Infinity); l.make(o, lim); if (l.label || l.base) return o;
+  if (o.chairs.length) { o.chairs.length = Math.min(o.chairs.length, lim); const usadas = new Set(o.chairs.map(c => c[3])); for (const k of ['rect', 'round']) o[k] = o[k].filter(t => usadas.has(t)); }
+  return o;
+}
+const build = list => list.map(l => { const o = { photos: [], base: false, ...l }, a = arrange(o); return Object.assign(o, { seats: l.label ? 0 : l.places || a.chairs.length, high: a.high }); });
 export const LAYOUTS = { auditorio: build(AUD), plenaria: build(PLE), recepcao: build(REC) };
-export const seatLabel = l => l.label ? l.label : l.seats ? `${l.seats} lugares` : `${l.high.length} mesas bistrô`;
+export const seatLabel = l => l.label ? l.label : l.seats ? `até ${l.seats} lugares` : 'público em pé';

@@ -25,6 +25,7 @@ const chosen = { auditorio: 'escolar', plenaria: 'bancadas', recepcao: 'estar' }
 const layoutOf = r => LAYOUTS[r].find(l => l.id === chosen[r]);
 const TIPOS = [['', 'Qualquer encontro'], ['palestra', 'Palestra ou convenção'], ['treino', 'Treinamento ou curso'], ['reuniao', 'Reunião ou conselho'], ['dinamica', 'Dinâmica em grupo'], ['lancamento', 'Lançamento'], ['jantar', 'Jantar ou premiação'], ['coquetel', 'Coquetel']];
 const sim = { on: false, n: 80, tipo: '', auto: true }; // on: a pessoa já mexeu, então a lista mostra só o que serve; auto: a sala acompanha a régua até alguém escolher um formato
+const gente = () => sim.on ? sim.n : undefined, arruma = (r, instant) => tour?.setLayout(r, chosen[r], instant, gente()); // as cadeiras se arrumam para o número pedido
 const standing = l => !l.seats && !l.label;
 const matches = r => LAYOUTS[r].filter(l => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
 const MAX = 180, limite = i => { if (+i.value > MAX) i.value = MAX; }; // público máximo do Hub
@@ -35,7 +36,8 @@ let simD = 0;
 function simShow() { if (document.activeElement !== simQ) simQ.value = sim.on ? sim.n : ''; const v = Math.min(MAX, Math.max(10, sim.n)); simN.value = v; simN.setAttribute('aria-valuetext', `${sim.n} pessoas`); simN.style.setProperty('--v', (v - 10) / (MAX - 10) * 100 + '%'); }
 function simulate() {
   sim.on = true; sim.tipo = simT.value; simShow(); const r = here, list = matches(r);
-  if (list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; clearTimeout(simD); simD = setTimeout(() => { tour.setLayout(r, chosen[r]); shot = 0; photo(); }, 160); }
+  if (list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; shot = 0; photo(); }
+  clearTimeout(simD); simD = setTimeout(() => arruma(r), 160);
   simRes.replaceChildren(...results(r));
 }
 simN.setAttribute('aria-label', 'Régua do número de pessoas'); simN.oninput = () => { sim.n = +simN.value; simulate(); }; simT.onchange = simulate; simShow();
@@ -110,12 +112,12 @@ const btn = (text, on, pressed, label) => { const b = el('button', { type: 'butt
 function results(r) {
   const l = layoutOf(r), fit = sim.on ? matches(r) : LAYOUTS[r], curta = todos || fit.length < 7 ? fit : [...new Set([l, ...fit])].slice(0, 4), out = [], fim = el('div', { className: 'fim' });
   if (fit.length) {
-    const list = el('div', { className: 'lista' }); list.append(...curta.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
-    out.push(el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
+    const list = el('div', { className: 'lista' }); list.append(...curta.map(o => btn(o.name, () => { sim.auto = false; chosen[r] = o.id; arruma(r); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
+    out.push(el('h3', { textContent: sim.on && l.seats ? `${l.name} para ${sim.n} pessoas` : `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use + (sim.on && l.seats ? ` Cabem até ${l.seats}.` : '') })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
   } else {
     const other = FREE.find(o => o !== r && matches(o).length);
     out.push(el('p', { className: 'nao', textContent: other ? `Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
-    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; tour.setLayout(other, chosen[other], true); tour.goTo(other); }));
+    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; arruma(other, true); tour.goTo(other); }));
     out.push(fim);
   }
   if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' }));
@@ -131,7 +133,7 @@ function panel() {
 function abrir(on) { aberto = on; todos = false; panel(); shot = 0; photo(); if (on && matchMedia('(pointer: fine)').matches && FREE.includes(here)) simQ.focus({ preventScroll: true }); }
 $('simular').onclick = () => abrir(!aberto);
 function onRoom(r) {
-  if (r === 'rua') return; const chegou = r !== here; here = r; if (chegou && FREE.includes(r)) hint(WALK); $('hud').classList.toggle('livre', VISTAS.includes(r)); $('hud').classList.toggle('passagem', !FREE.includes(r));
+  if (r === 'rua') return; const chegou = r !== here; here = r; if (chegou && sim.on && LAYOUTS[r]) arruma(r); if (chegou && FREE.includes(r)) hint(WALK); $('hud').classList.toggle('livre', VISTAS.includes(r)); $('hud').classList.toggle('passagem', !FREE.includes(r));
   $('sala').textContent = TITLES[r] || 'Andar de cima'; $('ir').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.id === r)); todos = false; if (chegou) shot = 0; panel(); photo();
 }
 // fotos do ambiente, em destaque ao lado do 3D
@@ -151,6 +153,8 @@ setInterval(() => { if (!mexeu && !aberto && !document.hidden && !$('hud').hidde
 function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
 $('foto-abrir').onclick = () => { if (!$('foto').dataset.arrastou) zoom(!$('foto').classList.contains('grande')); }; $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
 // visões da sala
+const setas = [['auditorio', '← Auditório'], ['plenaria', 'Plenária ↑']].map(([id, t]) => { const b = el('button', { type: 'button', className: 'nome placa', textContent: t, hidden: true }); b.onclick = () => { tour.goTo(id); hint(); }; return b; }); $('hud').prepend(...setas);
+function onPlacas(ps) { const w = $('cena').clientWidth, h = $('cena').clientHeight; ps.forEach((p, i) => { setas[i].hidden = !p; if (p) setas[i].style.translate = `${p[0] * w}px ${p[1] * h}px`; }); }
 let nomeT; function onNome(n, e) { // etiqueta que segue o ponteiro; no toque, some sozinha
   const q = $('nome'), r = $('hud').getBoundingClientRect(); clearTimeout(nomeT); q.hidden = !n; if (!n) return;
   q.textContent = n; const w = q.offsetWidth / 2 + 8; q.style.left = Math.min(r.width - w, Math.max(w, e.clientX - r.left)) + 'px'; q.style.top = Math.max(48, e.clientY - r.top) + 'px'; if (e.pointerType === 'touch') nomeT = setTimeout(() => tour.nomear(), 2500);
@@ -169,7 +173,7 @@ function onView(v) { const c = v === 'cima'; $('cima').setAttribute('aria-presse
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 4500); }
 function open3D(place = 'recepcao', then) {
   if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
-  for (const r in chosen) tour.setLayout(r, chosen[r], true); // o 3D abre com os layouts escolhidos na página
+  for (const r in chosen) arruma(r, true); // o 3D abre com os layouts escolhidos na página
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : ''); zoom(false); abrir(false); $('cena').focus({ preventScroll: true }); then?.(); };
   if (place === 'recepcao' && !reduced) { scrollTo({ top: 0, behavior: 'instant' }); body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
@@ -187,7 +191,7 @@ let failed = false; const root = document.documentElement, progress = p => { $('
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e o mesmo quadro vira 3D e entra pela porta
 let boas = 0;
-function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1200 : 1100); entrar(); }
+function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1200 : 900); entrar(); }
 function entrar() {
   if (!root.classList.contains('entrando')) return; if (failed) return ficar(); const falta = boas - performance.now(); if (!tour || falta > 0) return void setTimeout(entrar, Math.max(120, tour ? falta : 0));
   open3D('recepcao', () => root.classList.remove('entrando', 'chegou'));
@@ -203,7 +207,7 @@ async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { reduced, onRoom, onView, onNome, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { reduced, onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
     window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
   } catch (err) { failed = true; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
