@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e fica na fachada; um clique leva para dentro do prédio em 3D. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261231g">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231g","./js/data.js":"./js/data.js?v=20261231g","./js/kit.js":"./js/kit.js?v=20261231g","./js/building.js":"./js/building.js?v=20261231g","./js/tour.js":"./js/tour.js?v=20261231g","./js/facade.js":"./js/facade.js?v=20261231g","./js/visita.js":"./js/visita.js?v=20261231g","./js/fundo.js":"./js/fundo.js?v=20261231g"}}</script>
+<link rel="stylesheet" href="css/site.css?v=20261231k">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231k","./js/data.js":"./js/data.js?v=20261231k","./js/kit.js":"./js/kit.js?v=20261231k","./js/building.js":"./js/building.js?v=20261231k","./js/tour.js":"./js/tour.js?v=20261231k","./js/facade.js":"./js/facade.js?v=20261231k","./js/visita.js":"./js/visita.js?v=20261231k","./js/fundo.js":"./js/fundo.js?v=20261231k"}}</script>
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -34,7 +34,7 @@
 <button type="button" id="pular">Pular</button>
 <header class="top" id="topo">
   <a href="#inicio" class="logo"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341"></a>
-  <nav aria-label="Seções" id="menu"><a href="#eventos">Eventos</a><a href="#simulador">Simular evento</a><a href="#espacos">Espaços</a><a href="#incluso">O que inclui</a><a href="#extras">Extras</a><a href="#local">Como chegar</a><button type="button" id="tour-topo">Visitar em 3D</button><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
+  <nav aria-label="Seções" id="menu"><a href="#eventos">Eventos</a><a href="#local">Como chegar</a><a href="#simulador">Simular evento</a><a href="#espacos">Espaços</a><a href="#incluso">O que inclui</a><a href="#extras">Extras</a><button type="button" id="tour-topo">Visitar em 3D</button><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
 </header>
 
 <main>
@@ -66,22 +66,29 @@
     <p class="carga" id="carga" role="status"><i id="barra"></i><span id="cargatxt">Montando o prédio em 3D</span></p>
   </div>
   <div class="dentro" id="dentro" inert><canvas id="visita-topo" tabindex="0" role="img" aria-label="Vista em 360 graus do ambiente. Use as setas do teclado para olhar em volta."></canvas><div class="v-texto" id="vt-texto" aria-live="polite"></div></div>
+  <button type="button" class="porta" id="porta" hidden><i aria-hidden="true"></i><span id="porta-txt">Clique na porta para entrar</span></button>
   <div class="d-barra"><span id="d-rotulo">Veja por dentro</span><button type="button" id="d-volta" hidden>← Fachada</button><div class="d-nomes" id="d-nomes" role="group" aria-label="Ver um ambiente por dentro"></div></div>
 </section>
 
 <section class="eventos" id="eventos">
   <div class="ao-vivo" id="ao-vivo"><video id="loop" muted loop playsinline preload="none" aria-label="Cenas da Imersão ALL IN Club no ALL IN HUB: auditório, café, recepção e fachada"></video>
-    <div class="in"><div><h2>Sinta como é estar aqui</h2><p class="lead">Cenas da Imersão ALL IN Club, gravadas no Hub.</p></div>
-      <div class="acts"><button type="button" class="go" id="ver-completo">Ver o filme completo</button><button type="button" class="alt" id="loop-pausa">Pausar vídeo</button></div></div></div>
-  <div class="in cab"><div class="ev-op" id="ev-op" role="group" aria-label="Ir para um evento"></div>
-    <div class="setas"><button type="button" id="ev-ant" aria-label="Quadro anterior">←</button><button type="button" id="ev-prox" aria-label="Próximo quadro">→</button><button type="button" id="pausa" aria-pressed="false">Pausar imagens</button></div></div>
+    <div class="in"><div><h2>O próximo evento aqui pode ser o seu</h2><p class="lead">Palco, café e confraternização no mesmo endereço. As cenas são da Imersão ALL IN Club.</p></div>
+      <div class="acts"><a class="go" href="#pedido">Fazer meu evento aqui</a></div></div></div>
   <div class="mural" id="mural" tabindex="0" role="region" aria-label="Mural de fotos dos eventos"></div>
-  <div class="in filme">
-    <div class="filme-tela"><video id="imersao" playsinline preload="none" width="1280" height="720" aria-label="Filme da Imersão ALL IN Club no ALL IN HUB"></video><button type="button" id="ver-filme"><i></i>Assistir ao filme</button></div>
-    <div><h3>Um evento, o prédio inteiro</h3><p>A Imersão ALL IN Club passou por todos estes momentos sem sair do Hub. Escolha um para ver.</p><ol id="trechos"></ol></div>
-  </div>
+</section>
+
+<section class="local" id="local">
   <div class="in">
-    <button class="alt" type="button" id="ev3d">Conhecer o auditório em 3D</button>
+    <h2>Ao lado da Arena da Amazônia</h2>
+    <p class="lead">O Hub fica no Arena Mall, na Av. Pedro Teixeira, 3077. Se você sabe chegar ao estádio, já sabe chegar aqui.</p>
+    <div class="onde">
+      <div class="mapa" id="mapa"><iframe id="gmaps" title="Mapa do Google com o ALL IN HUB no Arena Mall" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <p class="sem-mapa" id="sem-mapa" hidden>O mapa não abriu aqui. Use o botão para ver no Google Maps.</p>
+        <div class="mapa-op" id="mapa-op" role="group" aria-label="Tipo de mapa"><button type="button" data-m="sat" aria-pressed="true">Satélite</button><button type="button" data-m="mapa" aria-pressed="false">Mapa</button></div></div>
+      <div><p class="perto"><b>130 m</b> da Arena da Amazônia, do outro lado da Av. Constantino Nery</p><p class="toque">Toque em um lugar para ver o caminho até o Hub.</p><ul class="pontos" id="pontos"></ul>
+        <div class="acts"><a class="go" id="ir-maps" target="_blank" rel="noopener">Traçar rota no Google Maps</a><a class="alt" id="ir-waze" target="_blank" rel="noopener">Abrir no Waze</a><a class="link" id="ver-maps" target="_blank" rel="noopener">Ver o local no mapa</a></div>
+        <p class="nota">Distâncias aproximadas, em linha reta. O Arena Mall informa estacionamento gratuito.</p></div>
+    </div>
   </div>
 </section>
 
@@ -107,12 +114,11 @@
 
 <section class="incluso" id="incluso">
   <div class="in">
-    <div class="topo"><div>
     <h2>Você cuida da mensagem.<br>O Hub cuida do evento.</h2>
-    <p class="lead">Alugar um espaço vazio é só o começo do trabalho. Aqui, telão, som, luz, mesas e equipe já estão prontos: você chega, sobe ao palco e apresenta.</p>
-    <div class="troca" id="troca" role="group" aria-label="Comparar"><button type="button" data-v="vazio" aria-pressed="false">Num espaço vazio</button><button type="button" data-v="hub" aria-pressed="true">No ALL IN HUB</button></div>
-    <p class="placar" id="placar" role="status"></p>
-    </div><ul class="itens" id="itens"></ul></div>
+    <p class="lead">Alugar um espaço vazio é só o começo do trabalho. Aqui, telão, som, luz, gerador, mesas e equipe já estão prontos: você chega, sobe ao palco e apresenta.</p>
+    <table class="lado-a-lado"><caption class="sr">O que você precisa resolver num espaço vazio e o que já vem pronto no ALL IN HUB</caption>
+      <thead><tr><td></td><th scope="col">Num espaço vazio</th><th scope="col">No ALL IN HUB</th></tr></thead><tbody id="itens"></tbody>
+      <tfoot><tr><td></td><td id="placar"></td><td>Tudo pronto, com um só contato</td></tr></tfoot></table>
   </div>
   <div class="passos3">
     <div class="in">
@@ -138,21 +144,6 @@
   </div>
 </section>
 
-<section class="local" id="local">
-  <div class="in">
-    <h2>Ao lado da Arena da Amazônia</h2>
-    <p class="lead">O Hub fica no Arena Mall, na Av. Pedro Teixeira, 3077. Se você sabe chegar ao estádio, já sabe chegar aqui.</p>
-    <div class="onde">
-      <div class="mapa" id="mapa"><iframe id="gmaps" title="Mapa do Google com o ALL IN HUB no Arena Mall" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
-        <p class="sem-mapa" id="sem-mapa" hidden>O mapa não abriu aqui. Use o botão para ver no Google Maps.</p>
-        <div class="mapa-op" id="mapa-op" role="group" aria-label="Tipo de mapa"><button type="button" data-m="sat" aria-pressed="true">Satélite</button><button type="button" data-m="mapa" aria-pressed="false">Mapa</button></div></div>
-      <div><p class="perto"><b>130 m</b> da Arena da Amazônia, do outro lado da Av. Constantino Nery</p><p class="toque">Toque em um lugar para ver o caminho até o Hub.</p><ul class="pontos" id="pontos"></ul>
-        <div class="acts"><a class="go" id="ir-maps" target="_blank" rel="noopener">Traçar rota no Google Maps</a><a class="alt" id="ir-waze" target="_blank" rel="noopener">Abrir no Waze</a><a class="link" id="ver-maps" target="_blank" rel="noopener">Ver o local no mapa</a></div>
-        <p class="nota">Distâncias aproximadas, em linha reta. O Arena Mall informa estacionamento gratuito.</p></div>
-    </div>
-  </div>
-</section>
-
 <section class="pedido" id="pedido">
   <div class="in">
     <div><h2>Vamos receber o seu evento?</h2><p class="lead">Preencha o que já souber. O texto sai pronto para enviar ao Hub.</p>
@@ -173,9 +164,9 @@
 
 <footer><div class="in"><img src="assets/logo-verde.png" alt="ALL IN HUB" width="1200" height="341" loading="lazy"><p id="onde">Arena Mall, Av. Pedro Teixeira, 3077, Flores, Manaus, Amazonas</p><p>Se for pra ir, vai de All In!</p></div></footer>
 
-<nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#local">Chegar</a><a href="#pedido" class="cta">Pedir</a></nav>
+<nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#local">Chegar</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261231g"></script>
+<script type="module" src="js/site.js?v=20261231k"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

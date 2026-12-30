@@ -3,14 +3,14 @@
 import { THREE, LEVE } from './kit.js';
 
 const PW = 1920, PH = 1080, FOCO = 1610, CEU = 316; // foco da câmera do drone, em pixels; altura da faixa de céu
-export const ARQUIVOS = [...['perto', 'longe'].map(n => `assets/fachada-${n}${LEVE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp?v=2', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1'];
+export const ARQUIVOS = [...['perto', 'longe'].map(n => `assets/fachada-${n}${LEVE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp?v=2', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1', 'assets/ceu-tarde.webp?v=1', 'assets/horizonte.webp?v=1'];
 // as imagens são abertas fora da linha principal, para a página não engasgar
 const tex = src => new Promise((ok, no) => { const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' }); l.load(src, b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; ok(t); }, undefined, no); });
 const TIPO = { uint16: Uint16Array, uint8: Uint8Array };
 
 // abertura: true monta também a recepção e o coworking por trás dos vidros, para o fundo da página
 export async function createFacade(X, abertura = false) {
-  const [perto, longe, ceuT, marca, simbolo, dentro, bin] = await Promise.all([...ARQUIVOS.slice(0, 3).map(tex), tex('assets/logo-branca.png'), tex('assets/simbolo.png'), abertura ? tex(ARQUIVOS[3]) : null, fetch(ARQUIVOS[4]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })]);
+  const [perto, longe, ceuT, marca, simbolo, dentro, tarde, arena, bin] = await Promise.all([...ARQUIVOS.slice(0, 3).map(tex), tex('assets/logo-branca.png'), tex('assets/simbolo.png'), abertura ? tex(ARQUIVOS[3]) : null, abertura ? tex(ARQUIVOS[5]) : null, abertura ? tex(ARQUIVOS[6]) : null, fetch(ARQUIVOS[4]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })]);
   const n = new DataView(bin).getUint32(0, true), partes = Object.fromEntries(JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))).map(p => [p.n, { ...p, a: new TIPO[p.t](bin, 4 + n + p.o, p.c) }]));
   const drone = new THREE.PerspectiveCamera(2 * Math.atan(PH / 2 / FOCO) * 180 / Math.PI, PW / PH, 1, 400);
   drone.position.set(X + 24.5, 9, 4.6); drone.rotation.set(-0.1755, Math.PI / 2, 0, 'YXZ'); drone.updateMatrixWorld(); drone.updateProjectionMatrix();
@@ -22,7 +22,7 @@ export async function createFacade(X, abertura = false) {
   // insulfilm preto nas janelas do coworking: o interior aparece só como uma sugestão, com um leve reflexo do céu em cima
   faixa([F - 0.03, 3.6, 0.16, F - 0.03, 3.6, 7.62, F - 0.03, 5.05, 7.62, F - 0.03, 5.05, 0.16], [0.002, 0.002, 0.003, 0.002, 0.002, 0.003, 0.005, 0.007, 0.011, 0.005, 0.007, 0.011], [0, 1, 2, 0, 2, 3], { transparent: true, opacity: 0.93, depthWrite: false }).renderOrder = 4;
   // telão de LED ao lado da porta: a marca do Hub em loop de 10 segundos, desenhada na hora, sem baixar vídeo
-  const relogio = { value: 0 }, led = new THREE.Mesh(new THREE.PlaneGeometry(2.92, 2.66), new THREE.ShaderMaterial({ uniforms: { t: relogio, marca: { value: marca }, simbolo: { value: simbolo } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  const relogio = { value: 0 }, led = new THREE.Mesh(new THREE.PlaneGeometry(2.92, 2.74), new THREE.ShaderMaterial({ uniforms: { t: relogio, marca: { value: marca }, simbolo: { value: simbolo } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float t; uniform sampler2D marca, simbolo; varying vec2 u;
 float arte(sampler2D m, vec2 p, float larg, float prop){ vec2 q = p / vec2(larg, larg / prop) + 0.5; vec2 d = step(vec2(0.0), q) * step(q, vec2(1.0)); return texture2D(m, clamp(q, 0.0, 1.0)).a * d.x * d.y; }
 void main(){
@@ -58,15 +58,21 @@ void main(){
     const ferro = basico({ color: 0x17130f }), inox = basico({ color: 0xb9b4aa }), caixa = (m, x0, y0, z0, x1, y1, z1) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); group.add(b); };
     for (const z of [1.65, 3.05]) caixa(ferro, F - 0.05, 0.05, z - 0.018, F, 2.7, z + 0.018); caixa(ferro, F - 0.05, 2.22, 0.28, F, 2.26, 4.5); for (const z of [1.53, 1.77]) caixa(inox, F + 0.03, 0.85, z - 0.012, F + 0.055, 1.45, z + 0.012);
   }
+  // céu do fim de tarde e a Arena da Amazônia no horizonte: entram quando a câmera chega de frente. Medidas em metros da fachada, vistas da câmera parada
+  let horizonte; if (abertura) {
+    const longe2 = (map, d, ordem) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false })); o.rotation.y = Math.PI / 2; o.renderOrder = ordem; o.frustumCulled = false; group.add(o); return { o, k: (d + 16.98) / 16.98, x: F - d }; };
+    const c = longe2(tarde, 68, -3), a = longe2(arena, 60, -1), mata = longe2(null, 61, -2); mata.o.material.color.setRGB(0.0022, 0.0032, 0.0036); const poe = (q, z, y0, larg, alt) => { q.o.scale.set(larg * q.k, alt * q.k, 1); q.o.position.set(q.x, 4.8 + (y0 + alt / 2 - 4.8) * q.k, 3.9 + (z - 3.9) * q.k); };
+    horizonte = { em: (pe, z, base) => { poe(c, 3.9, base - 0.6, pe ? 34 : 60, pe ? 27 : 16); poe(a, z, base, pe ? 23 : 28, pe ? 2.3 : 2.8); poe(mata, z, base - 3.8, 60, 4); }, luz: t => { const k = Math.min(1, Math.max(0, (t - 0.45) / 0.45)); for (const q of [c, a, mata]) { q.o.material.opacity = k * k * (3 - 2 * k); q.o.visible = k > 0; } } }; horizonte.luz(0);
+  }
   const claro = luzes.map(m => m.color.clone());
   return {
-    group, drone, texturas: [perto, longe, ceuT, marca, simbolo, dentro].filter(Boolean),
+    group, drone, horizonte, texturas: [perto, longe, ceuT, marca, simbolo, dentro, tarde, arena].filter(Boolean),
     // de frente para o Hub: é daqui que começa a entrada no prédio
     fov: (w, h) => 2 * Math.atan(Math.max(9, 9 * h / w) / 2 / 16.98) * 180 / Math.PI,
     pose: cam => { cam.position.set(X + 17.2, 4.1, 3.9); cam.rotation.set(0, Math.PI / 2, 0); },
     fade: () => {},
     // do escuro do vídeo (0) para a noite iluminada (1)
-    acende: t => { noite.value = t; luzes.forEach((m, i) => m.color.copy(claro[i]).multiplyScalar(0.72 + 0.28 * t)); },
+    acende: t => { noite.value = t; horizonte?.luz(t); luzes.forEach((m, i) => m.color.copy(claro[i]).multiplyScalar(0.72 + 0.28 * t)); },
     show: (on, ext, doors) => { group.visible = on; const d = doors.map(v => v.p); for (const c of ext.children) if (!d.includes(c)) c.visible = !on; },
   };
 }

@@ -1,6 +1,7 @@
 import { LAYOUTS, TETO, arrange, seatLabel } from './layouts.js';
 import { EVENTS, CONTACT, PLACES } from './data.js';
 
+const TOQUE = matchMedia('(pointer: coarse)').matches; // celular e tablet
 const $ = id => document.getElementById(id), body = document.body;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -55,12 +56,11 @@ perto($('v-caixa'), () => import('./visita.js').then(({ criaVisita, SALAS }) => 
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
   ['Telão de LED', 'De ponta a ponta do palco', 'Alugar'], ['Som e iluminação', 'Instalados e prontos para o palco', 'Alugar'],
-  ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
+  ['Gerador', 'Energia garantida se faltar luz', 'Alugar'], ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
   ['Camarim', 'Ao lado do palco, para quem vai se apresentar', 'Improvisar'], ['Espaço de café', 'Bar, bancadas e concierge para o intervalo', 'Improvisar'], ['Banheiros', 'Nos dois andares, com um acessível', 'Conferir antes'],
 ];
-$('itens').append(...INCLUSO.map(([a, b, c], i) => { const li = el('li', {}, el('b', { textContent: a }), el('small', { textContent: b }), el('span', { className: 'selo' }, el('i', { textContent: 'Já incluso' }), el('i', { textContent: c }))); li.style.setProperty('--i', i); return li; }));
-const compara = v => { press($('troca'), 'v', v); $('incluso').classList.toggle('vazio', v === 'vazio'); $('placar').textContent = v === 'hub' ? 'Tudo no mesmo lugar, com um só contato.' : `${INCLUSO.length} coisas para resolver antes de começar.`; };
-$('troca').onclick = e => { const v = e.target.dataset.v; if (v) compara(v); }; compara('hub');
+$('itens').append(...INCLUSO.map(([a, b, c]) => el('tr', {}, el('th', { scope: 'row', textContent: a }), el('td', { textContent: c }), el('td', {}, el('b', { textContent: 'Já incluso' }), el('small', { textContent: b })))));
+$('placar').textContent = `${INCLUSO.length} coisas para resolver antes`;
 
 // serviços opcionais que entram no texto do pedido
 const extras = new Set(), alem = document.querySelector('.alem');
@@ -93,24 +93,20 @@ function toOrder(r) {
   $('pedido').scrollIntoView({ behavior: 'instant' }); $('f-data').focus({ preventScroll: true });
 }
 const openSim = () => open3D('auditorio', () => abrir(true));
-$('s3d').onclick = openSim; $('entrar').onclick = () => open3D();
+$('s3d').onclick = openSim; $('entrar').onclick = $('porta').onclick = () => open3D(); if (TOQUE) $('porta-txt').textContent = 'Toque na porta para entrar'; const convite = $('porta-txt').textContent;
 
 /* ---------- eventos: mural que desliza sem parar, como uma exposição ---------- */
-const TOQUE = matchMedia('(pointer: coarse)').matches; // celular e tablet: arquivos menores e 3D só quando a pessoa pede
-let parado = reduced, vista = false, pos = 0, solta = 0, espera = 0, alvo = null, ultimo = 0, ativo = -1, V = 0, B = []; const mural = $('mural'), trilho = el('div', { className: 'trilho' });
+let parado = reduced, vista = false, pos = 0, solta = 0, espera = 0, alvo = null, ultimo = 0, V = 0, B = []; const mural = $('mural'), trilho = el('div', { className: 'trilho' });
 const quadros = copia => EVENTS.flatMap((e, i) => {
-  const placa = el('div', { className: 'placa-ev' }, el('p', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
-  const L = [placa, ...e.fotos.map(([src, alt, r, p]) => { const f = el('img', { alt: copia ? '' : alt, decoding: 'async', draggable: false }); f.dataset.src = src; f.style.setProperty('--r', r); f.style.objectPosition = p; return f; })];
+  const L = e.fotos.map(([src, alt, r, p]) => { const f = el('img', { alt: copia ? '' : alt, decoding: 'async', draggable: false }); f.dataset.src = src; f.style.setProperty('--r', r); f.style.objectPosition = p; return f; });
   L.forEach(x => { x.dataset.i = i; if (copia) x.setAttribute('aria-hidden', 'true'); }); return L;
 });
 trilho.append(...quadros(false), ...quadros(true)); mural.append(trilho); const pecas = [...trilho.children], N = pecas.length / 2;
 const poe = () => { if (V) { while (pos >= V) { pos -= V; if (alvo !== null) alvo -= V; } while (pos < 0) { pos += V; if (alvo !== null) alvo += V; } } trilho.style.transform = `translate3d(${-pos}px,0,0)`; };
 const mede = () => { const o = pecas[0].offsetLeft; B = pecas.map(x => x.offsetLeft - o); V = B[N]; poe(); }; new ResizeObserver(mede).observe(mural);
 const segura = ms => { espera = performance.now() + ms; };
-$('ev-op').append(...EVENTS.map((e, i) => { const b = el('button', { type: 'button', textContent: e.title }); b.dataset.i = i; b.onclick = () => vai(pecas.findIndex(x => +x.dataset.i === i)); return b; }));
 function vai(k) { alvo = B[k]; solta = 0; segura(5000); if (reduced) { pos = alvo; alvo = null; poe(); } }
 function passo(d) { let a = alvo ?? pos; if (d < 0 && a < 4) { a += V; pos += V; } const k = d > 0 ? B.findIndex(b => b > a + 4) : B.findLastIndex(b => b < a - 4); if (k >= 0) { const p = pos; vai(k); if (!reduced) pos = p; } }
-$('ev-ant').onclick = () => passo(-1); $('ev-prox').onclick = () => passo(1);
 let arrasta = null, rodando = false;
 function anda(t) {
   if (!vista || document.hidden || body.classList.contains('passeio')) { rodando = false; return; } requestAnimationFrame(anda); const dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t; const antes = pos;
@@ -119,7 +115,6 @@ function anda(t) {
   else if (Math.abs(solta) > 8) { pos += solta * dt; solta *= Math.exp(-dt * 3.2); }
   else if (!parado && t > espera) pos += dt * 46;
   if (pos !== antes) poe();
-  const c = pos + mural.clientWidth * 0.42; let i = 0; for (let k = 0; k < B.length && B[k] <= c; k++) i = pecas[k].dataset.i; if (ativo !== i) { ativo = i; press($('ev-op'), 'i', String(i)); }
 }
 const acorda = () => { if (!rodando && vista) { rodando = true; ultimo = performance.now(); requestAnimationFrame(anda); } }; document.addEventListener('visibilitychange', acorda);
 mural.addEventListener('pointerdown', e => { if (e.button) return; alvo = null; solta = 0; arrasta = { x: e.clientX, t: performance.now(), v: 0 }; if (e.pointerType === 'mouse') mural.setPointerCapture(e.pointerId); });
@@ -127,28 +122,17 @@ mural.addEventListener('pointermove', e => { if (!arrasta) return; const d = arr
 for (const n of ['pointerup', 'pointercancel']) mural.addEventListener(n, () => { if (!arrasta) return; solta = !reduced && performance.now() - arrasta.t < 80 ? Math.max(-2600, Math.min(2600, arrasta.v)) : 0; arrasta = null; segura(2200); });
 mural.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); alvo = null; solta = 0; pos += e.deltaX; poe(); segura(2000); }, { passive: false });
 mural.addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); passo(e.key === 'ArrowRight' ? 1 : -1); } });
-new IntersectionObserver(es => { const e = es.at(-1); vista = e.isIntersecting; acorda(); }).observe(mural); press($('ev-op'), 'i', '0');
+new IntersectionObserver(es => { const e = es.at(-1); vista = e.isIntersecting; acorda(); }).observe(mural);
 // as fotos carregam quando a seção está perto; no celular, a versão menor
 perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, '150px');
-const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
-$('pausa').onclick = () => { parado = !parado; espera = 0; pausa(); }; pausa();
 // vídeo em tela cheia na segunda seção: um para tela deitada, outro para celular; toca só enquanto está à vista
-{ const v = $('loop'), pe = matchMedia('(orientation: portrait)'), b = $('loop-pausa'); let quer = !reduced, perto2 = false, vendo = false, qual = '';
+{ const v = $('loop'), pe = matchMedia('(orientation: portrait)'); let quer = !reduced, perto2 = false, vendo = false, qual = '';
   const poe = () => { const n = `assets/evento-loop${pe.matches ? '-celular' : ''}`; if (qual === n || !perto2) return; qual = n; v.poster = `${n}.jpg`; if (quer) carrega(); else v.removeAttribute('src'); };
   const carrega = () => { if (!v.src.endsWith(`${qual}.mp4`)) v.src = `${qual}.mp4`; }, toca = () => { if (quer && vendo && qual) { carrega(); v.play().catch(() => {}); } else v.pause(); };
-  const texto = () => { b.textContent = quer ? 'Pausar vídeo' : 'Tocar vídeo'; }; texto();
-  b.onclick = () => { quer = !quer; texto(); toca(); }; pe.addEventListener('change', () => { poe(); toca(); });
+  v.onclick = () => { quer = !quer; toca(); }; // tocar no vídeo pausa e volta
+  pe.addEventListener('change', () => { poe(); toca(); });
   const chega2 = () => { if (perto2) return; perto2 = true; if (quer) v.preload = 'auto'; poe(); toca(); }; perto(v, chega2, '0px'); if (!TOQUE) naFachada.then(() => setTimeout(chega2, 4500));
-  new IntersectionObserver(es => { vendo = es.at(-1).isIntersecting; toca(); }, { threshold: 0.15 }).observe(v);
-  $('ver-completo').onclick = () => { document.querySelector('.filme-tela').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); $('ver-filme').click(); }; }
-// filme da Imersão: baixa só quando a pessoa toca, e cada trecho leva a um uso do espaço
-{ const v = $('imersao'), caixa = v.parentElement, trechos = [[8, 'Café de boas-vindas', 'Mesas e café servidos na área de recepção'], [14, 'Chegada ao auditório', 'Público recebido com o telão aceso'], [33, 'Palco e telão', 'Palestras com imagem de ponta a ponta'], [72, 'Almoço', 'Mesas postas sem sair do prédio'], [108, 'Trabalho em grupo', 'Mesas redondas com o palestrante no meio'], [154, 'Confraternização', 'Jantar, música ao vivo e drinques']];
-  const toca = t => { if (!v.src) { v.src = 'assets/filme-imersao.mp4'; v.controls = true; caixa.classList.add('tocou'); } const vai = () => { if (t !== undefined) v.currentTime = t; }; v.readyState ? vai() : v.addEventListener('loadedmetadata', vai, { once: true }); v.play().catch(() => {}); };
-  $('trechos').append(...trechos.map(([t, nome, d]) => { const b = el('button', { type: 'button' }, el('b', { textContent: nome }), el('small', { textContent: d }), el('time', { textContent: `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}` })); b.onclick = () => { toca(t); if (caixa.getBoundingClientRect().top < 0) caixa.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }; return el('li', {}, b); }));
-  $('ver-filme').onclick = () => { toca(); v.focus(); };
-  v.addEventListener('timeupdate', () => { let k = -1; trechos.forEach(([t], i) => { if (v.currentTime >= t) k = i; }); [...$('trechos').children].forEach((l, i) => l.firstChild.toggleAttribute('aria-current', i === k)); });
-  new IntersectionObserver(es => { const e = es.at(-1); if (!e.isIntersecting && !v.paused) v.pause(); }).observe(v); perto(caixa, () => { v.poster = 'assets/filme-imersao.jpg'; }); }
-$('ev3d').onclick = () => open3D('auditorio');
+  new IntersectionObserver(es => { vendo = es.at(-1).isIntersecting; toca(); }, { threshold: 0.15 }).observe(v); }
 
 /* ---------- pedido ---------- */
 function fillLayouts() { const s = $('f-layout'), keep = s.value; s.replaceChildren(...LAYOUTS[$('f-sala').value].map(l => el('option', { value: l.id, textContent: `${l.name}, ${seatLabel(l)}` }))); if ([...s.options].some(o => o.value === keep)) s.value = keep; }
@@ -177,7 +161,7 @@ const mapa = de => {
     : `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1100!2d${CONTACT.lng}!3d${CONTACT.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${encodeURIComponent(CONTACT.lugar)}!2sArena%20Mall!5e${tipo === 'sat' ? 1 : 0}!3m2!1spt-BR!2sbr`;
 };
 $('mapa-op').onclick = e => { const m = e.target.dataset.m; if (m) { tipo = m; mapa(''); } };
-document.addEventListener('securitypolicyviolation', e => { if (/frame/.test(e.effectiveDirective)) { $('gmaps').hidden = $('mapa-op').hidden = true; $('sem-mapa').hidden = false; } }); mapa('');
+document.addEventListener('securitypolicyviolation', e => { if (/frame/.test(e.effectiveDirective)) { $('gmaps').hidden = $('mapa-op').hidden = true; $('sem-mapa').hidden = false; } }); perto($('mapa'), () => mapa(''), '250px'); // o mapa do Google é pesado: só carrega quando a pessoa chega perto
 $('ir-maps').href = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT.lat},${CONTACT.lng}`; $('ir-waze').href = `https://waze.com/ul?ll=${CONTACT.lat},${CONTACT.lng}&navigate=yes`; $('ver-maps').href = CONTACT.mapa;
 fillLayouts(); brief();
 $('form').addEventListener('input', e => { if (e.target.id === 'f-sala') fillLayouts(); brief(); }); $('form').addEventListener('submit', e => e.preventDefault());
@@ -286,7 +270,7 @@ function open3D(place = 'recepcao', then) {
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); acorda(); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('tour-topo').onclick = () => open3D(); if (!TOQUE) for (const b of ['entrar', 'tour-topo', 's3d', 'ev3d', 'p3d']) $(b)?.addEventListener('pointerenter', () => pedir(), { once: true }); $('p3d').onclick = () => $('s3d').click(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
+$('tour-topo').onclick = () => open3D(); if (!TOQUE) for (const b of ['entrar', 'porta', 'tour-topo', 's3d', 'p3d']) $(b)?.addEventListener('pointerenter', () => pedir(), { once: true }); $('p3d').onclick = () => $('s3d').click(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // controle de toque
@@ -294,14 +278,14 @@ addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(
   const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const n = Math.max(1, Math.hypot(x, y)); set(x / n, y / n); };
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); hint(); }); st.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0, 0); } }); }
 
-let failed = false; const root = document.documentElement, progress = p => { if (pending) $('entrar').textContent = p < 100 ? `Abrindo o Hub, ${Math.round(p)}%` : 'Entrar no Hub'; $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
+let failed = false; const root = document.documentElement, progress = p => { if (pending) { $('entrar').textContent = p < 100 ? `Abrindo o Hub, ${Math.round(p)}%` : 'Entrar no Hub'; $('porta-txt').textContent = p < 100 ? `Abrindo a porta, ${Math.round(p)}%` : convite; } $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e a página fica na fachada; no 3D só entra quem clicar
 function chegar() { if (!root.classList.contains('intro')) return; setTimeout(chegou, 900); root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
 $('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = () => { const q = v.getVideoPlaybackQuality?.(); try { if (q && q.totalVideoFrames > 60 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) localStorage.setItem('filme-leve', 1); } catch {} chegar(); }; // perdeu muitos quadros: na próxima visita vem a versão leve
-  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => { for (const f of ['vendor/three.module.min.js', ...['perto', 'longe'].map(n => `assets/fachada-${n}${TOQUE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp?v=2', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1']) fetch(f).catch(() => {}); }, 1000); }, { once: true });
+  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => { for (const f of ['vendor/three.module.min.js', ...['perto', 'longe'].map(n => `assets/fachada-${n}${TOQUE ? '-p' : ''}.webp?v=1`), 'assets/fachada-ceu.webp?v=2', 'assets/fachada-dentro.webp?v=1', 'assets/fachada.bin?v=1', 'assets/ceu-tarde.webp?v=1', 'assets/horizonte.webp?v=1']) fetch(f).catch(() => {}); }, 1000); }, { once: true });
   setTimeout(() => { if (!v.dataset.toca) chegar(); }, 6000); // rede muito lenta: abre a página sem o vídeo
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
   let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.dataset.toca && v.currentTime === t && !document.hidden)) chegar(); if (v.dataset.toca) t = v.currentTime; }, 2500);
@@ -309,13 +293,13 @@ if (root.classList.contains('intro')) {
 async function load() {
   try {
     await naFachada; // o vídeo tem a máquina só para ele; o prédio é montado depois
-    if (!reduced && !navigator.connection?.saveData) await import('./fundo.js').then(m => m.criaFundo($('fundo'), $('stage'))).then(f => { window.fundo = f; }).catch(() => { root.classList.add('parada'); }); else root.classList.add('parada'); // sem o 3D, fica a foto
+    if (!reduced && !navigator.connection?.saveData) await import('./fundo.js').then(m => m.criaFundo($('fundo'), $('stage'), $('porta'))).then(f => { window.fundo = f; }).catch(() => { root.classList.add('parada'); }); else root.classList.add('parada'); // sem o 3D, fica a foto
     $('carga').hidden = true; if (!TOQUE) setTimeout(() => { for (const m of ['tour', 'building']) document.head.append(el('link', { rel: 'modulepreload', href: import.meta.resolve(`./${m}.js`) })); }, 2500); await pedido; body.classList.add('montando'); // o telão da fachada espera enquanto o prédio é montado // o prédio inteiro só é montado quando a pessoa vai entrar: a página fica leve
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { reduced, onPasso: k => progress(82 + k * 17), onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.remove('montando'); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
     window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; body.classList.remove('montando'); $('carga').hidden = false; $('entrar').textContent = 'Entrar no Hub'; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
+  } catch (err) { failed = true; $('porta').remove(); body.classList.remove('montando'); $('carga').hidden = false; $('entrar').textContent = 'Entrar no Hub'; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
 }
 load();
