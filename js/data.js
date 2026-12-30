@@ -14,7 +14,7 @@ export const CONTACT = {
 // Eventos na ordem em que aparecem. "fotos" são [arquivo, descrição]; "filme" é opcional, [vídeo, capa], e entra no fim da galeria.
 export const EVENTS = [
   { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'Encontro de fim de ano dos membros do ALL IN Club, com mesas redondas e telão de ponta a ponta.',
-    fotos: [['assets/galeria-club-1.jpg', 'Palestrante no palco, em frente ao telão de LED'], ['assets/galeria-club-2.jpg', 'Público em mesas redondas durante a apresentação']] },
+    fotos: [['assets/galeria-club-4.jpg', 'Público em mesas redondas e palestrante em frente ao telão de LED'], ['assets/galeria-club-5.jpg', 'Auditório montado com mesas redondas, com o telão dando as boas-vindas'], ['assets/galeria-club-6.jpg', 'Auditório cheio, visto ao lado do palco de madeira'], ['assets/galeria-club-1.jpg', 'Palestrante no palco, em frente ao telão de LED']] },
   { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'Gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.',
     fotos: [['assets/galeria-summit-1.jpg', 'Painel no palco com a plateia à frente'], ['assets/galeria-summit-2.jpg', 'Cinco pessoas no palco do ALL IN Food Summit'], ['assets/galeria-summit-3.jpg', 'Palestrante em frente ao telão'], ['assets/galeria-summit-4.jpg', 'Participantes conversam no intervalo']] },
   { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'Dia de imersão com os membros do ALL IN Food.',

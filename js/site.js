@@ -8,7 +8,7 @@ const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.s
 
 /* ---------- espaços ---------- */
 const SPACES = [
-  ['Auditório', 'galeria-club-1.jpg', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
+  ['Auditório', 'galeria-club-4.jpg', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
   ['Plenária', 'espaco-plenaria.jpg', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
   ['Estúdio', 'espaco-estudio.jpg', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
   ['Café', 'espaco-cafe.jpg', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
@@ -139,7 +139,7 @@ const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg', 'espaco-cafe.jpg'].map((p, i) => [p, `${i < 3 ? 'Recepção' : 'Café'}, imagem do projeto`]),
   // primeiro as fotos abertas, que mostram a sala e o telão
-  auditorio: [['club-1'], ['summit-1', 1], ['club-2'], ['imersao-food-1', 2], ['summit-2', 1], ['summit-3', 1]].map(([f, e = 0]) => [`galeria-${f}.jpg`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
+  auditorio: [['club-4'], ['club-5'], ['summit-1', 1], ['club-6'], ['imersao-food-1', 2], ['summit-2', 1], ['summit-3', 1]].map(([f, e = 0]) => [`galeria-${f}.jpg`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
   plenaria: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']],
 }; PHOTOS.cafe = PHOTOS.recepcao.slice(3);
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';

@@ -82,7 +82,7 @@ const AUD = [
   { id: 'banquete', tags: ['jantar'], name: 'Banquete', use: 'Mesas redondas de oito, para jantar, premiação e confraternização.', make(o, n) {
     for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 8)))) around(o, x, z, 1.08, OITO);
   } },
-  { id: 'meialua', photos: [['galeria-club-2.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Mesas redondas de cinco, sem ninguém de costas para o palco.', make(o, n) {
+  { id: 'meialua', photos: [['galeria-club-6.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Mesas redondas de cinco, sem ninguém de costas para o palco.', make(o, n) {
     for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 5)))) { const t = [x, z]; o.round.push(t); for (const a of [0, -0.62, 0.62, -1.25, 1.25]) seat(o, x + Math.sin(a) * 1.08, z - Math.cos(a) * 1.08, -a * 0.55, t); }
   } },
   { id: 'u', tags: ['reuniao', 'treino'], name: 'Formato U', use: 'Todos se veem e veem o palco. O U cresce com o grupo e ganha um segundo e um terceiro U por dentro.', make(o, n) {
