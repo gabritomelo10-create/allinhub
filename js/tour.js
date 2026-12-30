@@ -74,7 +74,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
   const fm = B.M.paint;
   const pool = (piece, n) => { const m = new THREE.InstancedMesh(merged(piece), fm, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G[n < 0 ? 'g0' : 'g0'].add(m); return { m, n, cur: Array.from({ length: n }, () => [12, 0, 9, 0, 0]), from: null, to: null }; };
   const sets = {
-    auditorio: { chairs: pool(F.chair(), 150), rect: pool(F.desk(), 40), round: pool(F.banquet(), 12), high: pool(F.high(), 14), y: () => 0 },
+    auditorio: { chairs: pool(F.chair(), 180), rect: pool(F.desk(), 50), round: pool(F.banquet(), 12), high: pool(F.high(), 14), y: () => 0 },
     plenaria: { chairs: pool(F.office(), 56), round: pool(F.round(), 16), high: pool(F.high(), 14), y: (x, z) => UP + tierHeight(x, z) + 0.012 },
   };
   for (const k of ['chairs', 'round', 'high']) G.g1.add(sets.plenaria[k].m);

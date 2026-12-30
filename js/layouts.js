@@ -37,11 +37,12 @@ const ROUND_X = [4.9, 7.75, 10.6, 13.45, 16.3, 19.15];
 const AUD = [
   { id: 'escolar', name: 'Escolar', use: 'Treinamento, curso e workshop com anotação.', make(o) {
     const L = [4.2, 6, 7.8], M = [11.2, 13], D = [16.3, 18.1, 19.9];
-    [6.75, 8.1, 9.5, 10.85, 12.2].forEach((z, i) => { for (const x of i ? [...L, ...M, ...D] : [...L, ...D]) table(o, x, z, 0); });
+    [6.4, 7.4, 8.4, 9.4, 10.4, 11.4, 12.4].forEach((z, i) => { for (const x of i > 2 ? [...L, ...M, ...D] : [...L, ...D]) table(o, x, z, 0); }); // 50 mesas, 150 lugares
   } },
   { id: 'teatro', name: 'Teatro', use: 'Palestra, lançamento e convenção.', make(o) {
-    for (let r = 0; r < 6; r++) for (const [c, n] of [[6.2, 9], [12.1, 7], [18, 9]])
-      for (let i = 0; i < n; i++) o.chairs.push([c + (i - (n - 1) / 2) * 0.62, 7.3 + r, 0]);
+    // 8 fileiras de 21 e uma de 12 ao fundo, ao lado da cabine: 180 lugares
+    for (let r = 0; r < 9; r++) for (const [c, n] of r ? [[6, 8], [12.1, 5], [18.2, 8]] : [[6, 6], [18.2, 6]])
+      for (let i = 0; i < n; i++) o.chairs.push([c + (i - (n - 1) / 2) * 0.6, 6.3 + r * 0.8, 0]);
   } },
   { id: 'banquete', name: 'Banquete', use: 'Jantar, premiação e confraternização.', make(o) {
     for (const z of [8.2, 11.2]) for (const x of ROUND_X) { o.round.push([x, z]); around(o, x, z, 1.08, [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Q / 2)); }
