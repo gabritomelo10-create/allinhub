@@ -18,7 +18,7 @@ export async function criaFundo(tela, area, porta) {
     const y0 = area.getBoundingClientRect().top, ps = [...texto.querySelectorAll('h1,p:not(.carga)')].map(e => e.getBoundingClientRect().bottom - y0), ceu = Math.max(...ps) + 22, chao = texto.querySelector('.acts').getBoundingClientRect().top - y0 - 26;
     const m = PE.matches ? Math.max(18, Math.min(w * 0.7 / (ESQUERDA - DIREITA), (chao - ceu) / ALTO)) : Math.min(h * 0.66 / TOPO, w * 0.45 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
     B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: chao - Math.max(0, chao - ceu - ALTO * m) * 0.35 } : { m, x: w * 0.985, y: h * 0.5 + TOPO * m * 0.51 }; // onde fica, na tela, o pé direito do Hub
-    f.horizonte.em(PE.matches, PE.matches ? 3.9 : ((B.x - w * 0.165) / m), PE.matches ? 6.75 : 5.55); // a Arena: atrás do Hub no celular, à esquerda dele no computador
+    f.horizonte.em(PE.matches, PE.matches ? 3.9 : ((B.x - w * 0.121) / m), PE.matches ? 6.75 : 4.9); // a Arena: atrás do Hub no celular, à esquerda dele no computador
   }
   const texto = area.parentElement.querySelector('.hero-text'), olho = new ResizeObserver(() => { mede(); mexe?.(); }); olho.observe(area); olho.observe(texto); document.fonts?.ready.then(() => { mede(); mexe(); }); mede();
   function camera(e, x, y, perto) { // e: 0 = foto, 1 = de frente para o Hub; perto: avanço até a porta quando a pessoa entra
@@ -36,7 +36,7 @@ export async function criaFundo(tela, area, porta) {
   }
   const suave = t => t * t * t * (t * (t * 6 - 15) + 10);
   let vista = true, rodando = false, ultimo = 0, chega = 0, sai = 0, mexendo = true, mx = 0, my = 0, x = 0, y = 0, puxa = null, giro = 0, parado = false, antes = 0, tempos = [];
-  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && !document.body.classList.contains('por-dentro') && (dentro() ? sai < 1 : !parado || sai > 0);
+  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && (dentro() ? sai < 1 : !parado || sai > 0);
   // aparelho que não acompanha: primeiro baixa a resolução, depois para e fica como imagem, já no enquadramento final
   function folego(t) {
     const d = t - antes; antes = t; if (d > 400) return; tempos.push(d); if (tempos.length < 30) return;

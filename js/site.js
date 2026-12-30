@@ -42,16 +42,6 @@ perto($('v-caixa'), () => import('./visita.js').then(({ criaVisita, SALAS }) => 
   visita = criaVisita($('visita'), $('v-caixa'), { nomes: nomesV, quieto: reduced, onSala(id, yaw, so) { if (!so) { querSala = id; mostra(id); } const p = SALAS[id].p; for (const [g, on] of aqui(id)) { g.style.display = on ? '' : 'none'; if (on) g.setAttribute('transform', `translate(${p[0]} ${p[2]}) rotate(${(-yaw * 180 / Math.PI).toFixed(1)})`); } } });
   window.visita360 = visita; visita.vai(querSala);
 }).catch(() => { $('v-caixa').classList.add('sem'); }), '400px');
-// a mesma visita já na abertura: escolheu um ambiente, a fachada dá lugar à sala, na tela inteira
-{ const caixa = $('dentro'), nomes = $('d-nomes'); let topo;
-  const marca = id => { nomes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); if (id) { textoSala($('vt-texto'), id); const b = nomes.querySelector(`[data-id=${id}]`); nomes.scrollTo({ left: b.offsetLeft - nomes.clientWidth / 2 + b.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' }); } };
-  const entra = async id => {
-    marca(id); try { topo ??= import('./visita.js').then(m => m.criaVisita($('visita-topo'), caixa, { nomes: nomesV, quieto: reduced, onSala(q, y, so) { if (!so) marca(q); } })); const v = await topo; await v.vai(id); } catch { topo = undefined; return marca(null); }
-    document.body.classList.add('por-dentro'); caixa.inert = false; $('d-volta').hidden = false; $('d-rotulo').hidden = true; document.querySelector('.hero-text').inert = true; scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  };
-  window.fechaDentro = () => { if (!document.body.classList.contains('por-dentro')) return; document.body.classList.remove('por-dentro'); caixa.inert = true; $('d-volta').hidden = true; $('d-rotulo').hidden = false; document.querySelector('.hero-text').inert = false; marca(null); };
-  SPACES.forEach(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.setAttribute('aria-pressed', false); b.onclick = () => entra(id); nomes.append(b); });
-  $('d-volta').onclick = () => { fechaDentro(); $('entrar').focus({ preventScroll: true }); }; addEventListener('keydown', e => { if (e.key === 'Escape' && $('hud').hidden) fechaDentro(); }); }
 
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
@@ -264,7 +254,7 @@ function onView(v) { const c = v === 'cima'; $('cima').setAttribute('aria-presse
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 4500); }
 function open3D(place = 'recepcao', then) {
   if (!tour) { pending = [place, then]; pedir(); if (!failed) progress(3); scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
-  fechaDentro(); for (const r in chosen) arruma(r, true); // o 3D abre com os layouts escolhidos na página
+  for (const r in chosen) arruma(r, true); // o 3D abre com os layouts escolhidos na página
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : ''); zoom(false); abrir(false); $('cena').focus({ preventScroll: true }); then?.(); };
   if (place === 'recepcao' && !reduced) { scrollTo({ top: 0, behavior: 'instant' }); body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }

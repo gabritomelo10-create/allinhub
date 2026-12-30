@@ -62,7 +62,7 @@ void main(){
   let horizonte; if (abertura) {
     const longe2 = (map, d, ordem) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false })); o.rotation.y = Math.PI / 2; o.renderOrder = ordem; o.frustumCulled = false; group.add(o); return { o, k: (d + 16.98) / 16.98, x: F - d }; };
     const c = longe2(tarde, 68, -3), a = longe2(arena, 60, -1), mata = longe2(null, 61, -2); mata.o.material.color.setRGB(0.0022, 0.0032, 0.0036); const poe = (q, z, y0, larg, alt) => { q.o.scale.set(larg * q.k, alt * q.k, 1); q.o.position.set(q.x, 4.8 + (y0 + alt / 2 - 4.8) * q.k, 3.9 + (z - 3.9) * q.k); };
-    horizonte = { em: (pe, z, base) => { poe(c, 3.9, base - 0.6, pe ? 34 : 60, pe ? 27 : 16); poe(a, z, base, pe ? 23 : 28, pe ? 2.3 : 2.8); poe(mata, z, base - 3.8, 60, 4); }, luz: t => { const k = Math.min(1, Math.max(0, (t - 0.45) / 0.45)); for (const q of [c, a, mata]) { q.o.material.opacity = k * k * (3 - 2 * k); q.o.visible = k > 0; } } }; horizonte.luz(0);
+    horizonte = { em: (pe, z, base) => { poe(c, 3.9, base - 0.4, pe ? 34 : 60, pe ? 27 : 16); poe(a, z, base, 23, 2.3); poe(mata, z, base - 3.8, 60, 4); }, luz: t => { const k = Math.min(1, Math.max(0, (t - 0.45) / 0.45)); for (const q of [c, a, mata]) { q.o.material.opacity = k * k * (3 - 2 * k); q.o.visible = k > 0; } } }; horizonte.luz(0);
   }
   const claro = luzes.map(m => m.color.clone());
   return {
