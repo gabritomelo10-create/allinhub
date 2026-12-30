@@ -38,6 +38,7 @@ drawLayout();
 /* ---------- eventos ---------- */
 $('trilho').append(...EVENTS.map(e => {
   const art = el('div', { className: 'arte' + (e.photo ? '' : ` tom ${e.tone}`) }, el('img', { src: e.photo || 'assets/simbolo.png', alt: e.photo ? `${e.title}, ${e.date}` : '', loading: 'lazy' }));
+  if (e.more) { art.classList.add('trio'); art.append(...e.more.map((src, i) => el('img', { src, alt: `${e.title}, foto ${i + 2}`, loading: 'lazy' }))); }
   return el('article', { className: e.wide ? 'wide' : '' }, art, el('span', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
 }));
 const slide = d => $('trilho').scrollBy({ left: d * 340, behavior: reduced ? 'auto' : 'smooth' });
@@ -76,7 +77,7 @@ const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria
 const FREE = ['auditorio', 'plenaria', 'estudio'];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['foto-auditorio-palco.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
+  auditorio: ['foto-auditorio-palco.jpg', 'evento-food-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
   hall: ['espaco-coworking.jpg'], coworking: ['espaco-coworking.jpg'], reuniao: ['espaco-reuniao.jpg'], escritorios: ['espaco-sala.jpg'],
 };
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
@@ -110,8 +111,15 @@ $('foto-ant').onclick = () => { shot--; photo(); }; $('foto-prox').onclick = () 
 function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
 $('foto-abrir').onclick = () => zoom(!$('foto').classList.contains('grande')); $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
 // visões da sala
-const VHINT = { andar: WALK, cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque num ponto da sala para descer nele.' : 'Arraste para girar. Clique num ponto da sala para descer nele.', pano: 'Arraste para olhar em volta.' };
+const VHINT = { andar: WALK, cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque na sala para descer.' : 'Arraste ou use os botões para girar. Clique na sala para descer.', pano: 'Arraste para olhar em volta.' };
 $('visao').querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === tour.state().view) return; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v]); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); });
+$('giro').querySelectorAll('button').forEach(b => b.onclick = () => tour.turn(b.dataset.g * Math.PI / 6));
+// parte da tela sem painéis, em frações: esquerda, topo, direita, base
+function area() {
+  const s = $('stage').getBoundingClientRect(), p = $('painel').getBoundingClientRect(), v = $('visao').getBoundingClientRect(), g = $('giro').getBoundingClientRect(), f = $('foto').getBoundingClientRect(), tall = s.height > s.width, side = !tall && p.width && p.left > s.width * 0.5;
+  const top = Math.max(side || !p.width ? 0 : p.bottom, tall && f.top < s.height / 2 ? f.bottom : 0, v.top < s.height / 2 ? v.bottom : 0, 64) + 12, low = Math.min(g.top, side || f.top < s.height / 2 ? 1e5 : f.top) - 12, right = side ? p.left - 16 : s.width - 14;
+  return [14 / s.width, top / s.height, right / s.width, Math.max(low, top + 120) / s.height];
+}
 function onView(v) { press($('visao'), 'v', v); $('hud').classList.toggle('vista', v !== 'andar'); }
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 7000); }
 function open3D(place = 'recepcao', then) {
@@ -143,7 +151,7 @@ async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
     window.hub = tour; if (root.classList.contains('intro')) { await new Promise(f => setTimeout(f, 450)); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
   } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
