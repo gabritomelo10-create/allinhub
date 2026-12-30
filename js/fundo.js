@@ -14,10 +14,12 @@ export async function criaFundo(tela, area) {
   function mede() {
     w = area.clientWidth; h = area.clientHeight; if (!w || !h) return; r.setSize(w, h, false);
     const H = PE.matches ? h * 0.64 : Math.max(h, w * 9 / 16), W = H * 16 / 9; A = [1610 * H / 1080, W / 2 - (W - w) * (PE.matches ? 0.36 : 0.5), PE.matches ? H / 2 : h / 2];
-    const m = PE.matches ? Math.min(w * 0.84 / (ESQUERDA - DIREITA), h * 0.46 / TOPO) : Math.min(h * 0.66 / TOPO, w * 0.45 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
-    B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: h * 0.1 + TOPO * m } : { m, x: w * 0.985, y: h * 0.5 + TOPO * m * 0.51 }; // onde fica, na tela, o pé direito do Hub
+    // em pé, o prédio ocupa o espaço entre o texto, que fica no céu, e os botões
+    const y0 = area.getBoundingClientRect().top, ps = [...texto.querySelectorAll('h1,p:not(.carga)')].map(e => e.getBoundingClientRect().bottom - y0), ceu = Math.max(...ps) + 22, chao = texto.querySelector('.acts').getBoundingClientRect().top - y0 - 26;
+    const m = PE.matches ? Math.max(18, Math.min(w * 0.7 / (ESQUERDA - DIREITA), (chao - ceu) / TOPO)) : Math.min(h * 0.66 / TOPO, w * 0.45 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
+    B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: chao - Math.max(0, chao - ceu - TOPO * m) * 0.35 } : { m, x: w * 0.985, y: h * 0.5 + TOPO * m * 0.51 }; // onde fica, na tela, o pé direito do Hub
   }
-  new ResizeObserver(() => { mede(); mexe?.(); }).observe(area); mede();
+  const texto = area.parentElement.querySelector('.hero-text'), olho = new ResizeObserver(() => { mede(); mexe?.(); }); olho.observe(area); olho.observe(texto); document.fonts?.ready.then(() => { mede(); mexe(); }); mede();
   function camera(e, x, y, perto) { // e: 0 = foto, 1 = de frente para o Hub; perto: avanço até a porta quando a pessoa entra
     cam.position.lerpVectors(p0, p1, e); cam.quaternion.slerpQuaternions(q0, q1, e); cam.position.z += x * 2.6 * e; cam.position.y += y * 0.7 * e; cam.position.x -= perto * 5;
     const D = 17.2 - 0.22, z = 3.9 + x * 2.6, alt = 4.8 + y * 0.7, b = B.m * D, fx = Math.exp(Math.log(A[0]) * (1 - e) + Math.log(b) * e), cx = A[1] + (B.x - B.m * (z - DIREITA) - A[1]) * e, cy = A[2] + (B.y - B.m * (alt - CHAO) - A[2]) * e, n = 0.5, k = n / fx;
@@ -26,7 +28,7 @@ export async function criaFundo(tela, area) {
   }
   const suave = t => t * t * t * (t * (t * 6 - 15) + 10);
   let vista = true, rodando = false, ultimo = 0, chega = 0, sai = 0, mexendo = true, mx = 0, my = 0, x = 0, y = 0, puxa = null, giro = 0, parado = false, antes = 0, tempos = [];
-  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && (dentro() ? sai < 1 : !parado || sai > 0);
+  const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && !document.body.classList.contains('por-dentro') && (dentro() ? sai < 1 : !parado || sai > 0);
   // aparelho que não acompanha: primeiro baixa a resolução, depois para e fica como imagem, já no enquadramento final
   function folego(t) {
     const d = t - antes; antes = t; if (d > 400) return; tempos.push(d); if (tempos.length < 30) return;
