@@ -137,13 +137,15 @@ function map() {
   const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const n = Math.max(1, Math.hypot(x, y)); set(x / n, y / n); };
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); hint(); }); st.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0, 0); } }); }
 
-let failed = false; const progress = p => $('barra').style.setProperty('--p', p + '%');
+let failed = false; const root = document.documentElement, progress = p => { $('barra').style.setProperty('--p', p + '%'); $('ab-barra').style.transform = `scaleX(${p / 100})`; };
+if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
-    window.hub = tour; if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
+    window.hub = tour; if (root.classList.contains('intro')) { await new Promise(f => setTimeout(f, 450)); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
+    if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
+  } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
 }
 load();

@@ -7,8 +7,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preload" href="assets/fachada.jpg" as="image">
 <link rel="stylesheet" href="css/site.css">
+<script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
+<div class="abertura" id="abertura">
+  <div class="ab-meio"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341">
+    <div class="ab-barra"><i id="ab-barra"></i></div>
+    <p role="status">Preparando sua visita em 3D</p></div>
+  <button type="button" id="pular" onclick="document.documentElement.classList.remove('intro')">Ir direto para o site</button>
+</div>
 <header class="top" id="topo">
   <a href="#inicio" class="logo"><img src="assets/logo-branca.png" alt="ALL IN HUB" width="1200" height="341"></a>
   <nav aria-label="Seções"><a href="#espacos">Espaços</a><a href="#layouts">Layouts</a><a href="#eventos">Eventos</a><a href="#local">Localização</a><a href="#pedido" class="cta">Fazer evento aqui</a></nav>
@@ -20,7 +27,7 @@
     <canvas id="cena" tabindex="-1" aria-label="Prédio do ALL IN HUB em 3D"></canvas>
 
     <div class="hud" id="hud" hidden>
-      <div class="hud-top"><h2 id="sala" aria-live="polite">Recepção</h2><button id="sair" type="button">Sair do passeio</button></div>
+      <div class="hud-top"><h2 id="sala" aria-live="polite">Recepção</h2><button id="sair" type="button">Ver o site</button></div>
       <canvas id="mapa" width="430" height="300" aria-hidden="true"></canvas>
       <div class="painel" id="painel" data-arrows></div>
       <figure class="foto" id="foto"><button type="button" id="foto-abrir" aria-label="Ampliar foto"><img id="foto-img" src="assets/foto-recepcao-1.jpg" alt="" width="1280" height="639"></button><figcaption><span id="foto-nome"></span><button type="button" id="foto-ant" aria-label="Foto anterior">←</button><button type="button" id="foto-prox" aria-label="Próxima foto">→</button><button type="button" id="foto-fechar" hidden>Fechar</button></figcaption></figure>

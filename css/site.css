@@ -24,6 +24,15 @@ button{cursor:pointer}
 .alt:hover{background:rgba(255,255,255,.14)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
+.abertura{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;color:#fff;background:repeating-linear-gradient(113deg,transparent 0 118px,rgba(103,196,101,.09) 118px 120px),linear-gradient(160deg,#07140d,#0b3a20);opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+.intro .abertura{opacity:1;visibility:visible;transition:none}
+.intro{overflow:hidden}
+.ab-meio{width:min(340px,76vw);text-align:center}
+.ab-meio img{width:100%;height:auto}
+.ab-barra{height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;margin:36px 0 16px}
+.ab-barra i{display:block;height:100%;background:var(--luz);transform-origin:left;transform:scaleX(.04);transition:transform .5s ease-out}
+.abertura button{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:44px;padding:8px 18px;border:0;background:none;color:#fff;text-decoration:underline;text-underline-offset:5px;white-space:nowrap}
+
 .top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(20px,calc(50vw - 620px));color:#fff;transition:background .25s}
 .top.solid{background:var(--preto)}
 .logo img{width:134px;height:auto}
