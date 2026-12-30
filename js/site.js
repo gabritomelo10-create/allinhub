@@ -1,4 +1,4 @@
-import { LAYOUTS, seatLabel } from './layouts.js';
+import { LAYOUTS, TETO, seatLabel } from './layouts.js';
 import { EVENTS, FILMS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
@@ -27,8 +27,8 @@ const TIPOS = [['', 'Qualquer encontro'], ['palestra', 'Palestra ou convenção'
 const sim = { on: false, n: 80, tipo: '', auto: true }; // on: a pessoa já mexeu, então a lista mostra só o que serve; auto: a sala acompanha a régua até alguém escolher um formato
 const gente = () => sim.on ? sim.n : undefined, arruma = (r, instant) => tour?.setLayout(r, chosen[r], instant, gente()); // as cadeiras se arrumam para o número pedido
 const standing = l => !l.seats && !l.label;
-const matches = r => LAYOUTS[r].filter(l => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
-const MAX = 180, limite = i => { if (+i.value > MAX) i.value = MAX; }; // público máximo do Hub
+const cabe = (r, n) => n <= (TETO[r] || 180), matches = r => LAYOUTS[r].filter(l => cabe(r, sim.n) && (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
+const MAX = TETO.auditorio, limite = i => { if (+i.value > MAX) i.value = MAX; }; // público máximo do Hub
 $('f-pessoas').addEventListener('input', e => limite(e.target), true);
 const simBox = el('div', { className: 'sim' }), simN = el('input', { type: 'range', min: 10, max: MAX, step: 5, value: sim.n, id: 'sim-n' }), simQ = el('input', { type: 'number', min: 1, max: MAX, inputMode: 'numeric', placeholder: '80' }), simOut = el('label', {}, el('span', { textContent: 'Quantas pessoas?' }), simQ), simT = el('select', {}, ...TIPOS.map(([v, t]) => el('option', { value: v, textContent: t }))), simRes = el('div', { className: 'res' });
 simT.setAttribute('aria-label', 'Tipo de encontro'); simBox.append(simOut, simT, simN);
@@ -71,7 +71,7 @@ $('ev3d').onclick = () => open3D('auditorio');
 function fillLayouts() { const s = $('f-layout'), keep = s.value; s.replaceChildren(...LAYOUTS[$('f-sala').value].map(l => el('option', { value: l.id, textContent: `${l.name}, ${seatLabel(l)}` }))); if ([...s.options].some(o => o.value === keep)) s.value = keep; }
 function brief() {
   const r = $('f-sala').value, n = +$('f-pessoas').value || 0, l = LAYOUTS[r].find(v => v.id === $('f-layout').value) || LAYOUTS[r][0], fits = LAYOUTS[r].filter(v => v.seats >= n), rn = $('f-sala').selectedOptions[0].textContent;
-  $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
+  $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : !cabe(r, n) ? `A plenária recebe até ${TETO.plenaria} pessoas. Para ${n}, escolha o auditório.` : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
   const d = $('f-data').value.split('-'), lines = ['Olá, quero fazer um evento no ALL IN HUB.', `Evento: ${$('f-tipo').value}`, `Sala: ${rn}, layout ${l.name}`, `Pessoas: ${n || 'a definir'}`, `Data: ${d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : 'a definir'}`];
   if ($('f-nome').value.trim()) lines.push(`Contato: ${$('f-nome').value.trim()}`); if ($('f-obs').value.trim()) lines.push(`Observações: ${$('f-obs').value.trim()}`);
   $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -102,7 +102,7 @@ const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg', 'espaco-cafe.jpg'].map((p, i) => [p, `${i < 3 ? 'Recepção' : 'Café'}, imagem do projeto`]),
   auditorio: [['summit-1', 1], ['imersao-club-4'], ['imersao-club-1'], ['imersao-club-2'], ['food-imersao-1', 2], ['imersao-club-5'], ['summit-3', 1], ['imersao-club-3'], ['summit-2', 1], ['imersao-club-6'], ['summit-4', 1], ['imersao-club-7'], ['imersao-club-8'], ['summit-5', 1]].map(([f, e = 0]) => [`evento-${f.replace(/^summit/, 'food-summit')}.jpg`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
-  plenaria: [['foto-plenaria.jpg', 'Plenária, imagem do projeto'], ['espaco-plenaria.jpg', 'Plenária, imagem do projeto']],
+  plenaria: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']],
 }; PHOTOS.cafe = PHOTOS.recepcao.slice(3);
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
 const PASS = 'Para andar livre, escolha Auditório ou Plenária.';
@@ -116,7 +116,7 @@ function results(r) {
     out.push(el('h3', { textContent: sim.on && l.seats ? `${l.name} para ${sim.n} pessoas` : `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use + (sim.on && l.seats ? ` Cabem até ${l.seats}.` : '') })); if (sim.on && standing(l)) out.push(el('p', { className: 'nao', textContent: 'Público em pé. O Hub confirma a lotação.' })); out.push(fim, list); if (curta.length < fit.length) out.push(Object.assign(btn(`Mais ${fit.length - curta.length} formatos`, () => { todos = true; panel(); $('painel').querySelector('.lista button:nth-child(5)').focus(); }), { className: 'mais' }));
   } else {
     const other = FREE.find(o => o !== r && matches(o).length);
-    out.push(el('p', { className: 'nao', textContent: other ? `Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
+    out.push(el('p', { className: 'nao', textContent: other ? `${cabe(r, sim.n) ? '' : `A plenária recebe até ${TETO.plenaria} pessoas. `}Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
     if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; arruma(other, true); tour.goTo(other); }));
     out.push(fim);
   }
@@ -140,7 +140,7 @@ function onRoom(r) {
 let shot = 0, minis = '';
 const lista = () => aberto && LAYOUTS[here] ? layoutOf(here).photos : PHOTOS[here] || PHOTOS.recepcao;
 function photo() {
-  const list = lista(), n = list.length, caixa = $('minis'); $('foto').hidden = !n; if (!n) return; shot = (shot + n) % n; const [src, nome] = list[shot];
+  const list = lista(), n = list.length, caixa = $('minis'); caixa.hidden = n < 2; $('foto').hidden = !n; if (!n) return; shot = (shot + n) % n; const [src, nome] = list[shot];
   $('foto-img').src = `assets/${src}`; $('foto-img').alt = $('foto-nome').textContent = nome || TITLES[here] || 'ALL IN HUB'; $('foto-n').textContent = n > 1 ? `${shot + 1} de ${n}` : ''; $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
   if (minis !== (minis = list.map(p => p[0]).join())) caixa.replaceChildren(...list.map(([p, t], i) => { const b = btn('', () => { shot = i; photo(); }, false, `Foto ${i + 1}, ${t}`); b.append(el('img', { src: `assets/${p}`, alt: '', loading: 'lazy' })); return b; }));
   caixa.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === shot)); const a = caixa.children[shot]; if (a) caixa.scrollTo({ left: a.offsetLeft - caixa.clientWidth / 2 + a.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' });

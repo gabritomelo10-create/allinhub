@@ -22,6 +22,7 @@ export function tierHeight(x, z) {
 
 // Cada formato recebe quantas pessoas vêm (n) e se monta para esse número, da frente para o fundo e do centro para fora.
 // Sem número, mostra a lotação máxima. As cadeiras entram em ordem de prioridade: o que passar de n sai do fim da lista.
+export const TETO = { auditorio: 180, plenaria: 50 }; // público máximo de cada sala, informado pelo Hub
 const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], desks: false });
 const CX = 12.1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // onde pode ter cadeira no auditório: longe das paredes, do palco, das portas e do ponto de controle
@@ -154,8 +155,8 @@ const fila = (o, n, per, dx, niveis = [3, 2, 1, 0]) => {
 };
 const mesaFrente = (o, x) => { for (const z of [4.4, 5.4, 6.4, 7.4]) seat(o, x, z, -Q); };
 const PLE = [
-  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['foto-plenaria.jpg', 'Imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação. O grupo menor fica nas bancadas da frente.', make(o, n) { o.desks = true; fila(o, n, 10, -0.55); } },
-  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra e apresentação de resultados.', make(o, n) { fila(o, n, 14, -0.35); } },
+  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação. O grupo menor fica nas bancadas da frente.', make(o, n) { o.desks = true; fila(o, n, 10, -0.55); } },
+  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra e apresentação de resultados.', max: TETO.plenaria, make(o, n) { fila(o, n, 14, -0.35); } },
   { id: 'meialua', tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Trabalho em grupos de três, de frente para o telão.', make(o, n) {
     for (const i of [3, 2, 1, 0]) for (const z of centro(4, 2.2, MID)) {
       const x = arc(TIER_X[i], z) - 0.12, t = [x, z]; o.round.push(t); seat(o, x - 0.68, z, Q, t); seat(o, x - 0.02, z - 0.68, 0.55, t); seat(o, x - 0.02, z + 0.68, Math.PI - 0.55, t);
@@ -170,7 +171,7 @@ const PLE = [
 
 // Recepção: balcão, bar e sofá são fixos. O resto da mobília muda.
 const REC = [
-  { id: 'estar', tags: [], name: 'Lounge', use: 'Poltronas, mesa orgânica e mesa comunitária para receber com calma.', base: true, places: 28, make() {} },
+  { id: 'estar', tags: [], name: 'Sala de espera', use: 'Sofá de frente para o telão de LED, com a passagem livre para as portas do auditório.', base: true, places: 20, make() {} },
   { id: 'cred', tags: ['apoio'], name: 'Credenciamento', use: 'Três balcões ao lado das portas do auditório e mesas altas para esperar.', label: '3 balcões de atendimento', make(o) {
     for (const x of [11.1, 12.95, 16.5]) { o.rect.push([x, 3.75, 0]); for (const d of [-0.4, 0.4]) o.chairs.push([x + d, 4.3, Math.PI]); }
     o.high.push([7.3, 2.6], [8.2, 3.9], [11.6, 2.35]);

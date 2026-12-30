@@ -26,18 +26,19 @@ const VIEWS = {
 // nomes que aparecem na vista de cima: x0, z0, x1, z1; vale o primeiro que contém o ponto
 const NOMES = [[
   [10.4, 4.8, 13.7, 6.45, 'Cabine de controle'], [3.2, 13.45, 21.4, 14.95, 'Palco'], [3.2, 4.8, 21.4, 13.45, 'Auditório'],
-  [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Lounge'], [0, 1.9, 1.45, 4.38, 'Copa de apoio'], [0, 8.36, 1.95, 10.36, 'Banheiro acessível'], [0, 1.9, 3.2, 10.36, 'Banheiros'], [0, 10.36, 3.2, 13.6, 'Apoio da equipe'], [0, 13.6, 3.2, 15, 'Depósito de cadeiras'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
+  [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Sala de espera'], [0, 1.9, 1.45, 4.38, 'Copa de apoio'], [0, 8.36, 1.95, 10.36, 'Banheiro acessível'], [0, 1.9, 3.2, 10.36, 'Banheiros'], [0, 10.36, 3.2, 13.6, 'Apoio da equipe'], [0, 13.6, 3.2, 15, 'Depósito de cadeiras'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
 ], [
   [0, 0, 7.9, 10.6, 'Plenária'], [7.9, 1.28, 10.4, 3.2, 'TI e servidores'], [7.9, 3.2, 13, 7.1, 'Estúdio'], [7.9, 7.1, 13, 10.6, 'Sala de reunião'],
   [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 17.5, 2.2, 'Cabine 1'], [14.2, 2.2, 17.5, 3.1, 'Cabine 2'], [14.2, 3.1, 17.5, 4.05, 'Cabine 3'], [17.5, 0, 21.5, 2.3, 'Sala de reunião'],
   ...[6.4, 8.65, 10.9, 13.15, 15.4].map((x, i) => [x, 12.1, x + 2.25, 15, `Escritório ${i + 1}`]), [17.65, 12.1, 21.5, 15, 'Escritório 6'],
-  [6.4, 10.6, 21.5, 12.1, 'Circulação'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 4.05, 21.5, 10.6, 'Coworking'], [17.5, 2.3, 21.5, 4.05, 'Coworking'], [13, 1.3, 14.2, 4.05, 'Circulação'],
+  [0, 12.1, 2.2, 15, 'Banheiro masculino'], [2.2, 12.1, 4.34, 15, 'Banheiro feminino'], [4.34, 12.1, 6.4, 15, 'Depósito'], [0, 10.6, 21.5, 12.1, 'Corredor'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 4.05, 21.5, 10.6, 'Coworking'], [17.5, 2.3, 21.5, 4.05, 'Coworking'], [13, 1.3, 14.2, 4.05, 'Circulação'],
 ]];
 // ajustes para tela em pé
 const TALL = { recepcao: { yaw: -1.43 } };
 const roomAt = (x, z, lv) => {
   if (lv === 0) return x > W0 ? 'rua' : z > 4.8 && x > 3.2 ? 'auditorio' : x > 10.6 ? 'recepcao' : 'cafe';
-  if (x < 7.9 && z < 10.6) return 'plenaria'; if (x < 13 && z > 7.1 && z < 10.6) return 'reuniao'; if (x < 13 && z > 3.2 && z < 7.1) return 'estudio';
+  if ((x < 7.9 && z < 10.6) || (z > 10.6 && x < (z > 12.1 ? 6.4 : 7.7))) return 'plenaria'; // a plenária inclui o corredor dos banheiros
+  if (x < 13 && z > 7.1 && z < 10.6) return 'reuniao'; if (x < 13 && z > 3.2 && z < 7.1) return 'estudio';
   return (x < 13 && z < 3.2) || (x < 17.45 && z < 1.35) ? 'hall' : z > 12.1 ? 'escritorios' : 'coworking';
 };
 const W0 = 21.5;
