@@ -6,6 +6,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
 
+let chegou; const naFachada = new Promise(f => { chegou = f; if (!document.documentElement.classList.contains('intro')) f(); });
+
+let pedir; const pedido = new Promise(f => { pedir = f; });
 /* ---------- espaços ---------- */
 const SPACES = [
   ['Auditório', 'galeria-club-4.jpg', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
@@ -17,12 +20,15 @@ const SPACES = [
 ];
 // lista de ambientes ao lado de uma foto grande, que troca conforme a escolha
 const abre = i => { [...$('amb-lista').children].forEach((a, k) => { a.classList.toggle('on', k === i); a.firstChild.setAttribute('aria-expanded', k === i); a.lastChild.inert = k !== i; }); [...$('amb-foto').children].forEach((f, k) => f.classList.toggle('on', k === i)); };
-SPACES.forEach(([name, img, text, tags, id, cta], i) => {
+let foto; SPACES.forEach(([name, img, text, tags, id, cta], i) => {
   const mais = el('div', { className: 'amb-mais' }, el('div', {}, el('p', { textContent: text }), el('p', { className: 'amb-tags', textContent: tags.map((t, k) => k ? t[0].toLowerCase() + t.slice(1) : t).join(', ') })));
   if (id) { const b = el('button', { type: 'button', className: 'go', textContent: cta }); b.onclick = () => open3D(id); mais.firstChild.append(b); }
   const f = el('button', { type: 'button', className: 'amb-nome', textContent: name }); f.onclick = () => abre(i);
-  $('amb-lista').append(el('article', {}, f, mais)); $('amb-foto').append(el('img', { src: `assets/${matchMedia('(pointer: coarse)').matches && img.startsWith('galeria-') ? img.replace('.jpg', '-p.jpg') : img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 720, loading: 'lazy', decoding: 'async' }));
+  $('amb-lista').append(el('article', {}, f, mais)); $('amb-foto').append(foto = el('img', { alt: `${name} do ALL IN HUB`, width: 1280, height: 720, decoding: 'async' })); foto.dataset.src = `assets/${matchMedia('(pointer: coarse)').matches && img.startsWith('galeria-') ? img.replace('.jpg', '-p.jpg') : img}`;
 }); abre(0);
+// imagens da página só começam a baixar depois da abertura, e quando a seção está chegando
+const perto = (alvo, faz, margem = '700px') => naFachada.then(() => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); faz(); } }, { rootMargin: margem }); io.observe(alvo); });
+perto($('amb-foto'), () => { for (const f of $('amb-foto').children) f.src = f.dataset.src; });
 
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
@@ -101,9 +107,16 @@ mural.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.delt
 mural.addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); passo(e.key === 'ArrowRight' ? 1 : -1); } });
 new IntersectionObserver(([e]) => { vista = e.isIntersecting; acorda(); }).observe(mural); press($('ev-op'), 'i', '0');
 // as fotos carregam quando a seção está perto; no celular, a versão menor
-{ const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, { rootMargin: '900px' }); io.observe(mural); }
+perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, '150px');
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
 $('pausa').onclick = () => { parado = !parado; espera = 0; pausa(); }; pausa();
+// filme da Imersão: baixa só quando a pessoa toca, e cada trecho leva a um uso do espaço
+{ const v = $('imersao'), caixa = v.parentElement, trechos = [[8, 'Café de boas-vindas', 'Mesas e café servidos na área de recepção'], [14, 'Chegada ao auditório', 'Público recebido com o telão aceso'], [33, 'Palco e telão', 'Palestras com imagem de ponta a ponta'], [72, 'Almoço', 'Mesas postas sem sair do prédio'], [108, 'Trabalho em grupo', 'Mesas redondas com o palestrante no meio'], [154, 'Confraternização', 'Jantar, música ao vivo e drinques']];
+  const toca = t => { if (!v.src) { v.src = 'assets/filme-imersao.mp4'; v.controls = true; caixa.classList.add('tocou'); } const vai = () => { if (t !== undefined) v.currentTime = t; }; v.readyState ? vai() : v.addEventListener('loadedmetadata', vai, { once: true }); v.play().catch(() => {}); };
+  $('trechos').append(...trechos.map(([t, nome, d]) => { const b = el('button', { type: 'button' }, el('b', { textContent: nome }), el('small', { textContent: d }), el('time', { textContent: `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}` })); b.onclick = () => { toca(t); if (caixa.getBoundingClientRect().top < 0) caixa.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }; return el('li', {}, b); }));
+  $('ver-filme').onclick = () => { toca(); v.focus(); };
+  v.addEventListener('timeupdate', () => { let k = -1; trechos.forEach(([t], i) => { if (v.currentTime >= t) k = i; }); [...$('trechos').children].forEach((l, i) => l.firstChild.toggleAttribute('aria-current', i === k)); });
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting && !v.paused) v.pause(); }).observe(v); perto(caixa, () => { v.poster = 'assets/filme-imersao.jpg'; }); }
 $('ev3d').onclick = () => open3D('auditorio');
 
 /* ---------- pedido ---------- */
@@ -202,6 +215,7 @@ const menor = f => TOQUE && f.startsWith('galeria-') ? f.replace('.jpg', '-p.jpg
 let shot = 0, minis = '';
 const lista = () => aberto && LAYOUTS[here] ? layoutOf(here).photos : PHOTOS[here] || PHOTOS.recepcao;
 function photo() {
+  if ($('hud').hidden) return; // só baixa fotos com o passeio aberto
   const list = lista(), n = list.length, caixa = $('minis'); caixa.hidden = n < 2; $('foto').hidden = !n; if (!n) return; shot = (shot + n) % n; const [src, nome] = list[shot];
   $('foto-img').src = `assets/${menor(src)}`; $('foto-img').alt = $('foto-nome').textContent = nome || TITLES[here] || 'ALL IN HUB'; $('foto-n').textContent = n > 1 ? `${shot + 1} de ${n}` : ''; $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
   if (minis !== (minis = list.map(p => p[0]).join())) caixa.replaceChildren(...list.map(([p, t], i) => { const b = btn('', () => { shot = i; photo(); }, false, `Foto ${i + 1}, ${t}`); b.append(el('img', { src: `assets/${menor(p)}`, alt: '', loading: 'lazy', decoding: 'async' })); return b; }));
@@ -234,14 +248,14 @@ function area() {
 function onView(v) { const c = v === 'cima'; $('cima').setAttribute('aria-pressed', c); $('cima').textContent = c ? 'Voltar a andar' : 'Vista de cima'; $('hud').classList.toggle('vista', c); }
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 4500); }
 function open3D(place = 'recepcao', then) {
-  if (!tour) { pending = [place, then]; pedir(); if (TOQUE && !failed) progress(3); scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
+  if (!tour) { pending = [place, then]; pedir(); if (!failed) progress(3); scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
   for (const r in chosen) arruma(r, true); // o 3D abre com os layouts escolhidos na página
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : ''); zoom(false); abrir(false); $('cena').focus({ preventScroll: true }); then?.(); };
   if (place === 'recepcao' && !reduced) { scrollTo({ top: 0, behavior: 'instant' }); body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); acorda(); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('tour-topo').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
+$('tour-topo').onclick = () => open3D(); if (!TOQUE) for (const b of ['entrar', 'tour-topo', 's3d', 'ev3d', 'p3d']) $(b)?.addEventListener('pointerenter', () => pedir(), { once: true }); $('p3d').onclick = () => $('s3d').click(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // controle de toque
@@ -249,17 +263,15 @@ addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(
   const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const n = Math.max(1, Math.hypot(x, y)); set(x / n, y / n); };
   st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); hint(); }); st.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0, 0); } }); }
 
-let pedir; const pedido = new Promise(f => { pedir = f; });
-let failed = false; const root = document.documentElement, progress = p => { if (TOQUE && pending) $('entrar').textContent = p < 100 ? `Abrindo o Hub, ${Math.round(p)}%` : 'Entrar no Hub'; $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
+let failed = false; const root = document.documentElement, progress = p => { if (pending) $('entrar').textContent = p < 100 ? `Abrindo o Hub, ${Math.round(p)}%` : 'Entrar no Hub'; $('barra').style.setProperty('--p', p + '%'); if (p >= 100) setTimeout(() => $('anel').classList.add('fim-c'), 500); };
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e a página fica na fachada; no 3D só entra quem clicar
-let chegou; const naFachada = new Promise(f => { chegou = f; if (!root.classList.contains('intro')) f(); });
 function chegar() { if (!root.classList.contains('intro')) return; setTimeout(chegou, 900); root.classList.add('chegou'); root.classList.remove('intro'); $('filme').pause(); setTimeout(() => root.classList.remove('chegou'), 1500); }
 $('pular').onclick = chegar;
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = () => { const q = v.getVideoPlaybackQuality?.(); try { if (q && q.totalVideoFrames > 60 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) localStorage.setItem('filme-leve', 1); } catch {} chegar(); }; // perdeu muitos quadros: na próxima visita vem a versão leve
-  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => TOQUE || fetch('vendor/three.module.min.js').catch(() => {}), 1200); }, { once: true });
-  setTimeout(() => { if (!v.dataset.toca) chegar(); }, 9000); // rede muito lenta: abre a página sem o vídeo
+  const toca = () => { if (v.dataset.toca) return; v.dataset.toca = 1; root.classList.add('tocando'); v.play().catch(() => { v.dataset.parado = 1; }); }; v.readyState > 3 ? toca() : v.addEventListener('canplaythrough', () => { toca(); setTimeout(() => { for (const f of ['vendor/three.module.min.js', `assets/fachada-hd${TOQUE ? '-p' : ''}.jpg`, 'assets/fachada-dentro.jpg']) fetch(f).catch(() => {}); }, 1000); }, { once: true });
+  setTimeout(() => { if (!v.dataset.toca) chegar(); }, 6000); // rede muito lenta: abre a página sem o vídeo
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
   let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.dataset.toca && v.currentTime === t && !document.hidden)) chegar(); if (v.dataset.toca) t = v.currentTime; }, 2500);
 }
@@ -267,7 +279,7 @@ async function load() {
   try {
     await naFachada; // o vídeo tem a máquina só para ele; o prédio é montado depois
     if (!reduced && !navigator.connection?.saveData) await import('./fundo.js').then(m => m.criaFundo($('fundo'), $('stage'))).then(f => { window.fundo = f; }).catch(() => {}); // se falhar, fica a foto
-    if (TOQUE) { $('carga').hidden = true; await pedido; } // no celular, só quando a pessoa pede
+    $('carga').hidden = true; if (!TOQUE) setTimeout(() => { for (const m of ['tour', 'building']) document.head.append(el('link', { rel: 'modulepreload', href: import.meta.resolve(`./${m}.js`) })); }, 2500); await pedido; // o prédio inteiro só é montado quando a pessoa vai entrar: a página fica leve
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
     tour = await createTour($('cena'), { reduced, onPasso: k => progress(82 + k * 17), onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });

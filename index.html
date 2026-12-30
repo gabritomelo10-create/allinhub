@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e fica na fachada; um clique leva para dentro do prédio em 3D. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261231a">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231a","./js/data.js":"./js/data.js?v=20261231a","./js/kit.js":"./js/kit.js?v=20261231a","./js/building.js":"./js/building.js?v=20261231a","./js/tour.js":"./js/tour.js?v=20261231a","./js/facade.js":"./js/facade.js?v=20261231a","./js/fundo.js":"./js/fundo.js?v=20261231a"}}</script>
+<link rel="stylesheet" href="css/site.css?v=20261231b">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231b","./js/data.js":"./js/data.js?v=20261231b","./js/kit.js":"./js/kit.js?v=20261231b","./js/building.js":"./js/building.js?v=20261231b","./js/tour.js":"./js/tour.js?v=20261231b","./js/facade.js":"./js/facade.js?v=20261231b","./js/fundo.js":"./js/fundo.js?v=20261231b"}}</script>
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -19,11 +19,11 @@
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg?v=3'; v.dataset.parado = 1; }
       else { v.poster = 'assets/abertura-inicio.jpg';
         // o vídeo só toca depois de baixado por inteiro: assim a internet não tem como travar no meio
-        const pe = innerWidth < innerHeight ? '-celular' : '', cheio = { '': 5.4e6, '-celular': 1.9e6 }[pe], c = navigator.connection || {}, t0 = performance.now(); let leve = /2g|3g/.test(c.effectiveType || '');
+        const pe = innerWidth < innerHeight ? '-celular' : '', cheio = { '': 3.2e6, '-celular': 1.9e6 }[pe], c = navigator.connection || {}, t0 = performance.now(); let leve = /2g|3g/.test(c.effectiveType || '');
         try { leve = leve || !!localStorage.getItem('filme-leve'); } catch (e) {}
-        const url = l => `assets/abertura${pe}${l ? '-leve' : ''}.mp4?v=6`;
+        const url = l => `assets/abertura${pe}${l ? '-leve' : ''}.mp4?v=7`;
         const baixa = async l => { const corta = new AbortController(), r = await fetch(url(l), { signal: corta.signal }), rd = r.body.getReader(), p = [], ini = performance.now(); if (!r.ok) throw 0; let n = 0;
-          for (;;) { const { done, value } = await rd.read(); if (done) return new Blob(p, { type: 'video/mp4' }); p.push(value); n += value.length; const t = performance.now() - ini; if (!l && t > 700 && t / n * (cheio - n) > 2200) { corta.abort(); return baixa(true); } } }; // não vai chegar logo: troca pela leve
+          for (;;) { const { done, value } = await rd.read(); if (done) return new Blob(p, { type: 'video/mp4' }); p.push(value); n += value.length; const t = performance.now() - ini; if (!l && t > 700 && t / n * (cheio - n) > 1800) { corta.abort(); return baixa(true); } } }; // não vai chegar logo: troca pela leve
         (async () => {
           try { const m = !leve && await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="avc1.64002a"', width: pe ? 648 : 1920, height: 1080, bitrate: 6500000, framerate: pe ? 30 : 60 } }); if (m && !m.smooth) leve = true; } catch (e) {}
           try { const b = await baixa(leve); v.onerror = () => { v.onerror = () => { v.dataset.parado = 1; }; v.src = url(true); }; v.src = URL.createObjectURL(b); } catch (e) { v.src = url(true); }
@@ -46,7 +46,7 @@
     <div class="hud" id="hud" hidden>
       <div class="hud-top"><h2 id="sala" aria-live="polite">Recepção</h2><button id="sair" type="button">Ver o site</button></div>
       <div class="lado" id="lado">
-        <figure class="foto" id="foto"><button type="button" id="foto-abrir" aria-label="Ampliar foto"><img id="foto-img" src="assets/foto-recepcao-1.jpg" alt="" width="1280" height="639"></button><button type="button" class="seta" id="foto-ant" aria-label="Foto anterior">←</button><button type="button" class="seta" id="foto-prox" aria-label="Próxima foto">→</button><figcaption><span id="foto-nome"></span><span id="foto-n"></span></figcaption><button type="button" id="foto-fechar" hidden>Fechar</button></figure>
+        <figure class="foto" id="foto"><button type="button" id="foto-abrir" aria-label="Ampliar foto"><img id="foto-img" alt="" width="1280" height="639"></button><button type="button" class="seta" id="foto-ant" aria-label="Foto anterior">←</button><button type="button" class="seta" id="foto-prox" aria-label="Próxima foto">→</button><figcaption><span id="foto-nome"></span><span id="foto-n"></span></figcaption><button type="button" id="foto-fechar" hidden>Fechar</button></figure>
         <div class="minis" id="minis" role="group" aria-label="Fotos do ambiente" data-arrows></div>
         <div class="painel" id="painel" data-arrows></div>
       </div>
@@ -74,6 +74,10 @@
     <div class="ev-op" id="ev-op" role="group" aria-label="Ir para um evento"></div>
   </div>
   <div class="mural" id="mural" tabindex="0" role="region" aria-label="Mural de fotos dos eventos"></div>
+  <div class="in filme">
+    <div class="filme-tela"><video id="imersao" playsinline preload="none" width="1280" height="720" aria-label="Filme da Imersão ALL IN Club no ALL IN HUB"></video><button type="button" id="ver-filme"><i></i>Assistir ao filme</button></div>
+    <div><h3>Um evento, o prédio inteiro</h3><p>A Imersão ALL IN Club passou por todos estes momentos sem sair do Hub. Escolha um para ver.</p><ol id="trechos"></ol></div>
+  </div>
   <div class="in">
     <button class="alt" type="button" id="ev3d">Conhecer o auditório em 3D</button>
   </div>
@@ -107,11 +111,16 @@
     <div class="troca" id="troca" role="group" aria-label="Comparar"><button type="button" data-v="vazio" aria-pressed="false">Num espaço vazio</button><button type="button" data-v="hub" aria-pressed="true">No ALL IN HUB</button></div>
     <p class="placar" id="placar" role="status"></p>
     </div><ul class="itens" id="itens"></ul></div>
-    <ol class="passos3">
-      <li><b>Conte a sua ideia</b>Tipo de evento, data e quantas pessoas vão.</li>
-      <li><b>Veja a sala montada</b>Escolha o formato das cadeiras no 3D antes de fechar.</li>
-      <li><b>Chegue e apresente</b>Telão, som e luz ligados, com a equipe a postos.</li>
-    </ol>
+  </div>
+  <div class="passos3">
+    <div class="in">
+      <h2>Do convite ao palco em três passos</h2>
+      <ol>
+        <li><h3>Conte a sua ideia</h3><p>Tipo de evento, data e quantas pessoas vão.</p><a class="alt" href="#pedido">Fazer o meu pedido</a></li>
+        <li><h3>Veja a sala montada</h3><p>Escolha o formato das cadeiras no 3D antes de fechar.</p><button class="alt" type="button" id="p3d">Montar no 3D</button></li>
+        <li><h3>Chegue e apresente</h3><p>Telão, som e luz ligados, com a equipe a postos.</p><a class="alt" href="#incluso">Ver o que já vem incluso</a></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -164,7 +173,7 @@
 
 <nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#local">Chegar</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261231a"></script>
+<script type="module" src="js/site.js?v=20261231b"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
