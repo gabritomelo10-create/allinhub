@@ -46,7 +46,7 @@ const AUD = [
   { id: 'banquete', name: 'Banquete', use: 'Jantar, premiação e confraternização.', make(o) {
     for (const z of [8.2, 11.2]) for (const x of ROUND_X) { o.round.push([x, z]); around(o, x, z, 1.08, [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * Q / 2)); }
   } },
-  { id: 'cabare', name: 'Cabaré', use: 'Dinâmica em grupo sem ninguém de costas para o palco.', make(o) {
+  { id: 'meialua', name: 'Meia-lua', use: 'Dinâmica em grupo sem ninguém de costas para o palco.', make(o) {
     for (const z of [8.2, 11.2]) for (const x of ROUND_X) {
       o.round.push([x, z]);
       for (const a of [-1.25, -0.62, 0, 0.62, 1.25]) o.chairs.push([x + Math.sin(a) * 1.08, z - Math.cos(a) * 1.08, -a * 0.55]);
@@ -78,7 +78,7 @@ const row = (o, i, n, dx = 0, z0 = 1.95, z1 = 9.85) => {
 const PLE = [
   { id: 'bancadas', name: 'Bancadas', use: 'Aula, conselho ampliado e votação.', make(o) { o.desks = true; for (let i = 0; i < 4; i++) row(o, i, 10, -0.55); } },
   { id: 'teatro', name: 'Teatro', use: 'Palestra e apresentação de resultados.', make(o) { for (let i = 0; i < 4; i++) row(o, i, 14, -0.35); } },
-  { id: 'cabare', name: 'Cabaré', use: 'Trabalho em grupos pequenos, de frente para o telão.', make(o) {
+  { id: 'meialua', name: 'Meia-lua', use: 'Trabalho em grupos pequenos, de frente para o telão.', make(o) {
     for (let i = 0; i < 4; i++) for (const z of [2.6, 4.8, 7, 9.2]) {
       const x = arc(TIER_X[i], z) - 0.12; o.round.push([x, z]);
       o.chairs.push([x - 0.02, z - 0.68, 0.55], [x - 0.68, z, Q], [x - 0.02, z + 0.68, Math.PI - 0.55]);

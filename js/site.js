@@ -1,5 +1,5 @@
 import { LAYOUTS, planSVG, seatLabel } from './layouts.js';
-import { EVENTS, CONTACT } from './data.js';
+import { EVENTS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,17 +8,19 @@ const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.s
 
 /* ---------- espaços ---------- */
 const SPACES = [
-  ['recepcao', 'espaco-recepcao.jpg', 'Recepção', 'Balcão, estar e parede de madeira logo na entrada, para credenciar e receber.'],
-  ['cafe', 'espaco-cafe.jpg', 'Café', 'Bar, mesa comunitária e bancadas para intervalo e networking.'],
-  ['auditorio', 'espaco-auditorio.jpg', 'Auditório', 'Um ambiente preparado para grandes apresentações, com palco de madeira e telão de LED de ponta a ponta.'],
-  ['plenaria', 'espaco-plenaria.jpg', 'Plenária', 'Quatro níveis curvos voltados para as telas, com 40 lugares nas bancadas.'],
-  ['coworking', 'espaco-coworking.jpg', 'Coworking', 'Mesas compartilhadas com vista para a rua, painéis acústicos e iluminação linear.'],
-  ['escritorios', 'espaco-sala.jpg', 'Escritórios', 'Salas privativas envidraçadas, com estante iluminada e mesa para receber clientes.'],
-  ['reuniao', 'espaco-reuniao.jpg', 'Sala de reunião', 'Mesa oval, tela e divisória de vidro, ao lado do estúdio de podcast.'],
+  ['auditorio', 'espaco-auditorio.jpg', 'Auditório', 'Um ambiente preparado para grandes apresentações, com palco de madeira e telão de LED de ponta a ponta.', 'Andar pelo auditório em 3D'],
+  ['plenaria', 'espaco-plenaria.jpg', 'Plenária', 'Quatro níveis curvos voltados para as telas, com 40 lugares nas bancadas.', 'Andar pela plenária em 3D'],
+  ['estudio', 'foto-estudio-2.jpg', 'Estúdio de podcast', 'Mesa de gravação, estar e iluminação prontos para o seu programa.', 'Andar pelo estúdio em 3D'],
+  ['', 'espaco-recepcao.jpg', 'Recepção', 'Balcão, estar e parede de madeira logo na entrada, para credenciar e receber.'],
+  ['', 'espaco-cafe.jpg', 'Café', 'Bar, mesa comunitária e bancadas para intervalo e networking.'],
+  ['', 'espaco-coworking.jpg', 'Coworking', 'Mesas compartilhadas com vista para a rua e painéis acústicos.'],
+  ['', 'espaco-sala.jpg', 'Escritórios', 'Salas privativas envidraçadas, com estante iluminada e mesa para receber clientes.'],
+  ['', 'espaco-reuniao.jpg', 'Sala de reunião', 'Mesa oval, tela e divisória de vidro, ao lado do estúdio de podcast.'],
 ];
-$('mosaico').append(...SPACES.map(([id, img, name, text]) => {
-  const b = el('button', { type: 'button', textContent: `Visitar ${name.toLowerCase()} em 3D` }); b.onclick = () => open3D(id);
-  return el('article', {}, el('img', { src: `assets/${img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 690, loading: 'lazy' }), el('div', {}, el('h3', { textContent: name }), el('p', { textContent: text }), b));
+$('mosaico').append(...SPACES.map(([id, img, name, text, cta]) => {
+  const box = el('div', {}, el('h3', { textContent: name }), el('p', { textContent: text }));
+  if (id) { const b = el('button', { type: 'button', textContent: cta }); b.onclick = () => open3D(id); box.append(b); }
+  return el('article', {}, el('img', { src: `assets/${img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 690, loading: 'lazy' }), box);
 }));
 
 /* ---------- layouts ---------- */
@@ -57,7 +59,11 @@ if (CONTACT.whatsapp) $('onde').after(el('a', { href: `https://wa.me/${CONTACT.w
 if (CONTACT.instagram) $('onde').after(el('a', { href: `https://www.instagram.com/${CONTACT.instagram}/`, textContent: `@${CONTACT.instagram} no Instagram`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
 if (CONTACT.instagram && !CONTACT.whatsapp) $('links').append(el('a', { className: 'alt', href: `https://www.instagram.com/${CONTACT.instagram}/`, textContent: `Abrir Instagram do ${CONTACT.instagramNome}`, target: '_blank', rel: 'noopener' }));
 if (CONTACT.email) $('onde').after(el('a', { href: `mailto:${CONTACT.email}`, textContent: CONTACT.email, style: 'color:#fff' }));
-if (CONTACT.endereco) $('onde').replaceChildren(el('a', { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CONTACT.endereco + ', Manaus, AM')}`, textContent: `${CONTACT.endereco}, Manaus, Amazonas`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
+if (CONTACT.endereco) $('onde').replaceChildren(el('a', { href: CONTACT.mapa, textContent: `${CONTACT.endereco}, Manaus, Amazonas`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
+// distâncias em linha reta a partir do Arena Mall
+$('pontos').append(...PLACES.map(([name, note, d, x, y], i) => { const m = el('span', { className: 'pt', textContent: i + 1 }); m.setAttribute('aria-hidden', 'true'); if (x !== null) { m.style.left = x + '%'; m.style.top = y + '%'; $('mapa-rua').append(m); }
+  const li = el('li', {}, el('span', { className: 'n', textContent: x === null ? '' : i + 1 }), el('span', {}, el('b', { textContent: name }), el('small', { textContent: note })), el('span', { className: 'dist', textContent: d })); li.onpointerenter = () => m.classList.add('on'); li.onpointerleave = () => m.classList.remove('on'); return li; }));
+$('ir-maps').href = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT.lat},${CONTACT.lng}`; $('ir-waze').href = `https://waze.com/ul?ll=${CONTACT.lat},${CONTACT.lng}&navigate=yes`; $('ver-maps').href = CONTACT.mapa;
 fillLayouts(); brief();
 $('form').addEventListener('input', e => { if (e.target.id === 'f-sala') fillLayouts(); brief(); }); $('form').addEventListener('submit', e => e.preventDefault());
 $('copiar').onclick = async () => { try { await navigator.clipboard.writeText($('texto').textContent); $('aviso').textContent = 'Pedido copiado. Agora é só colar na conversa com o Hub.'; } catch { getSelection().selectAllChildren($('texto')); $('aviso').textContent = 'Não deu para copiar sozinho. O texto está selecionado: copie pelo menu do aparelho.'; } };
@@ -66,7 +72,15 @@ const topo = () => $('topo').classList.toggle('solid', scrollY > innerHeight * 0
 
 /* ---------- passeio 3D ---------- */
 let tour = null, tab = 'eventos', here = 'recepcao', ev = 0, pending = null, raf = 0, back = null;
-const NAV = [['recepcao', 'Recepção'], ['cafe', 'Café'], ['auditorio', 'Auditório'], ['plenaria', 'Plenária'], ['estudio', 'Estúdio'], ['reuniao', 'Reunião'], ['coworking', 'Coworking'], ['escritorios', 'Escritórios']];
+const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria', 'Plenária'], ['estudio', 'Estúdio']];
+const FREE = ['auditorio', 'plenaria', 'estudio'];
+const PHOTOS = {
+  recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
+  auditorio: ['foto-auditorio-palco.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
+  hall: ['espaco-coworking.jpg'], coworking: ['espaco-coworking.jpg'], reuniao: ['espaco-reuniao.jpg'], escritorios: ['espaco-sala.jpg'],
+};
+const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
+const PASS = 'Aqui é só passagem. Escolha auditório, plenária ou estúdio para andar livre.';
 const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária', hall: 'Hall da plenária', estudio: 'Estúdio de podcast', reuniao: 'Sala de reunião', coworking: 'Coworking', escritorios: 'Escritórios' };
 $('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
@@ -77,23 +91,37 @@ function layoutPanel(r) {
 }
 function panel() {
   const p = $('painel');
-  if (here === 'recepcao') p.replaceChildren(el('p', { textContent: 'O auditório fica à esquerda. A plenária fica no andar de cima, pela escada.' }), el('div', { className: 'lista' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria'))));
+  if (here === 'recepcao') p.replaceChildren(el('p', { textContent: 'O auditório fica à esquerda. A plenária e o estúdio ficam no andar de cima.' }), el('div', { className: 'lista' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria')), btn('Ir ao estúdio', () => tour.goTo('estudio'))));
   else if (here === 'auditorio') p.replaceChildren(...layoutPanel('auditorio'));
   else if (here === 'plenaria') {
     const tabs = el('div', { className: 'abas' }, btn('Eventos', () => { tab = 'eventos'; panel(); tour.goTo('eventos'); }, tab === 'eventos'), btn('Layouts', () => { tab = 'layouts'; panel(); tour.goTo('plenaria'); }, tab === 'layouts'));
     const e = EVENTS[ev]; p.replaceChildren(tabs, ...(tab === 'layouts' ? layoutPanel('plenaria') : [el('p', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }), el('div', { className: 'pn' }, btn('←', () => tour.setEvent(ev - 1), undefined, 'Evento anterior'), btn('→', () => tour.setEvent(ev + 1), undefined, 'Próximo evento'))]));
   } else p.replaceChildren();
 }
-function onRoom(r) { if (r === 'rua') return; here = r; $('sala').textContent = TITLES[r]; $('ir').querySelectorAll('button').forEach(b => { b.setAttribute('aria-current', b.dataset.id === r); if (b.dataset.id === r) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); panel(); }
+function onRoom(r) { if (r === 'rua') return; if (FREE.includes(r) && !FREE.includes(here)) hint(WALK); here = r; $('hud').classList.toggle('livre', FREE.includes(r)); shot = 0; photo(); $('sala').textContent = TITLES[r]; $('ir').querySelectorAll('button').forEach(b => { b.setAttribute('aria-current', b.dataset.id === r); if (b.dataset.id === r) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); panel(); }
+// foto do ambiente, sempre ao lado do 3D
+let shot = 0;
+function photo() {
+  const list = PHOTOS[here] || PHOTOS.recepcao, n = list.length, name = TITLES[here]; shot = (shot + n) % n;
+  $('foto-img').src = `assets/${list[shot]}`; $('foto-img').alt = `${name} do ALL IN HUB`; $('foto-nome').textContent = n > 1 ? `Foto ${shot + 1} de ${n}` : 'Foto do ambiente';
+  $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
+}
+$('foto-ant').onclick = () => { shot--; photo(); }; $('foto-prox').onclick = () => { shot++; photo(); };
+function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
+$('foto-abrir').onclick = () => zoom(!$('foto').classList.contains('grande')); $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
+// visões da sala
+const VHINT = { andar: WALK, cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque num ponto da sala para descer nele.' : 'Arraste para girar. Clique num ponto da sala para descer nele.', pano: 'Arraste para olhar em volta.' };
+$('visao').querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === tour.state().view) return; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v]); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); });
+function onView(v) { press($('visao'), 'v', v); $('hud').classList.toggle('vista', v !== 'andar'); }
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 7000); }
 function open3D(place = 'recepcao', then) {
   if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
-  back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.'); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
+  back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : PASS); zoom(false); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
   if (place === 'recepcao' && !reduced && scrollY < 80) { body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); cancelAnimationFrame(raf); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('entrar').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) close3D(); });
+$('entrar').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // mapa do andar
@@ -114,7 +142,7 @@ async function load() {
   try {
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
     window.hub = tour; if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
   } catch (err) { failed = true; console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
 }

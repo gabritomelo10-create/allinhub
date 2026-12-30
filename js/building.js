@@ -222,14 +222,32 @@ export function build(art) {
   sign(G.g1, picture(800, 150, (g) => { g.fillStyle = '#0c5a30'; g.font = font(600, 92); g.textBaseline = 'middle'; g.fillText('←  Coworking', 20, 78); }), 11.7, Y + 1.75, 3.135, 1.85, 0.35, Math.PI, { alpha: true }).userData.go = 'coworking';
   n1.box('white', 7.8, CU, 0, 13, CU + 0.04, 3.2); led(n1, 8.2, CU - 0.015, 0.62, 12.2, CU, 0.66, 'cool'); led(n1, 11.7, CU - 0.015, 1.4, 11.74, CU, 3, 'cool'); ao(G.g1, 7.95, 0, 12.3, 1.2, Y, 0.4);
   // estúdio de podcast
-  wallZ(b1, 1, 13, 3.2, 6.1, ['woodT', 'white'], Y, CU);
+  wallZ(b1, 1, 13, 3.2, 6.1, ['white', 'white'], Y, CU);
   glassWall(b1, 1, 'x', 7.1, 7.9, 13, Y, CU, [], 0.85, [0.7, 1.9]);
-  b1.box('raw', 7.94, Y, 3.26, 7.98, CU, 7.1);
-  { const c = '#ece7dc', x = 9.4, z = 5; b1.slab('woodT', x, Y + 0.72, z, 1.9, 0.9, 0.04, 0.4); for (const s of [-0.6, 0.6]) b1.cyl('paint', x + s, Y, z, Y + 0.72, 0.05, '#1c1d1f');
-    const of = F.armchair('#4d4f53'); for (const s of [-1, 1]) for (const k of [-0.45, 0.45]) { place(b1, of, x + k * 1.2, Y, z + s * 0.95, s > 0 ? Math.PI : 0, 0.92); b1.rod('paint', [x + k, Y + 0.76, z + s * 0.3], [x + k, Y + 1.02, z + s * 0.36], 0.008, '#111'); b1.cyl('paint', x + k, Y + 1.0, z + s * 0.38, Y + 1.17, 0.032, '#111', undefined, 0.032, 10); }
-    solid(1, 8.3, 3.8, 10.5, 6.2); const sofa = new Batch(); sofa.slab('soft', 0, 0.14, 0, 1.9, 0.85, 0.3, 0.35, c); sofa.box('soft', -0.8, 0.42, -0.42, 0.8, 0.8, -0.2, c); for (const s of [-1, 1]) sofa.cyl('soft', s * 0.8, 0.14, -0.2, 0.8, 0.2, c); place(b1, sofa, 12.2, Y, 4.6, -H - 0.3); solid(1, 11.7, 3.6, 12.9, 5.6); b1.cyl('paint', 11.3, Y, 5.3, Y + 0.4, 0.28, '#b17a45', undefined, 0.28, 28); solid(1, 11.05, 5.05, 11.55, 5.55); plant(b1, 12.6, Y, 3.6, 1); }
-  sign(G.g1, picture(1024, 512, (g, w) => { g.strokeStyle = g.fillStyle = '#fff6e8'; g.shadowColor = '#ffb45e'; g.shadowBlur = 34; g.lineWidth = 9; g.beginPath(); g.roundRect(170, 170, 684, 200, 40); g.stroke(); g.font = font(400, 132); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, 278); }), 10.4, Y + 1.9, 3.275, 2.2, 1.1, 0, { alpha: true }); glow(G.g1, 10.4, Y + 1.9, 3.27, 3.6, 2.4, [0, 0], 0xffa04c, 0.35, true);
-  n1.box('black', 7.9, CU, 3.2, 13, CU + 0.04, 7.1); for (let i = 0; i < 6; i++) { const g = new THREE.BoxGeometry(1.9, 0.03, 0.035); n1.add('cool', g, at(8.7 + i * 0.75, CU - 0.08, 4 + (i % 3) * 1.1, 0.75)); } ao(G.g1, 7.98, 3.26, 12.94, 7.06, Y, 0.5);
+  b1.box('brickD', 7.94, Y, 7.0, 12.94, CU, 7.06); b1.box('raw', 7.94, Y, 3.255, 12.94, CU, 3.262); solid(1, 7.9, 6.98, 13, 7.1);
+  b1.box('paint', 7.94, Y, 3.26, 7.98, CU, 7.0, '#7d7f80'); for (const z of [4.45, 5.75]) b1.box('paint', 7.98, Y, z - 0.004, 7.982, CU, z + 0.004, '#4c4e4f');
+  { const X = 8.0, bar = (y0, z0, y1, z1) => b1.rod('cool', [X, Y + y0, z0], [X, Y + y1, z1], 0.016);
+    bar(0.95, 3.3, 0.95, 6.98); bar(2.0, 3.3, 2.0, 6.98); bar(0.95, 6.75, 2.85, 5.95); bar(0.95, 6.2, 2.85, 5.4); bar(0.95, 4.0, 2.85, 4.75); bar(0.95, 3.5, 2.85, 4.25); glow(G.g1, 7.99, Y + 1.5, 5.1, 3.9, 2.4, [0, H], 0xfff0dc, 0.45); }
+  b1.box('paint', 8.74, Y + 1.22, 6.95, 10.14, Y + 2.04, 7.0, '#0a0b0c'); b1.box('tv', 8.77, Y + 1.25, 6.945, 10.11, Y + 2.01, 6.95);
+  sign(G.g1, picture(1024, 512, (g, w) => { g.strokeStyle = g.fillStyle = '#fff6e8'; g.shadowColor = '#ffb45e'; g.shadowBlur = 34; g.lineWidth = 11; g.beginPath(); g.roundRect(150, 150, 724, 230, 46); g.stroke(); g.font = font(600, 150); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, 272); }), 9.44, Y + 2.42, 6.985, 1.15, 0.575, Math.PI, { alpha: true }); glow(G.g1, 9.44, Y + 2.42, 6.99, 2.4, 1.5, [0, Math.PI], 0xffa04c, 0.45, true);
+  // mesa de gravação com microfones
+  b1.cyl('paint', 9.95, Y + 0.71, 6.0, Y + 0.75, 0.62, '#17181a', undefined, 0.62, 40); b1.cyl('paint', 9.95, Y, 6.0, Y + 0.71, 0.09, '#17181a'); b1.cyl('paint', 9.95, Y, 6.0, Y + 0.02, 0.34, '#17181a', undefined, 0.34, 32);
+  { const of = F.office(); for (const a of [H, -H, Math.PI]) { const s = Math.sin(a), c = Math.cos(a); place(b1, of, 9.95 + s * 0.86, Y, 6.0 + c * 0.86, a + Math.PI); b1.rod('paint', [9.95 + s * 0.2, Y + 0.76, 6.0 + c * 0.2], [9.95 + s * 0.34, Y + 1.0, 6.0 + c * 0.34], 0.008, '#111'); b1.cyl('paint', 9.95 + s * 0.36, Y + 0.98, 6.0 + c * 0.36, Y + 1.15, 0.032, '#111', undefined, 0.032, 10); } }
+  solid(1, 8.85, 5.15, 11.05, 6.98);
+  // estar: sofá, mesa baixa e poltrona
+  { const c = '#b9b7b1', sofa = new Batch(); sofa.slab('soft', 0, 0.12, 0, 1.7, 0.8, 0.32, 0.38, c); sofa.box('soft', -0.6, 0.42, -0.4, 0.6, 0.78, -0.2, c); for (const s of [-1, 1]) sofa.cyl('soft', s * 0.6, 0.12, -0.18, 0.78, 0.22, c); place(b1, sofa, 8.55, Y, 4.35, H); solid(1, 7.9, 3.4, 9.0, 5.15);
+    b1.cyl('paint', 9.65, Y + 0.33, 4.15, Y + 0.36, 0.34, '#17181a', undefined, 0.34, 32); for (let i = 0; i < 4; i++) b1.rod('paint', [9.65 + Math.sin(i * H) * 0.3, Y, 4.15 + Math.cos(i * H) * 0.3], [9.65 + Math.sin(i * H) * 0.3, Y + 0.33, 4.15 + Math.cos(i * H) * 0.3], 0.01, '#17181a'); b1.cyl('soft', 9.62, Y + 0.36, 4.12, Y + 0.44, 0.11, '#d9d4ca'); solid(1, 9.35, 3.85, 9.95, 4.45);
+    place(b1, F.armchair('#c4703a'), 10.75, Y, 4.2, -H - 0.2); solid(1, 10.4, 3.8, 11.15, 4.6); plant(b1, 8.4, Y, 3.55, 1.25); }
+  // estante iluminada
+  b1.box('woodT', 9.3, Y + 0.55, 3.26, 12.4, Y + 0.95, 3.62); solid(1, 9.3, 3.2, 12.4, 3.62);
+  for (const y of [1.4, 1.85, 2.3]) { b1.box('woodT', 9.3, Y + y, 3.26, 12.4, Y + y + 0.03, 3.54); led(b1, 9.32, Y + y - 0.012, 3.28, 12.38, Y + y, 3.3); }
+  for (const x of [9.3, 10.33, 11.37, 12.4]) { b1.box('paint', x - 0.015, Y + 0.5, 3.52, x + 0.015, CU, 3.55, '#17181a'); b1.box('paint', x - 0.015, Y + 0.5, 3.26, x + 0.015, CU, 3.29, '#17181a'); }
+  for (const y of [0.95, 1.43, 1.88]) for (let x = 9.45; x < 12.2; x += 0.05 + rnd() * 0.04) if (Math.sin(x * 3.1 + y * 5) > 0.1) b1.box('paint', x, Y + y, 3.32, x + 0.035, Y + y + 0.2 + rnd() * 0.1, 3.48, ['#e6e1d6', '#3a3c3e', '#8b8f90', '#b98d5b', '#5b6b5e'][Math.floor(rnd() * 5)]); else if (rnd() > 0.86) b1.cyl('metal', x, Y + y, 3.4, Y + y + 0.2, 0.04, '#b88a4a');
+  vines(b1, 9.45, Y + 2.05, 3.34, 10.2, Y + 2.62, 3.66, 110, 0.12); vines(b1, 11.5, Y + 2.05, 3.34, 12.3, Y + 2.62, 3.66, 110, 0.12);
+  // teto técnico com trilhos de luz
+  n1.box('black', 7.9, CU, 3.2, 13, CU + 0.04, 7.1); for (let i = 0; i < 16; i++) n1.box('metal', 8.2 + i * 0.29, CU - 0.07, 3.3, 8.25 + i * 0.29, CU - 0.02, 7.0, '#8d8a85');
+  for (const z of [4.3, 5.6]) { n1.box('paint', 8.2, CU - 0.2, z - 0.015, 12.8, CU - 0.17, z + 0.015, '#111'); for (let x = 8.7; x < 12.8; x += 0.8) { n1.cyl('paint', x, CU - 0.36, z, CU - 0.2, 0.04, '#111', undefined, 0.04, 12); n1.cyl('cool', x, CU - 0.365, z, CU - 0.36, 0.034, undefined, undefined, 0.034, 12); } }
+  ao(G.g1, 7.98, 3.26, 12.94, 7.0, Y, 0.5);
   // sala de reunião
   wallZ(b1, 1, 7.94, 7.1, 10.6, ['raw', 'raw'], Y, CU, [], 0.03);
   glassWall(b1, 1, 'z', 13, 7.1, 10.6, Y, CU, [[7.25, 8.2]], 0.85, [0.6, 1.8]);
@@ -327,8 +345,16 @@ function poster(g, w, h, art, lines) {
   g.drawImage(art.symbol, 60, 80, 170, 97); g.fillStyle = '#f3f1ea'; g.font = font(800, 84); lines.forEach((l, i) => g.fillText(l, 58, 330 + i * 92));
   g.save(); g.shadowColor = '#6dff74'; g.shadowBlur = 50; g.strokeStyle = '#8df08a'; g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w * 0.1, h * 0.95); g.lineTo(w * 0.42, h * 0.64); g.lineTo(w * 0.6, h * 0.8); g.lineTo(w * 0.72, h * 0.7); g.lineTo(w * 0.92, h * 0.95); g.stroke(); g.restore();
 }
-function ledArt(g, w, h, art) {
-  g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(w * 0.6, 0, w, h); q.addColorStop(0, 'rgba(0,96,46,0)'); q.addColorStop(0.45, '#00602e'); q.addColorStop(1, '#0fa04a'); g.fillStyle = q; g.fillRect(w * 0.6, 0, w * 0.4, h); g.save(); g.beginPath(); g.rect(w * 0.7, 0, w * 0.3, h); g.clip(); g.translate(w * 0.7, 0); grid(g, w * 0.3, h, 0.8, 170); g.restore();
-  [['Experiência', 'Se não entrega experiência fora da curva, não combina com o Hub.'], ['Eficiência', 'O cliente apresenta. O\u00a0Hub resolve.'], ['Potencialização', 'Evento bom é o que gera resultado.']].forEach(([t, s], i) => { const x = 130 + i * 830; g.strokeStyle = '#f6f1e6'; g.lineWidth = 16; g.beginPath(); g.roundRect(x, 90, 700, 596, 90); g.stroke(); g.fillStyle = i === 1 ? '#7ddc7a' : '#f6f1e6'; g.font = font(800, 78); g.fillText(t, x + 60, 270); g.fillStyle = '#e4e2db'; g.font = font(400, 50); wrap(g, s, x + 60, 370, 590, 66); });
-  g.drawImage(art.symbol, 2680, 80, 190, 108); g.fillStyle = '#f6f8f4'; g.font = font(400, 62); g.fillText('A plataforma de', 2680, 300); g.font = font(800, 126); g.fillText('Alta performance', 2674, 430); g.fillText('empresarial', 2674, 555); g.font = font(400, 62); g.fillText('do Norte do Brasil', 2680, 655);
+export function ledArt(g, w, h, art) {
+  const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#04170d'); q.addColorStop(0.34, '#00482a'); q.addColorStop(0.7, '#007a3b'); q.addColorStop(1, '#16b556'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  g.save(); g.globalAlpha = 0.5; grid(g, w, h, 0.55, 190); g.restore();
+  // seta de luz subindo
+  const T = [w * 0.905, h * 0.1], path = (dx, dy) => { g.beginPath(); g.moveTo(w * 0.6 + dx, h * 1.08 + dy); g.bezierCurveTo(w * 0.72 + dx * 0.8, h * 1.0 + dy * 0.6, w * 0.87 + dx * 0.35, h * 0.85, T[0] + dx * 0.05, T[1]); };
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  const r = g.createRadialGradient(w * 0.85, h * 0.75, 0, w * 0.85, h * 0.75, h * 0.95); r.addColorStop(0, 'rgba(170,255,150,.55)'); r.addColorStop(1, 'rgba(60,200,90,0)'); g.fillStyle = r; g.fillRect(w * 0.5, 0, w * 0.5, h);
+  for (let i = -9; i <= 9; i++) { const k = 1 - Math.abs(i) / 10; for (const [lw, a] of [[34, 0.05], [12, 0.13], [4, 0.75]]) { g.strokeStyle = `rgba(${150 + 90 * k},255,${130 + 90 * k},${a * (0.35 + k * 0.65)})`; g.lineWidth = lw * (0.5 + k); path(i * 46, i * 9); g.stroke(); } }
+  for (const s of [-1, 1]) for (const [lw, a] of [[70, 0.08], [34, 0.2], [13, 0.95]]) { g.strokeStyle = `rgba(214,255,196,${a})`; g.lineWidth = lw; g.beginPath(); g.moveTo(T[0], T[1]); g.quadraticCurveTo(T[0] + s * h * 0.12, h * 0.3, T[0] + s * h * 0.34, h * 0.47); g.stroke(); }
+  g.restore();
+  const lw = 760, lh = lw * art.white.height / art.white.width; g.drawImage(art.white, 200, (h - lh) / 2, lw, lh); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(1130, h * 0.24, 4, h * 0.52);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#f6f8f4'; g.font = font(400, 74); g.fillText('A plataforma de', 1290, 215); g.font = font(800, 168); g.fillText('Alta performance', 1282, 385); g.fillText('empresarial', 1282, 545); g.font = font(400, 74); g.fillText('do Norte do Brasil', 1290, 660);
 }

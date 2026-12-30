@@ -6,6 +6,8 @@ export const CONTACT = {
   instagramNome: 'ALL IN Club',
   email: '',
   endereco: 'Arena Mall, Av. Pedro Teixeira, 3077, Flores',   // rua, número e bairro
+  lat: -3.0853389, lng: -60.026001,
+  mapa: 'https://www.google.com/maps/place/Arena+Mall/@-3.0853389,-60.026001,17z/data=!3m1!4b1!4m6!3m5!1s0x926c1a9ffdad1b43:0x58b7911d1bd8b762!8m2!3d-3.0853389!4d-60.026001',
 };
 
 // Eventos na ordem em que aparecem. "photo" é opcional.
@@ -17,4 +19,16 @@ export const EVENTS = [
   { date: '23 de outubro de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão conduzida por Ícaro.', tone: 'dark' },
   { date: '9 de outubro de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão com Luis e Roberta para os membros.', photo: 'assets/evento-out25.jpg' },
   { date: '29 de maio de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão conduzida por Luis.', tone: 'green' },
+];
+
+// Pontos de referência: nome, detalhe, distância em linha reta, posição no mapa em % (null = fora do mapa)
+export const PLACES = [
+  ['Arena da Amazônia', 'O estádio, do outro lado da Av. Constantino Nery', '130 m', 45.16, 36.84],
+  ['Centro de Convenções Vasco Vasquez', 'Na mesma avenida', '200 m', 46.55, 54.3],
+  ['Estação Arena', 'Ônibus, na Av. Constantino Nery', '440 m', 54.19, 18.47],
+  ['Arena Amadeu Teixeira', 'Ginásio, na Av. Lóris Cordovil', '470 m', 46.6, 23.6],
+  ['Sambódromo', 'Depois da Arena da Amazônia', '480 m', 32.82, 40.75],
+  ['Vila Olímpica', 'Na mesma avenida', '600 m', 10.11, 44.06],
+  ['Amazonas Shopping', 'Na Av. Djalma Batista', '1 km', null, null],
+  ['Rodoviária de Manaus', 'Seguindo pela Av. Constantino Nery', '1,2 km', null, null],
 ];

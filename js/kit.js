@@ -73,6 +73,7 @@ export function makeMaterials() {
     woodT: std({ map: tiled(1024, 512, 2.4, 0.9, grain([196, 152, 106], 5, true)), roughness: 0.5 }),
     slat: std({ map: tiled(256, 64, 0.32, 1, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1310'; g.fillRect(i * 64, 0, 64, h); g.fillStyle = '#8c5430'; g.fillRect(i * 64 + 10, 0, 44, h); g.fillStyle = '#a5663d'; g.fillRect(i * 64 + 14, 0, 12, h); } }), roughness: 0.6 }),
     brick: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#a86a4e', '#b27659', '#9a5f47', '#bb8263', '#a87053'], '#a39483')), roughness: 0.95 }),
+    brickD: std({ map: tiled(1024, 1024, 1.3, 1.12, bricks(['#6b3a28', '#7a4430', '#5d3223', '#84492f', '#70402c'], '#3a2c25')), roughness: 0.95 }),
     carpet: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#97918a', 0.03)(g, w, h); speckle(g, w, h, 26000, 0.3, 2.6); }), roughness: 1 }),
     carpetD: std({ map: tiled(512, 512, 1.4, 1.4, (g, w, h) => { mineral('#6d6a68', 0.04)(g, w, h); speckle(g, w, h, 26000, 0.34, 3); }), roughness: 1 }),
     tile: std({ map: tiled(512, 512, 0.9, 0.6, (g, w, h) => { g.fillStyle = '#22463c'; g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = rnd(); g.fillStyle = `rgb(${46 + k * 34},${108 + k * 36},${92 + k * 34})`; g.fillRect(c * 128 + (r % 2 ? 64 : 0) + 2, r * 64 + 2, 124, 60); } }), roughness: 0.18 }),
