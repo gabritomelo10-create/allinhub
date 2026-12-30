@@ -1,6 +1,6 @@
 // O prédio do ALL IN HUB, a partir da planta e das imagens do projeto.
 // Metros. x cresce para a rua, z cresce para o palco do auditório, y para cima.
-import { THREE, Batch, F, place, at, rnd, plant, vines, leafAt, green, picture, sign, glow, ao, makeMaterials, folga } from './kit.js';
+import { LEVE, THREE, Batch, F, place, at, rnd, plant, vines, leafAt, green, picture, sign, glow, ao, makeMaterials, folga } from './kit.js';
 import { TIER_X, TIER_H, FUNDOS, arc } from './layouts.js';
 
 export const UP = 3.8, W = 21.5, D = 15;
@@ -18,7 +18,8 @@ export function wrap(g, text, x, y, max, lh) {
 export async function loadArt() {
   const [white, color, dark, symbol] = await Promise.all(['logo-branca', 'logo-verde', 'logo-escura', 'simbolo'].map(n => loadImg(`assets/${n}.png`)));
   await Promise.all([400, 600, 800].map(w => document.fonts.load(font(w, 40), 'Ação'))).catch(() => {});
-  return { white, color, dark, symbol };
+  const poker = await new THREE.TextureLoader().loadAsync('assets/mesa-poker.jpg').catch(() => null); if (poker) { poker.colorSpace = THREE.SRGBColorSpace; poker.anisotropy = LEVE ? 2 : 8; }
+  return { white, color, dark, symbol, poker };
 }
 
 export async function build(art) {
@@ -421,9 +422,8 @@ export async function build(art) {
   await folga();
   // porta do estúdio
   glassWall(b1, 1, 'z', 13, 6.1, 7.1, Y, CU, [[6.12, 7.06]], 0.9);
-  b1.slab('stone', 10.6, Y + 0.71, 8.85, 2.6, 1.25, 0.045, 0.6); b1.slab('paint', 10.6, Y, 8.85, 1.4, 0.5, 0.71, 0.24, '#3a3734'); const of2 = F.office();
+  mesaPoker(G.g1, art.poker, 10.6, Y, 8.85); const of2 = F.office();
   for (const k of [-0.75, 0, 0.75]) for (const s of [-1, 1]) place(b1, of2, 10.6 + k, Y, 8.85 + s * 0.98, s > 0 ? Math.PI : 0); place(b1, of2, 8.95, Y, 8.85, H); place(b1, of2, 12.2, Y, 8.85, -H); solid(1, 8.7, 7.75, 12.45, 9.95);
-  for (const [x, z] of [[9.9, 8.6], [10.9, 9.1], [11.4, 8.6]]) laptop(b1, x, Y + 0.755, z, z > 8.85 ? 0 : Math.PI);
   b1.box('woodT', 7.98, Y + 0.35, 7.3, 8.38, Y + 0.85, 10.4); solid(1, 7.9, 7.2, 8.4, 10.5); b1.box('tv', 7.98, Y + 1.1, 7.95, 8.03, Y + 2.1, 9.75); led(b1, 8.0, Y + 2.4, 7.3, 8.02, Y + 2.42, 10.4); glow(G.g1, 7.985, Y + 2.0, 8.85, 3.1, 0.9, [0, H], 0xffc887, 0.6);
   sign(G.g1, logo(art.dark), 10.6, Y + 1.6, 10.545, 3.1, 1.09, Math.PI, { alpha: true }); b1.box('plaster', 7.94, Y, 10.55, 13, CU, 10.56);
   n1.box('white', 7.9, CU, 7.1, 13, CU + 0.04, 10.6); n1.box('paint', 9.1, CU - 0.42, 8.1, 12.1, CU - 0.2, 9.6, '#1c1d1f'); n1.box('warm', 9.14, CU - 0.43, 8.14, 12.06, CU - 0.42, 9.56); glow(G.g1, 10.6, Y + 0.012, 8.85, 4.6, 3.4, [-H, 0], 0xffd9a0, 0.22, true); ao(G.g1, 7.98, 7.14, 12.96, 10.54, Y, 0.5);
@@ -579,6 +579,26 @@ function carro(b, x, z, cor, s) {
   for (const u of [-1.3, 1.32]) for (const w of [-0.82, 0.82]) { const g = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 24); g.rotateX(H); g.translate(u, 0.33, w); b.add('paint', g, m, '#121314'); const k = new THREE.CylinderGeometry(0.2, 0.2, 0.23, 16); k.rotateX(H); k.translate(u, 0.33, w * 1.02); b.add('metal', k, m, '#b9bdc0'); }
   for (const w of [-0.64, 0.64]) { b.box('paint', -2.13, 0.66, w - 0.2, -2.05, 0.78, w + 0.2, '#f4f1e6', m); b.box('paint', 2.07, 0.7, w - 0.2, 2.14, 0.84, w + 0.2, '#a81712', m); }
   b.box('paint', -1.9, 0.012, -0.85, 1.9, 0.016, 0.85, '#171717', m);
+}
+// mesa estilo poker do Hub: tampo com a arte aprovada, borda acolchoada, porta-copos cromados e base em tronco de cone
+function mesaPoker(group, tampo, x, y, z) {
+  const N = LEVE ? 48 : 96, HL = 0.65; // meia parte reta
+  const volta = (r, i) => { const P = 4 * HL + 2 * Math.PI * r; let d = i / N * P; // anda pelo contorno
+    if (d < 2 * HL) return [HL - d, r]; d -= 2 * HL; if (d < Math.PI * r) { const t = d / r; return [-HL - Math.sin(t) * r, Math.cos(t) * r]; } d -= Math.PI * r; if (d < 2 * HL) return [-HL + d, -r]; const t = (d - 2 * HL) / r; return [HL + Math.sin(t) * r, -Math.cos(t) * r]; };
+  const malha = (perfil, mat, k = 1) => { const p = [], ix = []; // perfil = [raio, altura]; k encurta a parte reta
+    for (let i = 0; i <= N; i++) for (const [r, h] of perfil) { const [a, b] = volta(0.5, i % N), reto = Math.max(-HL, Math.min(HL, a)), nx = (a - reto) / 0.5, nz = b / 0.5; p.push(reto * k + nx * r, h, nz * r); }
+    const m = perfil.length; for (let i = 0; i < N; i++) for (let j = 0; j < m - 1; j++) { const q = i * m + j; ix.push(q, q + m, q + 1, q + 1, q + m, q + m + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; group.add(o); return o; };
+  const couro = new THREE.MeshStandardMaterial({ color: 0x211f1d, roughness: 0.42, side: THREE.DoubleSide }), base = new THREE.MeshStandardMaterial({ color: 0x35343a, roughness: 0.6, side: THREE.DoubleSide }), cromo = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.22, metalness: 0.7, side: THREE.DoubleSide }), fundo = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.5 });
+  const rolo = []; for (let j = 0; j <= 14; j++) { const t = -0.35 + j / 14 * (Math.PI + 0.9); rolo.push([0.565 + Math.cos(t) * 0.085, 0.735 + Math.sin(t) * 0.055]); } malha([[0.5, 0.68], ...rolo], couro);
+  malha([[0.33, 0], [0.33, 0.02], [0.24, 0.69]], base, 0.72);
+  const f = new THREE.Shape(); f.moveTo(-HL, -0.5); f.lineTo(HL, -0.5); f.absarc(HL, 0, 0.5, -Math.PI / 2, Math.PI / 2); f.lineTo(-HL, 0.5); f.absarc(-HL, 0, 0.5, Math.PI / 2, Math.PI * 1.5);
+  const fg = new THREE.ShapeGeometry(f, 20), uv = fg.attributes.uv, ps = fg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / 2.42 + 0.5, ps.getY(i) / 1.163 + 0.5);
+  const feltro = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: tampo, roughness: 0.95 })); feltro.rotation.set(-Math.PI / 2, 0, Math.PI); feltro.position.set(x, y + 0.752, z); feltro.receiveShadow = true; group.add(feltro);
+  for (const [cx, cz] of [[-0.62, 1], [0, 1], [0.62, 1], [-0.62, -1], [0, -1], [0.62, -1], ...[-1, 1].flatMap(s => [-1, 1].map(t => [s * (HL + 0.565 * Math.cos(0.42)), t * Math.sin(0.42)]))]) {
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.012, 20, 1, true), cromo), q = new THREE.Mesh(new THREE.RingGeometry(0.033, 0.046, 20), cromo), d = new THREE.Mesh(new THREE.CircleGeometry(0.034, 20), fundo); q.rotation.x = d.rotation.x = -Math.PI / 2;
+    for (const [m, h] of [[o, 0.79], [q, 0.7965], [d, 0.7955]]) { m.position.set(x + cx, y + h, z + cz * 0.565); group.add(m); }
+  }
 }
 function laptop(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('metal', -0.16, 0, -0.11, 0.16, 0.012, 0.11, '#9b9da0', m); b.box('metal', -0.16, 0.01, -0.125, 0.16, 0.22, -0.115, '#8b8d90', m); b.box('cool', -0.145, 0.025, -0.1145, 0.145, 0.205, -0.1135, undefined, m); }
 function screen(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('paint', -0.27, 0.12, -0.02, 0.27, 0.45, 0.01, '#1c1d20', m); b.box('tv', -0.255, 0.135, 0.01, 0.255, 0.435, 0.012, undefined, m); b.box('paint', -0.02, 0, -0.04, 0.02, 0.16, -0.02, '#1c1d20', m); b.box('paint', -0.11, 0, -0.08, 0.11, 0.012, 0.06, '#1c1d20', m); b.box('paint', -0.2, 0, 0.2, 0.2, 0.015, 0.32, '#2a2b2e', m); }

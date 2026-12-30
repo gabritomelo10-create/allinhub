@@ -12,7 +12,7 @@ const SPACES = [
   ['Plenária', 'espaco-plenaria.jpg', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
   ['Estúdio', 'espaco-estudio.jpg', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
   ['Café', 'espaco-cafe.jpg', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
-  ['Sala de conselho', 'espaco-conselho.jpg', 'Para a diretoria sentar em volta da mesma mesa e sair com a decisão tomada.', ['Mesa única', 'Tela', 'Ambiente reservado']],
+  ['Sala de conselho', 'espaco-conselho.jpg?v=2', 'A diretoria senta em volta da mesa estilo poker do ALL IN HUB e sai com a decisão tomada.', ['Mesa estilo poker', 'Tela', 'Ambiente reservado']],
   ['Recepção', 'espaco-recepcao.jpg', 'O primeiro abraço do evento: balcão, mesas altas, bar e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout']],
 ];
 // lista de ambientes ao lado de uma foto grande, que troca conforme a escolha
@@ -267,6 +267,7 @@ if (root.classList.contains('intro')) {
 async function load() {
   try {
     await naFachada; // o vídeo tem a máquina só para ele; o prédio é montado depois
+    if (!reduced && !navigator.connection?.saveData) await import('./fundo.js').then(m => m.criaFundo($('fundo'), $('stage'))).then(f => { window.fundo = f; }).catch(() => {}); // se falhar, fica a foto
     if (TOQUE) { $('carga').hidden = true; await pedido; } // no celular, só quando a pessoa pede
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));

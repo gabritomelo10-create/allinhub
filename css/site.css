@@ -59,8 +59,9 @@ h1 i{display:block;font-style:normal}
 
 .hero{position:relative;height:100svh;min-height:600px;background:#1b2140;color:#fff;overflow:hidden}
 .stage{position:absolute;inset:0;background:url(../assets/fachada-noite.jpg) 50% 50%/cover}
-#cena{width:100%;height:100%;opacity:0;transition:opacity .7s;touch-action:pan-y}
-.pronto.passeio #cena{opacity:1}
+#fundo{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s;touch-action:pan-y;cursor:grab}#fundo.on{opacity:1}#fundo:active{cursor:grabbing}
+#cena{position:relative;width:100%;height:100%;opacity:0;transition:opacity .7s;touch-action:pan-y}
+.pronto.passeio #cena{opacity:1}body:not(.passeio) #cena{pointer-events:none}
 .hero-text{position:absolute;--x:clamp(20px,calc(50vw - 620px),8vw);--w:calc(50vw - .117*max(100vw,177.78vh) - var(--x));left:var(--x);bottom:clamp(24px,7vh,80px);width:var(--w);z-index:2;transition:opacity .4s}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,8,.9) 0,rgba(14,10,8,.8) 26%,transparent 46%),linear-gradient(rgba(10,8,8,.5),transparent 18%,transparent 72%,rgba(18,12,8,.55));pointer-events:none;z-index:1;transition:opacity .4s}
 h1{font-size:clamp(22px,min(calc(var(--w)/8.1),8.4vh),84px);line-height:1}
