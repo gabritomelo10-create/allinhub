@@ -97,26 +97,29 @@ export function build(art) {
     g.font = font(400, 142); g.fillStyle = '#f2eee6'; g.fillText('Grandes ', 540, 235); const o = g.measureText('Grandes ').width; g.font = font(600, 142); g.fillStyle = '#d29a5f'; g.fillText('oportunidades', 540 + o, 235);
     g.font = font(400, 142); g.fillStyle = '#f2eee6'; g.fillText('passam por aqui', 540, 400);
   }), 4.6, 1.72, 0.012, 4.4, 1.1, 0, { alpha: true });
+  // móveis soltos: saem de cena quando a recepção troca de layout
+  const bm = new Batch(), lounge = new THREE.Group(), loungeSolids = [], soft = (x0, z0, x1, z1) => loungeSolids.push([x0, z0, x1, z1]);
   // mesa orgânica com cadeiras de palhinha
   { const s = new THREE.Shape(); s.moveTo(-1.35, -0.1); s.bezierCurveTo(-1.35, -0.85, -0.35, -0.8, 0, -0.42); s.bezierCurveTo(0.35, -0.2, 0.75, -0.55, 1.15, -0.25); s.bezierCurveTo(1.6, 0.2, 1.2, 0.85, 0.65, 0.72); s.bezierCurveTo(0.2, 0.6, 0.1, 0.3, -0.35, 0.42); s.bezierCurveTo(-0.9, 0.6, -1.35, 0.4, -1.35, -0.1);
-    b0.extrude('stone', s, 8.15, 0.97, 2.75, 0.045); for (const [x, z] of [[-0.75, -0.1], [0.75, 0.2]]) { b0.cyl('metal', 8.15 + x, 0, 2.75 + z, 0.97, 0.09, '#b9b4ac'); }
-    const cane = F.stool('#c88a4c', '#d8b98a'); solid(0, 6.85, 2.05, 9.5, 3.5);
-    for (const [x, z, a] of [[-1.0, -0.95, 0.15], [-0.3, -0.95, -0.2], [-1.65, 0.1, 1.5], [-0.75, 0.75, 3], [0.2, 0.85, 3.4], [0.9, -0.75, -0.1], [1.62, 0.3, -1.6], [0.95, 1.1, 3.0]]) place(b0, cane, 8.15 + x, 0.1, 2.75 + z, a);
-    solid(0, 6.3, 2.6, 6.9, 3.1); solid(0, 6.9, 1.6, 8.1, 2.1); solid(0, 8.8, 1.8, 9.3, 2.2); solid(0, 7.1, 3.3, 9.4, 4.05); }
+    bm.extrude('stone', s, 8.15, 0.97, 2.75, 0.045); for (const [x, z] of [[-0.75, -0.1], [0.75, 0.2]]) { bm.cyl('metal', 8.15 + x, 0, 2.75 + z, 0.97, 0.09, '#b9b4ac'); }
+    const cane = F.stool('#c88a4c', '#d8b98a'); soft(6.85, 2.05, 9.5, 3.5);
+    for (const [x, z, a] of [[-1.0, -0.95, 0.15], [-0.3, -0.95, -0.2], [-1.65, 0.1, 1.5], [-0.75, 0.75, 3], [0.2, 0.85, 3.4], [0.9, -0.75, -0.1], [1.62, 0.3, -1.6], [0.95, 1.1, 3.0]]) place(bm, cane, 8.15 + x, 0.1, 2.75 + z, a);
+    soft(6.3, 2.6, 6.9, 3.1); soft(6.9, 1.6, 8.1, 2.1); soft(8.8, 1.8, 9.3, 2.2); soft(7.1, 3.3, 9.4, 4.05); }
   // mesa alta comunitária
-  b0.slab('stone', 13.2, 0.98, 3, 4.9, 0.78, 0.06, 0.05); for (const x of [11.4, 15]) b0.box('paint', x - 0.05, 0, 2.8, x + 0.05, 0.98, 3.2, '#1c1d1f');
-  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) place(b0, stK, 11.1 + i * 0.7, 0.08, 3 + s * 0.52, s > 0 ? Math.PI : 0);
-  solid(0, 10.7, 2.3, 15.7, 3.7);
+  bm.slab('stone', 13.2, 0.98, 3, 4.9, 0.78, 0.06, 0.05); for (const x of [11.4, 15]) bm.box('paint', x - 0.05, 0, 2.8, x + 0.05, 0.98, 3.2, '#1c1d1f');
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) place(bm, stK, 11.1 + i * 0.7, 0.08, 3 + s * 0.52, s > 0 ? Math.PI : 0);
+  soft(10.7, 2.3, 15.7, 3.7);
   // sofá verde e mesas redondas
   b0.box('soft', 9.3, 0, 0.02, 12.2, 0.42, 0.62, '#ddd6c9'); b0.box('soft', 9.3, 0.42, 0.02, 12.2, 0.92, 0.2, '#4f8a4a'); for (const x of [10.27, 11.23]) b0.box('soft', x - 0.006, 0.42, 0.2, x + 0.006, 0.92, 0.205, '#2c5a2c');
-  const bis = F.bistro(); for (const x of [10, 11.5]) { b0.cyl('paint', x, 0.71, 0.95, 0.74, 0.4, '#8b8886', undefined, 0.4, 32); b0.cyl('metal', x, 0, 0.95, 0.71, 0.035, '#8b8886'); b0.cyl('metal', x, 0, 0.95, 0.02, 0.22, '#8b8886'); place(b0, bis, x - 0.33, 0, 1.5, Math.PI - 0.35); place(b0, bis, x + 0.33, 0, 1.5, Math.PI + 0.35); }
-  solid(0, 9.2, 0, 12.3, 1.7);
+  const bis = F.bistro(); for (const x of [10, 11.5]) { bm.cyl('paint', x, 0.71, 0.95, 0.74, 0.4, '#8b8886', undefined, 0.4, 32); bm.cyl('metal', x, 0, 0.95, 0.71, 0.035, '#8b8886'); bm.cyl('metal', x, 0, 0.95, 0.02, 0.22, '#8b8886'); place(bm, bis, x - 0.33, 0, 1.5, Math.PI - 0.35); place(bm, bis, x + 0.33, 0, 1.5, Math.PI + 0.35); }
+  solid(0, 9.2, 0, 12.3, 0.66); soft(9.5, 0.6, 12, 1.7);
   plant(b0, 8.85, 0, 0.45, 1.35); solid(0, 8.6, 0.1, 9.1, 0.7);
   plant(b0, 13.2, 0, 0.5, 0.9, '#2a2b2e'); plant(b0, 14, 0, 0.6, 0.8, '#2a2b2e'); solid(0, 12.9, 0.1, 14.4, 1.2);
   // estar da recepção
-  const arm = F.armchair(); place(b0, arm, 17.75, 0, 2.7, -H - 0.25); place(b0, arm, 17.75, 0, 3.75, -H + 0.3); solid(0, 17.35, 2.35, 18.2, 4.1);
-  for (const [x, z] of [[16.75, 2.95], [16.6, 3.5]]) { b0.cyl('soft', x, 0.12, z, 0.44, 0.22, '#ebe6dc', undefined, 0.22, 28); b0.cyl('paint', x, 0.44, z, 0.455, 0.225, '#4a3a2c', undefined, 0.225, 28); for (let i = 0; i < 4; i++) b0.rod('paint', [x + Math.sin(i * H) * 0.23, 0, z + Math.cos(i * H) * 0.23], [x + Math.sin(i * H) * 0.23, 0.36, z + Math.cos(i * H) * 0.23], 0.01, '#1c1d1f'); solid(0, x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
-  plant(b0, 17.95, 0, 4.4, 1.05, '#d8d3c9'); solid(0, 17.7, 4.15, 18.2, 4.7);
+  const arm = F.armchair(); place(bm, arm, 17.75, 0, 2.7, -H - 0.25); place(bm, arm, 17.75, 0, 3.75, -H + 0.3); soft(17.35, 2.35, 18.2, 4.1);
+  for (const [x, z] of [[16.75, 2.95], [16.6, 3.5]]) { bm.cyl('soft', x, 0.12, z, 0.44, 0.22, '#ebe6dc', undefined, 0.22, 28); bm.cyl('paint', x, 0.44, z, 0.455, 0.225, '#4a3a2c', undefined, 0.225, 28); for (let i = 0; i < 4; i++) bm.rod('paint', [x + Math.sin(i * H) * 0.23, 0, z + Math.cos(i * H) * 0.23], [x + Math.sin(i * H) * 0.23, 0.36, z + Math.cos(i * H) * 0.23], 0.01, '#1c1d1f'); soft(x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
+  plant(bm, 17.95, 0, 4.4, 1.05, '#d8d3c9'); soft(17.7, 4.15, 18.2, 4.7);
+  bm.flush(lounge, M); G.g0.add(lounge);
   // treliça com folhagem
   for (let z = 1.65; z <= 4.76; z += 0.44) b0.box('paint', 18.38, 0, z - 0.012, 18.41, 1.12, z + 0.012, '#1a1b1d');
   for (const y of [0.05, 0.4, 0.75, 1.1]) b0.box('paint', 18.37, y, 1.64, 18.42, y + 0.025, 4.75, '#1a1b1d');
@@ -360,7 +363,7 @@ export function build(art) {
   for (const m of G.g1.children) if (m.isMesh && [M.concrete, M.black, M.white].includes(m.material)) m.castShadow = false;
   for (const m of G.g0.children) if (m.isMesh && [M.raw, M.black, M.white, M.metal].includes(m.material)) m.castShadow = false;
   G.ext.traverse(m => { m.castShadow = false; });
-  return { G, M, solids, walls, hot, desks, tvs, doors };
+  return { G, M, solids, walls, hot, desks, tvs, doors, lounge, loungeSolids };
 }
 
 function laptop(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('metal', -0.16, 0, -0.11, 0.16, 0.012, 0.11, '#9b9da0', m); b.box('metal', -0.16, 0.01, -0.125, 0.16, 0.22, -0.115, '#8b8d90', m); b.box('cool', -0.145, 0.025, -0.1145, 0.145, 0.205, -0.1135, undefined, m); }

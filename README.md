@@ -12,8 +12,8 @@ Depois acesse http://localhost:8000
 
 ## Onde mudar
 
-- `js/data.js`: WhatsApp, Instagram, endereço e lista de eventos (`photo`, `more` para fotos extras, `wide` para cartão largo)
-- `js/layouts.js`: layouts de mesas e cadeiras (alimenta o 3D e as plantas)
+- `js/data.js`: WhatsApp, Instagram, endereço e lista de eventos (`photo` e `more` para fotos extras) e filmes (`FILMS`)
+- `js/layouts.js`: layouts de mesas e cadeiras do auditório, da plenária e da recepção (alimenta o 3D, as plantas e o simulador). `tags` diz para que tipo de evento serve e `photos` mostra fotos reais do formato
 - `js/building.js`: prédio, paredes e móveis fixos
 - `js/tour.js`: câmera, caminhada e rotas
 - `assets/`: logos, fontes e imagens

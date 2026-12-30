@@ -15,21 +15,21 @@ export const EVENTS = [
   { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'No ALL IN HUB: encontro de fim de ano dos membros do ALL IN Club.', photo: 'assets/evento-imersao-club-1.jpg', more: ['assets/evento-imersao-club-2.jpg', 'assets/evento-imersao-club-3.jpg', 'assets/evento-imersao-club-4.jpg'], focus: 0.37, wide: true },
   { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'No ALL IN HUB: gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.', photo: 'assets/evento-food-summit-1.jpg', more: ['assets/evento-food-summit-2.jpg', 'assets/evento-food-summit-3.jpg', 'assets/evento-food-summit-4.jpg', 'assets/evento-food-summit-5.jpg'], wide: true },
   { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'No ALL IN HUB: dia de imersão com os membros do ALL IN Food.', photo: 'assets/evento-food-imersao-1.jpg', more: ['assets/evento-food-imersao-2.jpg', 'assets/evento-food-imersao-3.jpg'], focus: 0.72, wide: true },
-  { date: '18 de dezembro de 2025', title: 'Masterclass ALL IN Club', text: 'Lucro em pauta, com Ícaro, Luis e Roberta.', photo: 'assets/evento-dez25.jpg' },
-  { date: '27 de novembro de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão com Ícaro e Luis para os membros.', tone: 'green' },
-  { date: '23 de outubro de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão conduzida por Ícaro.', tone: 'dark' },
-  { date: '9 de outubro de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão com Luis e Roberta para os membros.', photo: 'assets/evento-out25.jpg' },
-  { date: '29 de maio de 2025', title: 'Masterclass ALL IN Club', text: 'Sessão conduzida por Luis.', tone: 'green' },
 ];
 
-// Pontos de referência: nome, detalhe, distância em linha reta, posição no mapa em % (null = fora do mapa)
+// Filmes que passam na seção de eventos. Para trocar, substitua o arquivo em assets/ ou aponte para outro.
+export const FILMS = [
+  { name: 'Imersão ALL IN Club', src: 'assets/filme-imersao-club.mp4', poster: 'assets/filme-imersao-club.jpg' },
+  { name: 'ALL IN Food', src: 'assets/filme-food.mp4', poster: 'assets/filme-food.jpg' },
+];
+
+// Pontos de referência: nome, detalhe, distância em linha reta (o desenho do mapa fica no index.html)
 export const PLACES = [
-  ['Arena da Amazônia', 'O estádio, do outro lado da Av. Constantino Nery', '130 m', 45.16, 36.84],
-  ['Centro de Convenções Vasco Vasquez', 'Na mesma avenida', '200 m', 46.55, 54.3],
-  ['Estação Arena', 'Ônibus, na Av. Constantino Nery', '440 m', 54.19, 18.47],
-  ['Arena Amadeu Teixeira', 'Ginásio, na Av. Lóris Cordovil', '470 m', 46.6, 23.6],
-  ['Sambódromo', 'Depois da Arena da Amazônia', '480 m', 32.82, 40.75],
-  ['Vila Olímpica', 'Na mesma avenida', '600 m', 10.11, 44.06],
-  ['Amazonas Shopping', 'Na Av. Djalma Batista', '1 km', null, null],
-  ['Rodoviária de Manaus', 'Seguindo pela Av. Constantino Nery', '1,2 km', null, null],
+  ['Centro de Convenções Vasco Vasquez', 'Na mesma avenida', '200 m'],
+  ['Estação Arena', 'Ônibus, na Av. Constantino Nery', '440 m'],
+  ['Arena Amadeu Teixeira', 'Ginásio, na Av. Lóris Cordovil', '470 m'],
+  ['Sambódromo', 'Depois da Arena da Amazônia', '480 m'],
+  ['Vila Olímpica', 'Na mesma avenida', '600 m'],
+  ['Amazonas Shopping', 'Na Av. Djalma Batista', '1 km'],
+  ['Rodoviária de Manaus', 'Seguindo pela Av. Constantino Nery', '1,2 km'],
 ];

@@ -207,6 +207,7 @@ export const F = {
     return b;
   },
   round() { const b = new Batch(); b.cyl('paint', 0, 0.71, 0, 0.735, 0.38, '#d9d4cb', undefined, 0.38, 28); b.cyl('paint', 0, 0.02, 0, 0.71, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.22, K); return b; },
+  runway() { const b = new Batch(); b.box('paint', -0.8, 0, -3, 0.8, 0.3, 3, '#c99a63'); b.box('paint', -0.82, 0.02, -3.02, 0.82, 0.05, 3.02, '#fff1d6'); return b; },
   high() { const b = new Batch(); b.cyl('paint', 0, 1.06, 0, 1.09, 0.34, '#eceae4', undefined, 0.34, 28); b.cyl('paint', 0, 0.02, 0, 1.06, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.23, K); b.cyl('paint', 0, 1.09, 0, 1.2, 0.03, '#67c465', undefined, 0.035, 10); return b; },
 };
 // Copia um móvel para dentro do lote do ambiente

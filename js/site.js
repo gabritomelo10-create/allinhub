@@ -1,5 +1,5 @@
 import { LAYOUTS, planSVG, seatLabel } from './layouts.js';
-import { EVENTS, CONTACT, PLACES } from './data.js';
+import { EVENTS, FILMS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,54 +8,87 @@ const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.s
 
 /* ---------- espaços ---------- */
 const SPACES = [
-  ['auditorio', 'espaco-auditorio.jpg', 'Auditório', 'Um ambiente preparado para grandes apresentações, com palco de madeira e telão de LED de ponta a ponta.', 'Andar pelo auditório em 3D'],
-  ['plenaria', 'espaco-plenaria.jpg', 'Plenária', 'Quatro níveis curvos voltados para as telas, com 40 lugares nas bancadas.', 'Andar pela plenária em 3D'],
-  ['estudio', 'foto-estudio-2.jpg', 'Estúdio de podcast', 'Mesa de gravação, estar e iluminação prontos para o seu programa.', 'Andar pelo estúdio em 3D'],
-  ['', 'espaco-recepcao.jpg', 'Recepção', 'Balcão, estar e parede de madeira logo na entrada, para credenciar e receber.'],
-  ['', 'espaco-cafe.jpg', 'Café', 'Bar, mesa comunitária e bancadas para intervalo e networking.'],
-  ['', 'espaco-coworking.jpg', 'Coworking', 'Mesas compartilhadas com vista para a rua e painéis acústicos.'],
-  ['', 'espaco-sala.jpg', 'Escritórios', 'Salas privativas envidraçadas, com estante iluminada e mesa para receber clientes.'],
-  ['', 'espaco-reuniao.jpg', 'Sala de reunião', 'Mesa oval, tela e divisória de vidro, ao lado do estúdio de podcast.'],
+  ['auditorio', 'evento-imersao-club-2.jpg', 'Auditório', 'Para o público grande. Palco de madeira, telão de LED de ponta a ponta e até 180 lugares.', 'Entrar no auditório'],
+  ['plenaria', 'espaco-plenaria.jpg', 'Plenária', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', 'Entrar na plenária'],
+  ['', 'espaco-recepcao.jpg', 'Recepção', 'O primeiro abraço do evento: balcão, plantas, madeira e luz quente. Também muda de layout.'],
+  ['', 'espaco-cafe.jpg', 'Café', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.'],
 ];
 $('mosaico').append(...SPACES.map(([id, img, name, text, cta]) => {
   const box = el('div', {}, el('h3', { textContent: name }), el('p', { textContent: text }));
-  if (id) { const b = el('button', { type: 'button', textContent: cta }); b.onclick = () => open3D(id); box.append(b); }
-  return el('article', {}, el('img', { src: `assets/${img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 690, loading: 'lazy' }), box);
+  if (id) { const b = el('button', { type: 'button', className: 'go', textContent: cta }); b.onclick = () => open3D(id); box.append(b); }
+  return el('article', { className: id ? 'sala' : '' }, el('img', { src: `assets/${img}`, alt: `${name} do ALL IN HUB`, width: 1280, height: 720, loading: 'lazy' }), box);
 }));
 
-/* ---------- layouts ---------- */
-const chosen = { auditorio: 'escolar', plenaria: 'bancadas' }; let room = 'auditorio';
+/* ---------- simulador e layouts ---------- */
+const SALAS = { auditorio: 'Auditório', plenaria: 'Plenária', recepcao: 'Recepção' };
+const chosen = { auditorio: 'escolar', plenaria: 'bancadas', recepcao: 'estar' }; let room = 'auditorio';
 const layoutOf = (r = room) => LAYOUTS[r].find(l => l.id === chosen[r]);
-function drawLayout() {
-  const l = layoutOf(); $('planta').innerHTML = planSVG(room, l); $('lnome').textContent = l.name; $('lnum').textContent = seatLabel(l); $('luso').textContent = l.use;
-  $('lops').replaceChildren(...LAYOUTS[room].map(o => { const b = el('button', { type: 'button', textContent: o.name }); b.setAttribute('aria-pressed', o.id === l.id); b.dataset.id = o.id; b.onclick = () => { chosen[room] = o.id; drawLayout(); $('lops').querySelector(`[data-id=${o.id}]`).focus(); }; return b; }));
-  press(document.querySelector('.troca'), 'room', room);
+const TIPOS = [['', 'Ainda não sei'], ['palestra', 'Palestra', 'Palestra ou convenção'], ['treino', 'Treinamento', 'Treinamento ou curso'], ['reuniao', 'Reunião', 'Reunião ou conselho'], ['dinamica', 'Dinâmica em grupo', 'Dinâmica em grupo'], ['lancamento', 'Lançamento', 'Lançamento'], ['jantar', 'Jantar', 'Jantar ou premiação'], ['coquetel', 'Coquetel', 'Coquetel']];
+const FAIXAS = [[10, 'Até 20', 20], [25, '21 a 40', 40], [45, '41 a 80', 80], [85, '81 a 120', 120], [125, '121 a 180', 180], [185, 'Mais de 180', 200]];
+const sim = { n: 80, tipo: '', todos: false };
+const ALL = Object.keys(LAYOUTS).flatMap(r => LAYOUTS[r].map(l => ({ r, l })));
+const standing = l => !l.seats && !l.label;
+function matches() {
+  if (sim.todos) return ALL;
+  const ok = ALL.filter(({ l }) => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo))));
+  return ok.sort((a, b) => (standing(a.l) - standing(b.l)) || a.l.seats - b.l.seats);
 }
-document.querySelectorAll('.troca button').forEach(b => b.onclick = () => { room = b.dataset.room; drawLayout(); });
-$('l3d').onclick = () => open3D(room, () => tour.setLayout(room, chosen[room]));
-drawLayout();
+const fitText = l => l.label ? 'Apoio na chegada' : standing(l) ? 'Público em pé, o Hub confirma a lotação' : l.seats >= sim.n ? (l.seats === sim.n ? 'Lotação exata' : `${sim.n} pessoas e ${l.seats - sim.n} lugares livres`) : `Cabem ${l.seats} sentadas`;
+function drawLayout() {
+  const l = layoutOf(); $('planta').innerHTML = planSVG(room, l); $('lsala').textContent = SALAS[room]; $('lnome').textContent = l.name; $('lnum').textContent = seatLabel(l); $('luso').textContent = l.use;
+  const f = l.photos[0]; $('real').hidden = !f; if (f) { $('real-img').src = `assets/${f[0]}`; $('real-img').alt = f[1]; $('real-txt').textContent = f[1]; }
+  $('s-grade').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === `${room}-${l.id}`));
+}
+function pick(r, id) { room = r; chosen[r] = id; drawLayout(); }
+function simulate(keep) {
+  const list = matches(), n = sim.n; $('s-n').value = n; $('s-out').textContent = n > 180 ? 'Mais de 180 pessoas' : `${n} pessoas`; $('s-n').style.setProperty('--v', (n - 10) / 190 * 100 + '%'); $('s-n').setAttribute('aria-valuetext', $('s-out').textContent);
+  $('s-faixas').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', n >= +b.dataset.a && n <= +b.dataset.b)); press($('s-tipos'), 't', sim.tipo);
+  const seated = list.filter(o => o.l.seats).length;
+  $('s-achou').textContent = sim.todos ? `Todos os ${list.length} formatos do Hub.` : list.length ? (seated ? `${seated} ${seated === 1 ? 'formato serve' : 'formatos servem'} para o seu grupo${list.length > seated ? ', além do coquetel em pé' : ''}. ${list.length > 8 ? 'Estes são os 8 que ficam mais cheios.' : 'Começamos pelo que fica mais cheio.'}` : 'Para esse público, o encontro em pé é o caminho. O Hub confirma a lotação.') : n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.';
+  $('s-tit').textContent = sim.todos ? 'Todos os formatos' : `Formatos para ${n > 180 ? 'mais de 180' : n} pessoas`; $('s-tit').parentElement.hidden = false;
+  $('s-grade').replaceChildren(...(sim.todos ? list : list.slice(0, 8)).map(({ r, l }) => {
+    const f = l.photos[0], pic = f ? el('img', { src: `assets/${f[0]}`, alt: '', loading: 'lazy' }) : el('span', { className: 'mini', innerHTML: planSVG(r, l) }); if (!f) pic.setAttribute('aria-hidden', 'true');
+    const b = el('button', { type: 'button' }, pic, el('b', { textContent: l.name }), el('span', { textContent: `${SALAS[r]}, ${seatLabel(l)}` }), el('small', { textContent: fitText(l) }));
+    b.dataset.k = `${r}-${l.id}`; b.onclick = () => { pick(r, l.id); $('s-planta').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }; return b;
+  }));
+  $('s-planta').hidden = $('s-tit').hidden = !list.length;
+  if (!keep && list.length) pick(list[0].r, list[0].l.id); else drawLayout();
+}
+$('s-faixas').append(...FAIXAS.map(([a, t, b]) => { const x = el('button', { type: 'button', textContent: t }); x.dataset.a = a === 10 ? 0 : a - 4; x.dataset.b = b; x.onclick = () => { sim.n = b; sim.todos = false; todos(); simulate(); }; return x; }));
+$('s-tipos').append(...TIPOS.map(([id, t]) => { const x = el('button', { type: 'button', textContent: t }); x.dataset.t = id; x.onclick = () => { sim.tipo = id; sim.todos = false; todos(); simulate(); }; return x; }));
+const todos = () => { $('s-todos').setAttribute('aria-pressed', sim.todos); $('s-todos').textContent = sim.todos ? 'Voltar aos que servem' : 'Ver todos os formatos'; };
+$('s-n').oninput = () => { sim.n = +$('s-n').value; sim.todos = false; todos(); simulate(); };
+$('s-todos').onclick = () => { sim.todos = !sim.todos; todos(); simulate(sim.todos); };
+$('l3d').onclick = () => { const r = room, id = chosen[r]; open3D(r === 'recepcao' ? 'salao' : r, () => { if (r === 'plenaria') tab = 'layouts'; tour.setLayout(r, id); panel(); photo(); }); };
+$('lpedir').onclick = () => {
+  $('f-sala').value = room; fillLayouts(); $('f-layout').value = chosen[room]; $('f-pessoas').value = sim.n; const t = TIPOS.find(v => v[0] === sim.tipo); if (t[2]) $('f-tipo').value = t[2]; brief();
+  $('pedido').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); $('f-data').focus({ preventScroll: true });
+};
+simulate();
 
 /* ---------- eventos ---------- */
-$('trilho').append(...EVENTS.map(e => {
-  const art = el('div', { className: 'arte' + (e.photo ? '' : ` tom ${e.tone}`) }, el('img', { src: e.photo || 'assets/simbolo.png', alt: e.photo ? `${e.title}, ${e.date}` : '', loading: 'lazy' }));
-  if (e.more) {
-    const all = [e.photo, ...e.more], img = art.firstChild, n = el('span', { textContent: `1 de ${all.length}` }); let k = 0; n.setAttribute('aria-live', 'polite');
-    const go = d => { k = (k + d + all.length) % all.length; img.src = all[k]; img.alt = `${e.title}, foto ${k + 1}`; n.textContent = `${k + 1} de ${all.length}`; };
-    const b = (t, d, l) => { const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-label', `${l} de ${e.title}`); x.onclick = () => go(d); return x; };
-    art.append(el('div', { className: 'fotos' }, b('←', -1, 'Foto anterior'), n, b('→', 1, 'Próxima foto')));
-  }
-  return el('article', { className: e.wide ? 'wide' : '' }, art, el('span', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
+let parado = reduced, film = 0; const cine = $('cine');
+function showFilm(i) { film = i; const f = FILMS[i]; cine.poster = f.poster; cine.src = f.src; cine.setAttribute('aria-label', `Cenas do evento ${f.name}`); press($('cine-op'), 'i', String(i)); if (!parado && cine.dataset.on) cine.play().catch(() => {}); }
+$('cine-op').append(...FILMS.map((f, i) => { const b = el('button', { type: 'button', textContent: f.name }); b.dataset.i = i; b.onclick = () => { cine.dataset.on = 1; showFilm(i); }; return b; })); showFilm(0);
+new IntersectionObserver(([e]) => { if (e.isIntersecting) { cine.dataset.on = 1; if (!parado) cine.play().catch(() => {}); } else { delete cine.dataset.on; cine.pause(); } }, { threshold: 0.25 }).observe(cine);
+const decks = [];
+$('cartoes').append(...EVENTS.map(e => {
+  const all = [e.photo, ...(e.more || [])], imgs = all.map((src, i) => el('img', { src, alt: i ? '' : `${e.title}, ${e.date}`, loading: 'lazy', className: i ? '' : 'on' })), n = el('span', { textContent: `1 de ${all.length}` }), art = el('div', { className: 'arte' }, ...imgs); let k = 0;
+  const go = d => { imgs[k].classList.remove('on'); imgs[k].alt = ''; k = (k + d + all.length) % all.length; imgs[k].classList.add('on'); imgs[k].alt = `${e.title}, foto ${k + 1}`; n.textContent = `${k + 1} de ${all.length}`; }, deck = { go, hold: false };
+  const b = (t, d, l) => { const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-label', `${l} de ${e.title}`); x.onclick = () => { deck.hold = true; go(d); }; return x; };
+  art.append(el('div', { className: 'fotos' }, b('←', -1, 'Foto anterior'), n, b('→', 1, 'Próxima foto'))); new IntersectionObserver(([v]) => { deck.seen = v.isIntersecting; }).observe(art); decks.push(deck);
+  return el('article', {}, art, el('span', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
 }));
-const slide = d => $('trilho').scrollBy({ left: d * 340, behavior: reduced ? 'auto' : 'smooth' });
-$('ant').onclick = () => slide(-1); $('prox').onclick = () => slide(1);
-$('trilho').onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); slide(e.key === 'ArrowRight' ? 1 : -1); } };
-$('ev3d').onclick = () => open3D('eventos', () => { tab = 'eventos'; panel(); });
+let turnD = 0; setInterval(() => { if (parado || document.hidden || body.classList.contains('passeio')) return; const d = decks[turnD++ % decks.length]; if (d.seen && !d.hold) d.go(1); }, 1700);
+const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
+$('pausa').onclick = () => { parado = !parado; decks.forEach(d => d.hold = false); pausa(); if (parado) cine.pause(); else cine.play().catch(() => {}); }; pausa();
+$('ev3d').onclick = () => open3D('eventos', () => { tab = 'eventos'; panel(); photo(); });
 
 /* ---------- pedido ---------- */
 function fillLayouts() { const s = $('f-layout'), keep = s.value; s.replaceChildren(...LAYOUTS[$('f-sala').value].map(l => el('option', { value: l.id, textContent: `${l.name}, ${seatLabel(l)}` }))); if ([...s.options].some(o => o.value === keep)) s.value = keep; }
 function brief() {
   const r = $('f-sala').value, n = +$('f-pessoas').value || 0, l = LAYOUTS[r].find(v => v.id === $('f-layout').value) || LAYOUTS[r][0], fits = LAYOUTS[r].filter(v => v.seats >= n), rn = $('f-sala').selectedOptions[0].textContent;
-  $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : !l.seats ? `No coquetel o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras da ${rn === 'Auditório' ? 'sala' : 'plenária'} chega a ${n} lugares.${r === 'plenaria' ? ' Veja o auditório.' : ' Consulte o Hub.'}`;
+  $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
   const d = $('f-data').value.split('-'), lines = ['Olá, quero fazer um evento no ALL IN HUB.', `Evento: ${$('f-tipo').value}`, `Sala: ${rn}, layout ${l.name}`, `Pessoas: ${n || 'a definir'}`, `Data: ${d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : 'a definir'}`];
   if ($('f-nome').value.trim()) lines.push(`Contato: ${$('f-nome').value.trim()}`); if ($('f-obs').value.trim()) lines.push(`Observações: ${$('f-obs').value.trim()}`);
   $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -67,8 +100,7 @@ if (CONTACT.instagram && !CONTACT.whatsapp) $('links').append(el('a', { classNam
 if (CONTACT.email) $('onde').after(el('a', { href: `mailto:${CONTACT.email}`, textContent: CONTACT.email, style: 'color:#fff' }));
 if (CONTACT.endereco) $('onde').replaceChildren(el('a', { href: CONTACT.mapa, textContent: `${CONTACT.endereco}, Manaus, Amazonas`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
 // distâncias em linha reta a partir do Arena Mall
-$('pontos').append(...PLACES.map(([name, note, d, x, y], i) => { const m = el('span', { className: 'pt', textContent: i + 1 }); m.setAttribute('aria-hidden', 'true'); if (x !== null) { m.style.left = x + '%'; m.style.top = y + '%'; $('mapa-rua').append(m); }
-  const li = el('li', {}, el('span', { className: 'n', textContent: x === null ? '' : i + 1 }), el('span', {}, el('b', { textContent: name }), el('small', { textContent: note })), el('span', { className: 'dist', textContent: d })); li.onpointerenter = () => m.classList.add('on'); li.onpointerleave = () => m.classList.remove('on'); return li; }));
+$('pontos').append(...PLACES.map(([name, note, d]) => el('li', {}, el('span', {}, el('b', { textContent: name }), el('small', { textContent: note })), el('span', { className: 'dist', textContent: d }))));
 $('ir-maps').href = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT.lat},${CONTACT.lng}`; $('ir-waze').href = `https://waze.com/ul?ll=${CONTACT.lat},${CONTACT.lng}&navigate=yes`; $('ver-maps').href = CONTACT.mapa;
 fillLayouts(); brief();
 $('form').addEventListener('input', e => { if (e.target.id === 'f-sala') fillLayouts(); brief(); }); $('form').addEventListener('submit', e => e.preventDefault());
@@ -76,48 +108,51 @@ $('copiar').onclick = async () => { try { await navigator.clipboard.writeText($(
 
 const topo = () => $('topo').classList.toggle('solid', scrollY > innerHeight * 0.7); addEventListener('scroll', topo, { passive: true }); topo();
 
+// marca no menu a seção que está na tela
+{ const links = document.querySelectorAll('#menu a, #base a'), io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.toggleAttribute('data-on', a.hash === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50%' }); document.querySelectorAll('main > section').forEach(x => io.observe(x)); }
+
 /* ---------- passeio 3D ---------- */
 let tour = null, tab = 'eventos', here = 'recepcao', ev = 0, pending = null, raf = 0, back = null;
-const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria', 'Plenária'], ['estudio', 'Estúdio']];
-const FREE = ['auditorio', 'plenaria', 'estudio'];
+const NAV = [['recepcao', 'Recepção'], ['auditorio', 'Auditório'], ['plenaria', 'Plenária']];
+const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg'], cafe: ['espaco-cafe.jpg'],
-  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'], estudio: ['foto-estudio-1.jpg', 'foto-estudio-2.jpg'],
-  hall: ['espaco-coworking.jpg'], coworking: ['espaco-coworking.jpg'], reuniao: ['espaco-reuniao.jpg'], escritorios: ['espaco-sala.jpg'],
+  auditorio: ['evento-imersao-club-4.jpg', 'evento-imersao-club-3.jpg', 'foto-auditorio-palco.jpg', 'evento-food-summit-2.jpg', 'espaco-auditorio.jpg'], plenaria: ['foto-plenaria.jpg', 'espaco-plenaria.jpg'],
 };
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
-const PASS = 'Aqui é só passagem. Escolha auditório, plenária ou estúdio para andar livre.';
-const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária', hall: 'Hall da plenária', estudio: 'Estúdio de podcast', reuniao: 'Sala de reunião', coworking: 'Coworking', escritorios: 'Escritórios' };
+const PASS = 'Aqui é só passagem. Escolha auditório ou plenária para andar livre.';
+const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária' }; // o resto do andar de cima é só passagem
 $('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
 function layoutPanel(r) {
   const l = layoutOf(r), list = el('div', { className: 'lista' });
-  list.append(...LAYOUTS[r].map(o => btn(o.name, () => { chosen[r] = o.id; tour.setLayout(r, o.id); panel(); if (r === room) drawLayout(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
+  list.append(...LAYOUTS[r].map(o => btn(o.name, () => { chosen[r] = o.id; tour.setLayout(r, o.id); if (r === 'recepcao' && tour.state().view === 'andar') tour.goTo('salao'); panel(); shot = 0; photo(); if (r === room) drawLayout(); $('painel').querySelector('.lista [aria-pressed=true]').focus(); }, o.id === l.id)));
   return [el('h3', { textContent: `${l.name}, ${seatLabel(l)}` }), el('p', { textContent: l.use }), list];
 }
 function panel() {
   const p = $('painel');
-  if (here === 'recepcao') p.replaceChildren(el('p', { textContent: 'O auditório fica à esquerda. A plenária e o estúdio ficam no andar de cima.' }), el('div', { className: 'lista' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria')), btn('Ir ao estúdio', () => tour.goTo('estudio'))));
+  if (here === 'recepcao') p.replaceChildren(el('h3', { textContent: 'Boas-vindas ao Hub' }), el('p', { textContent: 'O auditório fica à esquerda e a plenária no andar de cima.' }), el('div', { className: 'lista ir2' }, btn('Entrar no auditório', () => tour.goTo('auditorio')), btn('Subir à plenária', () => tour.goTo('plenaria'))), ...layoutPanel('recepcao'));
   else if (here === 'auditorio') p.replaceChildren(...layoutPanel('auditorio'));
   else if (here === 'plenaria') {
-    const tabs = el('div', { className: 'abas' }, btn('Eventos', () => { tab = 'eventos'; panel(); tour.goTo('eventos'); }, tab === 'eventos'), btn('Layouts', () => { tab = 'layouts'; panel(); tour.goTo('plenaria'); }, tab === 'layouts'));
+    const tabs = el('div', { className: 'abas' }, btn('Eventos', () => { tab = 'eventos'; panel(); photo(); tour.goTo('eventos'); }, tab === 'eventos'), btn('Layouts', () => { tab = 'layouts'; panel(); photo(); tour.goTo('plenaria'); }, tab === 'layouts'));
     const e = EVENTS[ev]; p.replaceChildren(tabs, ...(tab === 'layouts' ? layoutPanel('plenaria') : [el('p', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }), el('div', { className: 'pn' }, btn('←', () => tour.setEvent(ev - 1), undefined, 'Evento anterior'), btn('→', () => tour.setEvent(ev + 1), undefined, 'Próximo evento'))]));
   } else p.replaceChildren();
 }
-function onRoom(r) { if (r === 'rua') return; if (FREE.includes(r) && !FREE.includes(here)) hint(WALK); here = r; $('hud').classList.toggle('livre', FREE.includes(r)); shot = 0; photo(); $('sala').textContent = TITLES[r]; $('ir').querySelectorAll('button').forEach(b => { b.setAttribute('aria-current', b.dataset.id === r); if (b.dataset.id === r) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); panel(); }
+function onRoom(r) { if (r === 'rua') return; if (FREE.includes(r) && !FREE.includes(here)) hint(WALK); here = r; $('hud').classList.toggle('livre', VISTAS.includes(r)); $('hud').classList.toggle('passagem', !FREE.includes(r)); shot = 0; photo(); $('sala').textContent = TITLES[r] || 'Andar de cima'; $('ir').querySelectorAll('button').forEach(b => { b.setAttribute('aria-current', b.dataset.id === r); if (b.dataset.id === r) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); panel(); }
 // foto do ambiente, sempre ao lado do 3D
 let shot = 0;
 function photo() {
-  const list = PHOTOS[here] || PHOTOS.recepcao, n = list.length, name = TITLES[here]; shot = (shot + n) % n;
-  $('foto-img').src = `assets/${list[shot]}`; $('foto-img').alt = `${name} do ALL IN HUB`; $('foto-nome').textContent = n > 1 ? `Foto ${shot + 1} de ${n}` : 'Foto do ambiente';
+  const own = LAYOUTS[here] ? layoutOf(here).photos : [], list = [...own, ...(PHOTOS[here] || PHOTOS.recepcao).filter(p => !own.some(o => o[0] === p)).map(p => [p, ''])], n = list.length, name = TITLES[here] || 'Recepção'; shot = (shot + n) % n;
+  $('foto').hidden = here === 'plenaria' && tab === 'eventos'; // as fotos já estão nas telas
+  $('foto-img').src = `assets/${list[shot][0]}`; $('foto-img').alt = list[shot][1] || `${name} do ALL IN HUB`; $('foto-nome').textContent = n > 1 ? `Foto ${shot + 1} de ${n}` : 'Foto do ambiente';
   $('foto-ant').hidden = $('foto-prox').hidden = n < 2;
 }
 $('foto-ant').onclick = () => { shot--; photo(); }; $('foto-prox').onclick = () => { shot++; photo(); };
 function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
 $('foto-abrir').onclick = () => zoom(!$('foto').classList.contains('grande')); $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
 // visões da sala
-const VHINT = { andar: WALK, cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque na sala para descer.' : 'Arraste ou use os botões para girar. Clique na sala para descer.', pano: 'Arraste para olhar em volta.' };
-$('visao').querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === tour.state().view) return; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v]); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); });
+const VHINT = { cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque em uma sala para descer.' : 'Arraste ou use os botões para girar. Clique em uma sala para descer.', pano: 'Arraste para olhar em volta.' };
+$('visao').querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === tour.state().view) return; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v] || (FREE.includes(here) ? WALK : PASS)); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); });
 $('giro').querySelectorAll('button').forEach(b => b.onclick = () => tour.turn(b.dataset.g * Math.PI / 6));
 // parte da tela sem painéis, em frações: esquerda, topo, direita, base
 function area() {
@@ -128,13 +163,13 @@ function area() {
 function onView(v) { press($('visao'), 'v', v); $('hud').classList.toggle('vista', v !== 'andar'); }
 let hintT; function hint(text) { const d = $('dica'); clearTimeout(hintT); if (!text) { d.classList.add('off'); return; } d.textContent = text; d.classList.remove('off'); hintT = setTimeout(() => d.classList.add('off'), 7000); }
 function open3D(place = 'recepcao', then) {
-  if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
+  if (!tour) { pending = [place, then]; scrollTo({ top: 0 }); $('cargatxt').textContent = failed ? 'Este navegador não abriu o 3D. As fotos e o simulador continuam abaixo.' : 'Quase lá. Você entra assim que o prédio terminar de montar.'; return; }
   back = document.activeElement; const y = scrollY; body.dataset.y = y; const show = () => { $('hud').hidden = false; hint(FREE.includes(here) ? WALK : PASS); zoom(false); $('sair').focus({ preventScroll: true }); cancelAnimationFrame(raf); map(); then?.(); };
   if (place === 'recepcao' && !reduced && scrollY < 80) { body.classList.add('passeio'); tour.enter(place, show); }
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); cancelAnimationFrame(raf); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('entrar').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
+$('entrar').onclick = $('tour-topo').onclick = () => open3D(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // mapa do andar
@@ -167,6 +202,6 @@ async function load() {
     tour = await createTour($('cena'), { events: EVENTS, reduced, onRoom, onView, area, onBlocked: () => hint(PASS), onEvent: i => { ev = i; if (here === 'plenaria') panel(); }, onReady: () => { progress(100); body.classList.add('pronto'); $('entrar').disabled = false; $('cargatxt').textContent = ''; } });
     window.hub = tour; if (root.classList.contains('intro')) { $('ab-txt').textContent = 'Tudo pronto'; await filme(); if (root.classList.contains('intro')) { open3D(); root.classList.remove('intro'); } }
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e plantas continuam abaixo.'; $('entrar').hidden = true; }
+  } catch (err) { failed = true; root.classList.remove('intro'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o simulador continuam abaixo.'; $('entrar').hidden = true; }
 }
 load();
