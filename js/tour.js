@@ -247,7 +247,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     const raw = now - last, dt = Math.min(0.2, raw / 1000); last = now;
     if (mode === 'fora') rua.pose(cam);
     else if (fly) { // do quadro do vídeo até a recepção
-      fly.t = Math.min(1, fly.t + Math.min(dt, 0.12) * passo / fly.d); voo = ease(fly.t); lens(); cam.position.copy(fly.c.getPoint(voo)); cam.quaternion.slerpQuaternions(fly.a, fly.b, ease(clamp(voo * 1.25, 0, 1))); const g = ease(clamp((voo - 0.72) / 0.28, 0, 1)); if (g) cam.quaternion.slerp(fly.e, g);
+      fly.t = Math.min(1, fly.t + Math.min(dt, 0.2) * passo / fly.d); voo = ease(fly.t); lens(); cam.position.copy(fly.c.getPoint(voo)); cam.quaternion.slerpQuaternions(fly.a, fly.b, ease(clamp(voo * 1.25, 0, 1))); const g = ease(clamp((voo - 0.72) / 0.28, 0, 1)); if (g) cam.quaternion.slerp(fly.e, g);
       rua.fade(clamp((voo - 0.3) / 0.35, 0, 1)); B.doors.forEach(d => { d.p.rotation.y = -d.s * ease(clamp((voo - 0.5) * 4, 0, 1)) * 1.45; }); if (fly.t === 1) { const cb = fly.done; fly = null; voo = 0; cb(); } }
     else if (view !== 'andar') viewTick(dt);
     else { tick(dt); visible(); }
@@ -261,7 +261,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     const p = PLACES[place]; size(); const start = () => { mode = 'dentro'; lens(); goTo(place, true); room = null; visible(); done(); };
     if (reduced || place !== 'recepcao') { start(); return; }
     mode = 'voo'; voo = 0; rua.pose(cam); lens(); visible(); light('recepcao'); const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, p0 = cam.position.clone();
-    fly = { t: 0, d: 6.5, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, EYE, f.z], [f.x + Math.sin(f.yaw), EYE + 0.02, f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, EYE, f.z)], false, 'centripetal') };
+    fly = { t: 0, d: 3.2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, EYE, f.z], [f.x + Math.sin(f.yaw), EYE + 0.02, f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, EYE, f.z)], false, 'centripetal') };
   }
   function leave() { view = 'andar'; onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 

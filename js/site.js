@@ -27,17 +27,19 @@ const TIPOS = [['', 'Qualquer encontro'], ['palestra', 'Palestra ou convenção'
 const sim = { on: false, n: 80, tipo: '', auto: true }; // on: a pessoa já mexeu, então a lista mostra só o que serve; auto: a sala acompanha a régua até alguém escolher um formato
 const standing = l => !l.seats && !l.label;
 const matches = r => LAYOUTS[r].filter(l => (!sim.tipo || l.tags.includes(sim.tipo)) && (l.seats >= sim.n || (standing(l) && (sim.tipo === 'coquetel' || !sim.tipo)))).sort((a, b) => (standing(a) - standing(b)) || a.seats - b.seats);
-const simBox = el('div', { className: 'sim' }), simN = el('input', { type: 'range', min: 10, max: 200, step: 5, value: sim.n, id: 'sim-n' }), simQ = el('input', { type: 'number', min: 1, max: 999, inputMode: 'numeric', placeholder: '80' }), simOut = el('label', {}, el('span', { textContent: 'Quantas pessoas?' }), simQ), simT = el('select', {}, ...TIPOS.map(([v, t]) => el('option', { value: v, textContent: t }))), simRes = el('div', { className: 'res' });
+const MAX = 180, limite = i => { if (+i.value > MAX) i.value = MAX; }; // público máximo do Hub
+$('f-pessoas').addEventListener('input', e => limite(e.target), true);
+const simBox = el('div', { className: 'sim' }), simN = el('input', { type: 'range', min: 10, max: MAX, step: 5, value: sim.n, id: 'sim-n' }), simQ = el('input', { type: 'number', min: 1, max: MAX, inputMode: 'numeric', placeholder: '80' }), simOut = el('label', {}, el('span', { textContent: 'Quantas pessoas?' }), simQ), simT = el('select', {}, ...TIPOS.map(([v, t]) => el('option', { value: v, textContent: t }))), simRes = el('div', { className: 'res' });
 simT.setAttribute('aria-label', 'Tipo de encontro'); simBox.append(simOut, simT, simN);
 let simD = 0;
-function simShow() { if (document.activeElement !== simQ) simQ.value = sim.on ? sim.n : ''; const v = Math.min(200, Math.max(10, sim.n)); simN.value = v; simN.setAttribute('aria-valuetext', `${sim.n} pessoas`); simN.style.setProperty('--v', (v - 10) / 190 * 100 + '%'); }
+function simShow() { if (document.activeElement !== simQ) simQ.value = sim.on ? sim.n : ''; const v = Math.min(MAX, Math.max(10, sim.n)); simN.value = v; simN.setAttribute('aria-valuetext', `${sim.n} pessoas`); simN.style.setProperty('--v', (v - 10) / (MAX - 10) * 100 + '%'); }
 function simulate() {
   sim.on = true; sim.tipo = simT.value; simShow(); const r = here, list = matches(r);
   if (list.length && list[0].id !== chosen[r] && (sim.auto || !list.some(l => l.id === chosen[r]))) { sim.auto = true; chosen[r] = list[0].id; clearTimeout(simD); simD = setTimeout(() => { tour.setLayout(r, chosen[r]); shot = 0; photo(); }, 160); }
   simRes.replaceChildren(...results(r));
 }
 simN.setAttribute('aria-label', 'Régua do número de pessoas'); simN.oninput = () => { sim.n = +simN.value; simulate(); }; simT.onchange = simulate; simShow();
-simQ.oninput = () => { const n = Math.floor(+simQ.value); if (n > 0) { sim.n = Math.min(n, 999); simulate(); } }; simQ.onblur = simShow;
+simQ.oninput = () => { limite(simQ); const n = Math.floor(+simQ.value); if (n > 0) { sim.n = n; simulate(); } }; simQ.onblur = simShow;
 function toOrder(r) {
   close3D(); $('f-sala').value = r; fillLayouts(); $('f-layout').value = chosen[r]; if (sim.on) $('f-pessoas').value = sim.n; if (sim.tipo) $('f-tipo').value = simT.selectedOptions[0].textContent; brief();
   $('pedido').scrollIntoView({ behavior: 'instant' }); $('f-data').focus({ preventScroll: true });
@@ -179,7 +181,7 @@ let failed = false; const root = document.documentElement, progress = p => { $('
 if (root.classList.contains('intro')) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }
 // o voo para em cima do Hub, as boas-vindas aparecem e o mesmo quadro vira 3D e entra pela porta
 let boas = 0;
-function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1800 : 3000); entrar(); }
+function chegar() { if (!root.classList.contains('intro')) return; root.classList.add('chegou', 'entrando'); root.classList.remove('intro'); $('filme').pause(); boas = performance.now() + (reduced ? 1200 : 1100); entrar(); }
 function entrar() {
   if (!root.classList.contains('entrando')) return; if (failed) return ficar(); const falta = boas - performance.now(); if (!tour || falta > 0) return void setTimeout(entrar, Math.max(120, tour ? falta : 0));
   open3D('recepcao', () => root.classList.remove('entrando', 'chegou'));
@@ -189,7 +191,7 @@ $('pular').onclick = () => { if (body.classList.contains('passeio')) close3D(); 
 if (root.classList.contains('intro')) {
   const v = $('filme'); v.onended = chegar; v.onerror = chegar;
   // sem vídeo, ou com ele travado, a página abre do mesmo jeito
-  let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.currentTime === t && !document.hidden)) chegar(); t = v.currentTime; }, 2500);
+  let t = -1; const vigia = setInterval(() => { if (!root.classList.contains('intro')) return clearInterval(vigia); if (v.dataset.parado || v.ended || v.error || (v.currentTime === t && !document.hidden)) chegar(); t = v.currentTime; }, 1500);
 }
 async function load() {
   try {

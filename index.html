@@ -6,8 +6,13 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e o mesmo quadro vira 3D e entra pela porta da frente. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261230d">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230d","./js/data.js":"./js/data.js?v=20261230d","./js/kit.js":"./js/kit.js?v=20261230d","./js/building.js":"./js/building.js?v=20261230d","./js/tour.js":"./js/tour.js?v=20261230d","./js/facade.js":"./js/facade.js?v=20261230d"}}</script>
+<link rel="stylesheet" href="css/site.css?v=20261230e">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230e","./js/data.js":"./js/data.js?v=20261230e","./js/kit.js":"./js/kit.js?v=20261230e","./js/building.js":"./js/building.js?v=20261230e","./js/tour.js":"./js/tour.js?v=20261230e","./js/facade.js":"./js/facade.js?v=20261230e"}}</script>
+<link rel="modulepreload" href="./js/tour.js?v=20261230e">
+<link rel="modulepreload" href="./js/kit.js?v=20261230e">
+<link rel="modulepreload" href="./js/building.js?v=20261230e">
+<link rel="modulepreload" href="./js/layouts.js?v=20261230e">
+<link rel="modulepreload" href="./js/facade.js?v=20261230e">
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -17,7 +22,7 @@
     // voo da Arena da Amazônia até a porta do Hub; só carrega para quem entra pela abertura
     if (document.documentElement.classList.contains('intro')) { const v = document.getElementById('filme'); v.muted = true;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg'; v.dataset.parado = 1; }
-      else { v.poster = 'assets/abertura-inicio.jpg'; v.src = innerWidth < innerHeight ? 'assets/abertura-celular.mp4' : 'assets/abertura.mp4'; v.play().catch(() => { v.dataset.parado = 1; v.poster = 'assets/fachada-noite.jpg'; v.removeAttribute('src'); v.load(); }); } }
+      else { v.poster = 'assets/abertura-inicio.jpg'; v.src = innerWidth < innerHeight ? 'assets/abertura-celular.mp4' : 'assets/abertura.mp4'; v.defaultPlaybackRate = v.playbackRate = 2; v.play().catch(() => { v.dataset.parado = 1; v.poster = 'assets/fachada-noite.jpg'; v.removeAttribute('src'); v.load(); }); } }
   </script>
   <div class="anel" id="anel" role="status" aria-label="Carregando"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle id="ab-anel" cx="50" cy="50" r="47" pathLength="100"/></svg><img src="assets/simbolo.png" alt="" width="600" height="341"></div>
 </div>
@@ -125,7 +130,7 @@
       <form id="form">
         <label>Tipo de evento<select id="f-tipo"><option>Palestra ou convenção</option><option>Treinamento ou curso</option><option>Lançamento</option><option>Reunião ou conselho</option><option>Jantar ou premiação</option><option>Coquetel</option><option>Dinâmica em grupo</option></select></label>
         <label>Sala<select id="f-sala"><option value="auditorio">Auditório</option><option value="plenaria">Plenária</option><option value="recepcao">Recepção</option></select></label>
-        <label>Pessoas<input id="f-pessoas" type="number" inputmode="numeric" min="1" max="500" value="80"></label>
+        <label>Pessoas<input id="f-pessoas" type="number" inputmode="numeric" min="1" max="180" value="80"></label>
         <label>Layout<select id="f-layout"></select></label>
         <label>Data desejada<input id="f-data" type="date"></label>
         <label>Seu nome ou empresa<input id="f-nome" type="text" autocomplete="organization"></label>
@@ -141,7 +146,7 @@
 
 <nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#local">Chegar</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261230d"></script>
+<script type="module" src="js/site.js?v=20261230e"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

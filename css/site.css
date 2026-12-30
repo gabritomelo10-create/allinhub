@@ -42,8 +42,8 @@ button{cursor:pointer}
 .entrando .hero-text .carga{visibility:visible!important}
 h1 span{display:inline-block;overflow:hidden;padding:.08em .03em .12em 0;margin-bottom:-.2em;vertical-align:top}
 h1 i{display:block;font-style:normal}
-.chegou h1 i{animation:sobe .95s cubic-bezier(.16,.8,.24,1) both}
-.chegou h1 span:nth-child(1) i{animation-delay:.25s}.chegou h1 span:nth-child(2) i{animation-delay:.5s}.chegou h1 span:nth-child(3) i{animation-delay:.75s}.chegou h1 span:nth-child(4) i{animation-delay:1s}
+.chegou h1 i{animation:sobe .6s cubic-bezier(.16,.8,.24,1) both}
+.chegou h1 span:nth-child(1) i{animation-delay:0s}.chegou h1 span:nth-child(2) i{animation-delay:.1s}.chegou h1 span:nth-child(3) i{animation-delay:.2s}.chegou h1 span:nth-child(4) i{animation-delay:.3s}
 @keyframes sobe{from{transform:translateY(115%)}to{transform:none}}
 @keyframes surge{from{opacity:0}to{opacity:1}}
 
@@ -70,6 +70,9 @@ h1{font-size:clamp(34px,min(4.9vw,8.6vh),76px);line-height:1}
 
 .passeio{overflow:hidden}
 .passeio .top,.passeio .hero-text,.passeio .hero::after{opacity:0;pointer-events:none;visibility:hidden}
+/* as boas-vindas acompanham o começo da descida */
+.entrando .passeio .hero-text{z-index:51;visibility:visible;animation:some .5s 1s both}
+@keyframes some{from{opacity:1}to{opacity:0}}
 .passeio .stage{position:fixed;inset:0;z-index:50;background-color:#111;user-select:none;-webkit-user-select:none}
 .passeio .hero{z-index:50;overflow:visible}
 .passeio #cena{touch-action:none;cursor:grab}
