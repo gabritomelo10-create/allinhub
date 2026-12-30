@@ -61,6 +61,7 @@ export function build(art) {
 
   // banheiros, copa e depósito, conforme a planta: corredor à direita, louças à esquerda
   function vasoEm(b, x, y, z, ry) { const m = at(x, y, z, ry); b.box('paint', -0.19, 0.36, -0.34, 0.19, 0.78, -0.17, '#f6f5f1', m); b.slab('paint', 0, 0, 0.04, 0.24, 0.42, 0.36, 0.1, '#eeede8', m); b.slab('paint', 0, 0.36, 0.06, 0.37, 0.5, 0.05, 0.17, '#fbfaf7', m); b.slab('paint', 0, 0.41, 0.07, 0.25, 0.34, 0.004, 0.12, '#cfd6d6', m); }
+  function mictorioEm(b, x, y, z) { b.slab('paint', x, y + 0.42, z - 0.14, 0.3, 0.26, 0.5, 0.1, '#fbfaf7'); b.slab('paint', x, y + 0.921, z - 0.16, 0.2, 0.16, 0.003, 0.07, '#c9d2d2'); }
   function cubaEm(b, x, y, z, r = 0.19) { b.cyl('paint', x, y, z, y + 0.1, r * 0.8, '#fbfaf7', undefined, r, 28); b.cyl('paint', x, y + 0.1, z, y + 0.104, r * 0.82, '#c9d2d2', undefined, r * 0.82, 28); }
   function torneiraEm(b, x, y, z, s) { b.rod('metal', [x, y, z], [x, y + 0.24, z], 0.013, '#c9a566'); b.rod('metal', [x, y + 0.24, z], [x + s * 0.15, y + 0.22, z], 0.011, '#c9a566'); }
   function banheiros() {
@@ -75,21 +76,32 @@ export function build(art) {
     b0.box('woodT', 1.51, 0.5, 2.0, X, 0.8, 4.3); b0.box('marble', 1.51, 0.8, 1.98, X + 0.03, 0.84, 4.32); b0.box('metal', 1.512, 1.15, 2.1, 1.525, 2.05, 4.2, '#b9c6ca'); led(b0, 1.515, 2.06, 2.1, 1.54, 2.09, 4.2); led(b0, 1.515, 1.11, 2.1, 1.54, 1.14, 4.2);
     for (let i = 0; i < 4; i++) { const z = 2.32 + i * 0.57; cuba(1.76, 0.84, z); torneira(1.57, 0.84, z); }
     plant(b0, 1.76, 0.84, 4.2, 0.32);
-    // quatro cabines, de portas voltadas para a passagem do meio
-    for (const [a, c, p, s] of [[4.38, 5.88, 5.88, 1], [6.88, 8.36, 6.88, -1]]) {
-      wallZ(b0, 0, 1.0, a, c, W2, 0, CG, [], 0.04); wallZ(b0, 0, X, a, c, W2, 0, CG, [], 0.04); wallX(b0, 0, p, 0.06, X, W2, 0, CG, [[0.16, 0.86, 2.1], [1.1, 1.8, 2.1]], 0.04);
-      for (const x of [0.51, 1.45]) { vaso(x, s > 0 ? a + 0.45 : c - 0.45, s > 0 ? 0 : Math.PI); b0.box('tile', x - 0.42, 0, s > 0 ? a + 0.06 : c - 0.07, x + 0.42, 1.25, s > 0 ? a + 0.07 : c - 0.06); porta(x + 0.33, p - s * 0.03, s > 0 ? H + 0.45 : -H - 0.45); }
+    // masculino compartilhado: dois boxes à esquerda e três mictórios no fundo
+    const placaB = (t, z, w = 0.8) => sign(G.g0, picture(640, 128, (g, W2) => { g.fillStyle = '#0c5a30'; g.font = font(600, 74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W2 / 2, 66); }), X + 0.045, 1.72, z, w, w / 5, H, { alpha: true });
+    const M0 = 4.38, M1 = 6.82, F1 = 7.82, F2 = 8.82, F3 = 10.32, AZ = (z0, z1) => { b0.box('tile', 0.06, 0, z0 + 0.06, 0.07, 1.25, z1 - 0.06); };
+    wallZ(b0, 0, X, M0, M1, W2, 0, CG, [[4.5, 5.3, 2.1]], 0.04); porta(X, 5.28, H + 0.35, 0.76); AZ(M0, M1); placaB('Masculino', 5.85, 0.95);
+    for (const z of [5.24, 6.04]) wallX(b0, 0, z, 0.06, 1.15, W2, 0, 2.2, [], 0.02); wallZ(b0, 0, 1.15, M0 + 0.06, 6.04, W2, 0, 2.2, [[4.5, 5.12, 2.05], [5.32, 5.94, 2.05]], 0.02);
+    for (const z of [4.82, 5.64]) { vaso(0.4, z, H); porta(1.15, z + 0.3, H + 0.45, 0.58); }
+    wallX(b0, 0, M1, 0.06, X, W2, 0, CG, [], 0.04); b0.box('tile', 0.06, 0, M1 - 0.052, X - 0.04, 1.5, M1 - 0.04); for (const x of [0.4, 1.0, 1.6]) mictorioEm(b0, x, 0, M1 - 0.05); for (const x of [0.7, 1.3]) b0.box('metal', x - 0.01, 0.45, M1 - 0.45, x + 0.01, 1.25, M1 - 0.05, '#c9cccd');
+    // três femininos individuais, cada um com vaso e pia; o último é mais largo, com barras de apoio
+    for (const [z0, z1, l] of [[M1, F1, 0.7], [F1, F2, 0.7], [F2, F3, 0.88]]) {
+      const largo = l > 0.8, zp = z0 + 0.12; wallZ(b0, 0, X, z0, z1, W2, 0, CG, [[zp, zp + l, 2.1]], 0.04); porta(X, zp + l - 0.02, H + 0.35, l - 0.04); wallX(b0, 0, z1, 0.06, X, W2, 0, CG, [], 0.04); AZ(z0, z1);
+      const zv = largo ? 9.75 : (z0 + z1) / 2; vaso(0.42, zv, H); const c0 = z1 - 0.36; b0.box('marble', 1.0, 0.76, c0, 1.6, 0.8, z1 - 0.04); cuba(1.3, 0.8, c0 + 0.16, 0.14); b0.box('metal', 1.02, 1.1, z1 - 0.05, 1.58, 1.9, z1 - 0.04, '#b9c6ca'); placaB('Feminino', largo ? z1 - 0.24 : z1 - 0.1, largo ? 0.42 : 0.15 + 0.2);
     }
-    // banheiro acessível
-    wallX(b0, 0, 8.36, 0.06, X, W2, 0, CG); wallX(b0, 0, 10.32, 0.06, X, W2, 0, CG); wallZ(b0, 0, X, 8.36, 10.32, W2, 0, CG, [[8.7, 9.6, 2.1]], 0.04); porta(X, 9.58, H + 0.35, 0.86);
-    vaso(0.42, 9.75, H); b0.box('tile', 0.06, 0, 8.42, 0.07, 1.25, 10.26); for (const q of [[[0.1, 0.75, 10.2], [0.95, 0.75, 10.2]], [[0.09, 0.75, 9.3], [0.75, 0.75, 9.3]]]) b0.rod('metal', ...q, 0.018, '#c9cccd');
-    b0.box('marble', 1.2, 0.76, 9.88, 1.85, 0.8, 10.26); cuba(1.52, 0.8, 10.06, 0.17); b0.box('metal', 1.25, 1.1, 10.25, 1.8, 1.9, 10.262, '#b9c6ca');
-    b0.add('paint', new THREE.RingGeometry(0.72, 0.75, 48), new THREE.Matrix4().makeRotationX(-H).setPosition(0.95, 0.012, 9.1), '#2d6da8'); // giro da cadeira de rodas
-    // apoio da equipe e depósito das cadeiras
+    for (const q of [[[0.1, 0.75, 10.2], [0.95, 0.75, 10.2]], [[0.09, 0.75, 9.3], [0.75, 0.75, 9.3]]]) b0.rod('metal', ...q, 0.018, '#c9cccd');
+    // camarim, com banheiro próprio
     wallX(b0, 0, 10.4, X, 3.14, W2, 0, CG, [[2.1, 3.0, 2.1]], 0.04); wallZ(b0, 0, 1.4, 10.4, 12.7, W2, 0, CG, [], 0.04); wallX(b0, 0, 11.25, 0.06, 1.4, W2, 0, CG, [], 0.04); wallX(b0, 0, 12.7, 0.06, 1.4, W2, 0, CG, [[0.6, 1.3, 2.1]], 0.04);
     vaso(0.45, 11.65, H); cuba(0.32, 0.78, 12.35, 0.17); b0.cyl('paint', 0.32, 0, 12.35, 0.78, 0.06, '#eeede8'); b0.box('metal', 0.1, 0, 10.5, 0.7, 1.5, 11.15, '#a9adaf');
-    b0.box('woodT', 1.46, 0.72, 10.5, 1.95, 0.76, 12.6); const c = F.chair(); for (const z of [11.1, 11.95]) place(b0, c, 2.3, 0, z, -H);
-    for (const z of [13.95, 14.6]) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) place(b0, c, 0.45 + i * 0.52, k * 0.13, z, Math.PI);
+    // penteadeira com espelho iluminado
+    b0.box('woodT', 1.46, 0.66, 10.5, 1.95, 0.76, 12.6); b0.box('metal', 1.445, 0.98, 10.6, 1.46, 1.9, 12.5, '#c3d0d4'); const c = F.chair(); for (const z of [11.1, 11.95]) place(b0, c, 2.3, 0, z, -H);
+    const luz = (y, z) => b0.add('warm', new THREE.SphereGeometry(0.035, 12, 8), at(1.485, y, z)); for (let i = 0; i < 9; i++) { luz(1.96, 10.6 + i * 0.2375); luz(0.92, 10.6 + i * 0.2375); } for (const y of [1.17, 1.44, 1.7]) { luz(y, 10.55); luz(y, 12.55); }
+    glow(G.g0, 1.47, 1.45, 11.55, 2.5, 1.7, [0, H], 0xffd9a0, 0.5, true);
+    // sofá, mesa de centro, arara de roupas e espelho de corpo inteiro
+    b0.slab('carpet', 1.75, 0.006, 13.95, 2.3, 1.5, 0.01, 0.1); const so = new Batch(); so.slab('soft', 0, 0.12, 0, 1.9, 0.78, 0.3, 0.16, '#a09a8f'); so.slab('soft', 0, 0.36, -0.3, 1.9, 0.2, 0.42, 0.09, '#8f8a80'); for (const q of [-0.68, 0.68]) so.slab('soft', q, 0.42, -0.1, 0.4, 0.16, 0.34, 0.07, '#2f7a45'); place(b0, so, 1.75, 0, 14.45, Math.PI);
+    b0.cyl('woodT', 1.75, 0.34, 13.55, 0.37, 0.27); b0.cyl('paint', 1.75, 0, 13.55, 0.34, 0.03, '#1c1d1f'); plant(b0, 2.85, 0, 14.6, 1.3);
+    for (const z of [13.05, 14.2]) { b0.rod('paint', [0.38, 0, z], [0.38, 1.65, z], 0.016, '#1c1d1f'); b0.rod('paint', [0.16, 0.02, z], [0.6, 0.02, z], 0.016, '#1c1d1f'); } b0.rod('paint', [0.38, 1.65, 13.05], [0.38, 1.65, 14.2], 0.016, '#1c1d1f');
+    ['#23262a', '#f1eee6', '#2f7a45', '#23262a', '#b9a98f', '#f1eee6', '#3c4a5c'].forEach((k, i) => b0.slab('soft', 0.38, 0.62 + (i % 3) * 0.08, 13.2 + i * 0.13, 0.42, 0.05, 0.94 - (i % 3) * 0.08, 0.02, k));
+    b0.box('metal', 3.115, 0.2, 12.9, 3.13, 1.95, 13.6, '#c3d0d4');
     for (const [z0, z1] of [[2.2, 4.2], [5.2, 7.4], [8.2, 10], [11, 13.4]]) led(nc, 2.5, CG - 0.035, z0, 2.56, CG - 0.02, z1, 'cool');
     glow(G.g0, 1.6, 1.62, 3.15, 2.4, 1.5, [0, H], 0xffd9a0, 0.4, true); ao(G.g0, 1.99, 1.98, 3.14, 10.36, 0.004, 0.35);
   }
@@ -154,11 +166,15 @@ export function build(art) {
   plant(b0, 13.2, 0, 0.5, 0.9, '#2a2b2e'); plant(b0, 14, 0, 0.6, 0.8, '#2a2b2e'); solid(0, 12.9, 0.1, 14.4, 1.2);
   bm.flush(lounge, M); G.g0.add(lounge);
   b0.box('glass', 18.39, 0, 1.3, 18.4, 0.95, 1.62); b0.cyl('metal', 18.4, 0, 0.16, 1.05, 0.09, '#a9a6a2');
-  // balcão da recepção
-  b0.box('stone', 18.95, 0.45, 2.75, 20.75, 1.08, 3.4); b0.box('paint', 19, 0, 2.8, 20.7, 0.45, 3.35, '#33353a'); for (let x = 19.3; x < 20.6; x += 0.35) b0.box('paint', x, 0.03, 2.79, x + 0.01, 0.43, 2.8, '#17181a');
-  b0.box('metal', 19.5, 1.2, 3.28, 20.05, 1.52, 3.3, '#d4d4d4'); b0.box('metal', 19.74, 1.08, 3.25, 19.81, 1.22, 3.33, '#c4c4c4'); place(b0, F.office(), 19.8, 0, 4, Math.PI); solid(0, 18.9, 2.7, 20.8, 3.45); solid(0, 19.5, 3.7, 20.1, 4.3);
-  // letreiro e painel
-  sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), 19.85, 2.05, 4.725, 2.1, 0.74, Math.PI, { alpha: true }); glow(G.g0, 19.85, 2.05, 4.73, 3, 1.8, [0, Math.PI], 0xffd9a0, 0.4, true);
+  // balcão da recepção, encostado no canto, com o letreiro centralizado atrás
+  { const x = 20.35, z = 3.68; // centro do balcão
+    b0.box('stone', x - 0.9, 0.45, z - 0.325, x + 0.9, 1.08, z + 0.325); b0.box('paint', x - 0.85, 0, z - 0.275, x + 0.85, 0.45, z + 0.275, '#33353a'); for (let u = -0.55; u < 0.8; u += 0.35) b0.box('paint', x + u, 0.03, z - 0.285, x + u + 0.01, 0.43, z - 0.275, '#17181a');
+    b0.box('metal', x - 0.35, 1.2, z + 0.2, x + 0.2, 1.52, z + 0.22, '#d4d4d4'); b0.box('metal', x - 0.11, 1.08, z + 0.17, x - 0.04, 1.22, z + 0.25, '#c4c4c4'); place(b0, F.office(), x - 0.05, 0, z + 0.7, Math.PI); solid(0, x - 0.95, z - 0.38, W, 4.75);
+    sign(G.g0, logo(art.white, 1, 'rgba(255,214,150,.95)'), x, 2.05, 4.725, 1.95, 0.686, Math.PI, { alpha: true }); glow(G.g0, x, 2.05, 4.73, 2.6, 1.8, [0, Math.PI], 0xffd9a0, 0.4, true); }
+  // treliça com folhagem e vasos, entre o balcão e a sala de espera
+  for (let z = 2.55; z <= 4.76; z += 0.44) b0.box('paint', 18.38, 0, z - 0.012, 18.41, 1.12, z + 0.012, '#1a1b1d'); for (const y of [0.05, 0.4, 0.75, 1.1]) b0.box('paint', 18.37, y, 2.54, 18.42, y + 0.025, 4.75, '#1a1b1d');
+  vines(b0, 18.28, 0.95, 2.6, 18.5, 1.32, 4.7, 250, 0.12); vines(b0, 18.3, 0.4, 2.65, 18.48, 0.95, 3.4, 80, 0.11); vines(b0, 18.3, 0.35, 3.8, 18.48, 0.9, 4.5, 80, 0.11); solid(0, 18.3, 2.5, 18.48, 4.8);
+  plant(b0, 17.95, 0, 4.4, 1.05, '#d8d3c9'); plant(b0, 18.85, 0, 4.4, 1.3, '#d8d3c9'); solid(0, 17.7, 4.15, 19.1, 4.7);
   // telão de LED entre as duas portas do auditório
   b0.box('paint', 10.47, 0.72, 4.68, 13.63, 2.56, 4.74, '#0a0b0c'); sign(G.g0, picture(2048, 1170, (g, w, h) => telaRecepcao(g, w, h, art)), 12.05, 1.64, 4.675, 3.08, 1.76, Math.PI); glow(G.g0, 12.05, 0.004, 4.0, 3.6, 1.5, [-H, 0], 0x5fe08a, 0.28, true);
   sign(G.g0, picture(512, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 78); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14; g.fillText('Auditório', w / 2, 66); }), 14.45, 2.62, 4.725, 1.2, 0.3, Math.PI, { alpha: true }).userData.go = 'auditorio';
@@ -255,7 +271,7 @@ export function build(art) {
   b1.box('wood', 0, Y, 0, 7.8, CU, 0.04);
   wallX(b1, 1, 10.62, 0, 13, ['wood', 'white'], Y, CU, [[6.55, 7.5, 2.2]]); wallZ(b1, 1, 7.88, 0, 10.6, ['wood', 'white'], Y, CU, [[0.12, 1.1, 2.25]]);
   b1.box('wood', 7.0, Y, 0.1, 7.8, Y + 2.2, 0.14); b1.box('metal', 7.15, Y + 0.85, 0.15, 7.17, Y + 1.35, 0.17, '#5a3d20');
-// porta da plenária para o corredor dos banheiros, aberta e encostada na parede
+  // porta da plenária para o corredor dos banheiros, aberta e encostada na parede
   for (const x of [6.52, 7.5]) b1.box('paint', x, Y, 10.54, x + 0.03, Y + 2.23, 10.7, '#8d5f35'); b1.box('paint', 6.52, Y + 2.2, 10.54, 7.53, Y + 2.23, 10.7, '#8d5f35');
   b1.box('wood', 7.56, Y, 10.69, 8.47, Y + 2.17, 10.72); b1.box('metal', 8.36, Y + 0.85, 10.73, 8.38, Y + 1.35, 10.75, '#5a3d20');
   const strip = (mat, f0, f1, y0, y1, z0, z1, bt = b1, n = 22) => { // peça curva entre dois arcos
@@ -386,7 +402,7 @@ export function build(art) {
       // cabines ao fundo; no masculino, uma delas vira dois mictórios
       wallZ(b1, 1, m, F0, D - 0.1, W2, Y, Y + 2.24, [], 0.025);
       for (const [q, a, c] of [[0, x0, m], [1, m, x1]]) {
-        const x = (a + c) / 2; if (!k && q) { for (const u of [-0.24, 0.24]) { b1.slab('paint', x + u, Y + 0.42, D - 0.24, 0.3, 0.26, 0.5, 0.1, '#fbfaf7'); b1.slab('paint', x + u, Y + 0.921, D - 0.26, 0.2, 0.16, 0.003, 0.07, '#c9d2d2'); } b1.box('metal', x - 0.01, Y + 0.45, D - 0.5, x + 0.01, Y + 1.25, D - 0.1, '#c9cccd'); solid(1, a, D - 0.45, c, D); continue; }
+        const x = (a + c) / 2; if (!k && q) { for (const u of [-0.24, 0.24]) mictorioEm(b1, x + u, Y, D - 0.1); b1.box('metal', x - 0.01, Y + 0.45, D - 0.5, x + 0.01, Y + 1.25, D - 0.1, '#c9cccd'); solid(1, a, D - 0.45, c, D); continue; }
         wallX(b1, 1, F0, a, c, W2, Y, Y + 2.24, [[x - 0.34, x + 0.34, 2.05]], 0.025); vasoEm(b1, x, Y, D - 0.5, Math.PI); solid(1, x - 0.24, D - 0.85, x + 0.24, D); b1.box('woodT', 0, 0.12, -0.015, 0.64, 2.0, 0.015, undefined, at(x - 0.33, Y, F0 + 0.03, -H + 0.35));
       }
     }

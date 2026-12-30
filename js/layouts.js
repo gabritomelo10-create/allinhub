@@ -124,11 +124,6 @@ const AUD = [
       const q = Math.min(falta, f.length); for (let j = 0; j < q; j++) seat(o, ...f[Math.floor(j * f.length / q)]); falta -= q;
     }
   } },
-  { id: 'passarela', tags: ['lancamento'], name: 'Passarela', use: 'Desfile e lançamento, com o público dos dois lados.', make(o, n) {
-    o.run.push([CX, 10.4, 0]); let c = 1, m = 9;
-    for (; c < 8; c++) { m = Math.ceil(n / 2 / c); if (m <= Math.min(9, c * 3 + 3)) break; }
-    for (let i = 0; i < c; i++) for (const z of centro(Math.min(9, m), 0.6, 10.15)) for (const s of [-1, 1]) seat(o, CX + s * (1.55 + i * 0.85), z, -s * Q);
-  } },
   { id: 'ilhas', tags: ['treino', 'dinamica'], name: 'Ilhas', use: 'Oficina em equipes de seis, cada uma na sua mesa.', make(o, n) {
     const t = Math.min(18, Math.ceil(n / 6)), R = t <= 3 ? 1 : t <= 8 ? 2 : 3, q = Math.ceil(t / R), p = Math.min(3.6, 14.7 / (q - 1 || 1));
     for (let r = 0; r < R; r++) for (const x of centro(Math.min(q, t - r * q), p)) { const z = R === 1 ? 10.6 : 11.95 - r * (R === 2 ? 2.8 : 2.1); table(o, x, z - 0.23, 0, true, false); table(o, x, z + 0.23, 0, false, true); }
