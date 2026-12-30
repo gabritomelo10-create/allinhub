@@ -37,7 +37,7 @@ export async function criaFundo(tela, area) {
   }
   // com a câmera parada, só o telão se mexe: menos quadros
   function quadro(t) {
-    if (!livre()) { rodando = false; return; } requestAnimationFrame(quadro); if (t - ultimo < (mexendo ? LEVE ? 30 : 0 : LEVE ? 60 : 38)) return; folego(t); const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t; 
+    if (!livre()) { rodando = false; return; } requestAnimationFrame(quadro); if (t - ultimo < (document.body.classList.contains('montando') ? 700 : mexendo ? LEVE ? 30 : 0 : LEVE ? 60 : 38)) return; folego(t); const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t; 
     chega = Math.min(1, chega + dt / 3.6); sai = dentro() ? Math.min(1, sai + dt / 0.9) : 0;
     if (!puxa) giro *= Math.exp(-dt * 0.5);
     const ax = Math.max(-1, Math.min(1, mx * 0.8 + giro)), ay = my * 0.7, k = 1 - Math.exp(-dt * (puxa ? 9 : 2.6)); x += (ax - x) * k; y += (ay - y) * k;

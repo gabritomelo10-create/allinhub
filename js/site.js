@@ -132,6 +132,15 @@ new IntersectionObserver(es => { const e = es.at(-1); vista = e.isIntersecting; 
 perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, '150px');
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
 $('pausa').onclick = () => { parado = !parado; espera = 0; pausa(); }; pausa();
+// vídeo em tela cheia na segunda seção: um para tela deitada, outro para celular; toca só enquanto está à vista
+{ const v = $('loop'), pe = matchMedia('(orientation: portrait)'), b = $('loop-pausa'); let quer = !reduced, perto2 = false, vendo = false, qual = '';
+  const poe = () => { const n = `assets/evento-loop${pe.matches ? '-celular' : ''}`; if (qual === n || !perto2) return; qual = n; v.poster = `${n}.jpg`; if (quer) carrega(); else v.removeAttribute('src'); };
+  const carrega = () => { if (!v.src.endsWith(`${qual}.mp4`)) v.src = `${qual}.mp4`; }, toca = () => { if (quer && vendo && qual) { carrega(); v.play().catch(() => {}); } else v.pause(); };
+  const texto = () => { b.textContent = quer ? 'Pausar vídeo' : 'Tocar vídeo'; }; texto();
+  b.onclick = () => { quer = !quer; texto(); toca(); }; pe.addEventListener('change', () => { poe(); toca(); });
+  const chega2 = () => { if (perto2) return; perto2 = true; if (quer) v.preload = 'auto'; poe(); toca(); }; perto(v, chega2, '0px'); if (!TOQUE) naFachada.then(() => setTimeout(chega2, 4500));
+  new IntersectionObserver(es => { vendo = es.at(-1).isIntersecting; toca(); }, { threshold: 0.15 }).observe(v);
+  $('ver-completo').onclick = () => { document.querySelector('.filme-tela').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); $('ver-filme').click(); }; }
 // filme da Imersão: baixa só quando a pessoa toca, e cada trecho leva a um uso do espaço
 { const v = $('imersao'), caixa = v.parentElement, trechos = [[8, 'Café de boas-vindas', 'Mesas e café servidos na área de recepção'], [14, 'Chegada ao auditório', 'Público recebido com o telão aceso'], [33, 'Palco e telão', 'Palestras com imagem de ponta a ponta'], [72, 'Almoço', 'Mesas postas sem sair do prédio'], [108, 'Trabalho em grupo', 'Mesas redondas com o palestrante no meio'], [154, 'Confraternização', 'Jantar, música ao vivo e drinques']];
   const toca = t => { if (!v.src) { v.src = 'assets/filme-imersao.mp4'; v.controls = true; caixa.classList.add('tocou'); } const vai = () => { if (t !== undefined) v.currentTime = t; }; v.readyState ? vai() : v.addEventListener('loadedmetadata', vai, { once: true }); v.play().catch(() => {}); };
@@ -301,12 +310,12 @@ async function load() {
   try {
     await naFachada; // o vídeo tem a máquina só para ele; o prédio é montado depois
     if (!reduced && !navigator.connection?.saveData) await import('./fundo.js').then(m => m.criaFundo($('fundo'), $('stage'))).then(f => { window.fundo = f; }).catch(() => { root.classList.add('parada'); }); else root.classList.add('parada'); // sem o 3D, fica a foto
-    $('carga').hidden = true; if (!TOQUE) setTimeout(() => { for (const m of ['tour', 'building']) document.head.append(el('link', { rel: 'modulepreload', href: import.meta.resolve(`./${m}.js`) })); }, 2500); await pedido; // o prédio inteiro só é montado quando a pessoa vai entrar: a página fica leve
+    $('carga').hidden = true; if (!TOQUE) setTimeout(() => { for (const m of ['tour', 'building']) document.head.append(el('link', { rel: 'modulepreload', href: import.meta.resolve(`./${m}.js`) })); }, 2500); await pedido; body.classList.add('montando'); // o telão da fachada espera enquanto o prédio é montado // o prédio inteiro só é montado quando a pessoa vai entrar: a página fica leve
     const r = await fetch('vendor/three.module.min.js'), total = 692000; let got = 0; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; progress(Math.min(70, 4 + got / total * 66)); }
     const { createTour } = await import('./tour.js'); progress(82); await new Promise(f => setTimeout(f, 30));
-    tour = await createTour($('cena'), { reduced, onPasso: k => progress(82 + k * 17), onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
+    tour = await createTour($('cena'), { reduced, onPasso: k => progress(82 + k * 17), onRoom, onView, onNome, onPlacas, area, onBlocked: () => hint(PASS), onReady: () => { progress(100); body.classList.remove('montando'); body.classList.add('pronto'); $('cargatxt').textContent = ''; } });
     window.hub = tour;
     if (pending) { const [p, t] = pending; pending = null; open3D(p, t); }
-  } catch (err) { failed = true; $('carga').hidden = false; $('entrar').textContent = 'Entrar no Hub'; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
+  } catch (err) { failed = true; body.classList.remove('montando'); $('carga').hidden = false; $('entrar').textContent = 'Entrar no Hub'; $('anel').classList.add('fim-c'); console.error(err); $('barra').hidden = true; $('cargatxt').textContent = 'Este navegador não abriu o 3D. As fotos e o pedido de evento continuam abaixo.'; }
 }
 load();
