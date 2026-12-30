@@ -102,7 +102,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     dyn[room] = [...l.chairs.map(([x, z]) => [x - 0.23, z - 0.23, x + 0.23, z + 0.23]), ...l.rect.map(([x, z, a]) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = 0.85 * c + 0.2 * s, d = 0.85 * s + 0.2 * c; return [x - w, z - d, x + w, z + d]; }), ...l.round.map(([x, z]) => { const r = room === 'plenaria' ? 0.35 : 0.7; return [x - r, z - r, x + r, z + r]; }), ...l.high.map(([x, z]) => [x - 0.28, z - 0.28, x + 0.28, z + 0.28]), ...l.run.map(([x, z]) => [x - 0.8, z - 3, x + 0.8, z + 3])];
     if (room === 'recepcao') { B.lounge.visible = l.base; if (l.base) dyn[room] = B.loungeSolids; }
     if (room === 'plenaria') { B.desks.visible = l.desks; }
-    grids = [null, null]; anim[room] = instant || reduced ? 1 : 0; if (anim[room]) step(room, 1); if (!free(me.x, me.z, me.lv)) { const f = nearest(me.x, me.z, me.lv); if (f) { me.x = f[0]; me.z = f[1]; } }
+    grids = [null, null]; anim[room] = instant || reduced ? 1 : 0; if (anim[room]) step(room, 1); if (!walk && me.lv !== 's' && !free(me.x, me.z, me.lv)) { const f = nearest(me.x, me.z, me.lv); if (f) { me.x = f[0]; me.z = f[1]; } }
   }
   function step(room, t) {
     for (const k of ['chairs', 'rect', 'round', 'high', 'run']) { const p = sets[room][k]; if (!p || !p.to) continue; const n = p.cur.length;
