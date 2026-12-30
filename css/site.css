@@ -90,6 +90,7 @@ h1{font-size:clamp(34px,min(4.9vw,8.6vh),76px);line-height:1}
 .ir button{flex:none}
 #mapa{position:absolute;left:20px;bottom:92px;width:215px;height:150px;background:rgba(18,20,22,.72);border-radius:8px;pointer-events:none}
 .dica{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(18,20,22,.82);padding:9px 16px;border-radius:8px;font-size:15px;transition:opacity .6s;text-align:center;pointer-events:none}
+.nome{position:absolute;margin:0;transform:translate(-50%,calc(-100% - 14px));background:#fff;color:#16181a;font-weight:600;font-size:16px;padding:7px 13px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:3}.hud>.nome{pointer-events:none}
 .dica.off{opacity:0}
 .painel{position:absolute;right:20px;top:84px;width:300px;max-height:calc(100% - 180px);overflow:auto;background:rgba(18,20,22,.86);border-radius:10px;padding:16px;font-size:16px;line-height:1.45}
 .painel:empty{display:none}

@@ -17,13 +17,23 @@ export const PLACES = {
 };
 // Só nestas salas a pessoa anda por conta própria. O resto do prédio é passagem.
 export const LIVRES = ['auditorio', 'plenaria'];
-// Enquadramentos: lado que fica no alto na visão superior, posição e alvo para a panorâmica
+// Enquadramentos: lado que fica no alto na visão superior
 const PLANTA = [0, 0, 21.4, 14.9]; // a vista de cima mostra sempre o andar inteiro
 const VIEWS = {
-  recepcao: { y: 0, top: [0, 1], pano: [20.9, 2.5, 4.4], to: [12.5, 0.9, 2.2] },
-  auditorio: { y: 0, top: [0, 1], pano: [3.9, 2.4, 6.6], to: [14.6, 0.95, 13] },
-  plenaria: { y: UP, top: [1, 0], pano: [0.55, UP + 2.45, 0.5], to: [6.4, UP + 0.75, 6.2] },
+  recepcao: { y: 0, top: [0, 1] },
+  auditorio: { y: 0, top: [0, 1] },
+  plenaria: { y: UP, top: [1, 0] },
 };
+// nomes que aparecem na vista de cima: x0, z0, x1, z1; vale o primeiro que contém o ponto
+const NOMES = [[
+  [10.4, 4.8, 13.7, 6.45, 'Cabine de controle'], [3.2, 13.45, 21.4, 14.95, 'Palco'], [3.2, 4.8, 21.4, 13.45, 'Auditório'],
+  [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Lounge'], [0, 1.9, 3.2, 4.8, 'Banheiros'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
+], [
+  [0, 0, 7.9, 10.6, 'Plenária'], [7.9, 1.28, 10.4, 3.2, 'TI e servidores'], [7.9, 3.2, 13, 7.1, 'Estúdio'], [7.9, 7.1, 13, 10.6, 'Sala de reunião'],
+  [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 17.5, 4.05, 'Sala de conversa'], [17.5, 0, 19.5, 1.85, 'Cabine individual'], [19.5, 0, 21.5, 1.85, 'Cabine individual'],
+  [6.4, 12.1, 8.05, 15, 'Sala'], [8.05, 12.1, 10.4, 15, 'Escritório'], [10.4, 12.1, 12.8, 15, 'Escritório'], [12.8, 12.1, 15.2, 15, 'Escritório'], [15.2, 12.1, 17.7, 15, 'Escritório'], [17.7, 12.1, 21.5, 15, 'Escritório'],
+  [6.4, 10.6, 21.5, 12.1, 'Circulação'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 1.3, 21.5, 10.6, 'Coworking'],
+]];
 // ajustes para tela em pé
 const TALL = { recepcao: { yaw: -0.02 }, eventos: { x: 4.2, z: 3.85, yaw: Math.PI / 2, pitch: 0.12 } };
 const roomAt = (x, z, lv) => {
@@ -33,7 +43,7 @@ const roomAt = (x, z, lv) => {
 };
 const W0 = 21.5;
 
-export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked, onView, area = () => [0, 0.1, 1, 0.9], events, reduced }) {
+export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked, onView, onNome = () => {}, area = () => [0, 0.1, 1, 0.9], events, reduced }) {
   const art = await loadArt();
   const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.6 : 2);
@@ -167,7 +177,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     bob += dt * moving * 8; const ty = floor() + EYE; camY += (ty - camY) * (1 - Math.exp(-dt * 14));
     cam.position.set(me.x, camY + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
   }
-  let settle = null, view = 'andar', orbit = 0, spin = 0, tilt = 0, held = false;
+  let settle = null, view = 'andar', orbit = 0;
   const at3 = new THREE.Vector3();
   // vista de cima: menor distância em que a sala inteira cabe na área livre da tela
   const LEAN = 1.18; let orbitTo = 0, quarter = null, shown = null; // inclinação da câmera em radianos
@@ -188,10 +198,10 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
       // gira a sala 90 graus quando ela aproveita melhor a tela deitada ou em pé
       if (quarter === null) quarter = fitTop(v, base + Math.PI / 2, t).d < fitTop(v, base, t).d * 0.88 ? Math.PI / 2 : 0;
       const f = fitTop(v, base + quarter + orbit, shown); cam.position.copy(f.p); cam.lookAt(at3.copy(f.p).add(f.f));
-    } else { if (!held && !reduced) spin += dt; const [x, y, z] = v.pano, [tx, ty, tz] = v.to, a = Math.atan2(tx - x, tz - z) + Math.sin(spin * 0.28) * 0.3 + orbit, p = Math.atan2(ty - y, Math.hypot(tx - x, tz - z)) + tilt; cam.position.set(x, y, z); cam.rotation.set(p, a + Math.PI, 0, 'YXZ'); }
+    }
   }
   function setView(v) {
-    if (v !== 'andar' && (!VIEWS[room] || me.lv === 's')) return; if (v !== 'andar') walk = settle = null; view = v; orbit = orbitTo = spin = tilt = 0; quarter = shown = null; held = false; lens(); visible(); if (v === 'andar') camY = floor() + EYE; shadowDirty = 2; onView(v);
+    if (v !== 'andar' && (!VIEWS[room] || me.lv === 's')) return; if (v !== 'andar') walk = settle = null; view = v; orbit = orbitTo = 0; nomear(); quarter = shown = null; lens(); visible(); if (v === 'andar') camY = floor() + EYE; shadowDirty = 2; onView(v);
   }
   function visible() {
     const inn = mode === 'dentro', r = inn ? roomAt(me.x, me.z, me.lv === 's' ? (me.x > 15 ? 0 : 1) : me.lv) : 'rua', st = me.lv === 's';
@@ -217,13 +227,25 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
 
   /* ---------- controles ---------- */
   const el = canvasEl.parentElement; let drag = null; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const luz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x67c465, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false })); luz.rotation.x = -Math.PI / 2; luz.renderOrder = 20; luz.visible = false; scene.add(luz);
   const dot = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.22, 40), new THREE.MeshBasicMaterial({ color: 0x67c465, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); dot.rotation.x = -Math.PI / 2; dot.renderOrder = 9; scene.add(dot);
   canvasEl.addEventListener('pointerdown', e => { if (mode !== 'dentro') return; drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, t: performance.now() }; canvasEl.setPointerCapture(e.pointerId); });
-  canvasEl.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = (e.pointerType === 'touch' ? 0.0052 : 0.0036); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; settle = null; if (walk) { walk.look = false; } } if (view !== 'andar') { held = true; if (view === 'cima') orbit = orbitTo = orbitTo - (e.clientX - drag.x) * k; else orbit += (e.clientX - drag.x) * k; if (view === 'pano') { orbit = clamp(orbit, -1.1, 1.1); tilt = clamp(tilt + (e.clientY - drag.y) * k * 0.8, -0.5, 0.5); } drag.x = e.clientX; drag.y = e.clientY; return; } yaw += (e.clientX - drag.x) * k; pitch = clamp(pitch + (e.clientY - drag.y) * k * 0.8, -1.1, 1.1); drag.x = e.clientX; drag.y = e.clientY; });
+  canvasEl.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = (e.pointerType === 'touch' ? 0.0052 : 0.0036); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; settle = null; if (walk) { walk.look = false; } } if (view === 'cima') { orbit = orbitTo = orbitTo - (e.clientX - drag.x) * k; if (drag.moved) nomear(); drag.x = e.clientX; drag.y = e.clientY; return; } yaw += (e.clientX - drag.x) * k; pitch = clamp(pitch + (e.clientY - drag.y) * k * 0.8, -1.1, 1.1); drag.x = e.clientX; drag.y = e.clientY; });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.moved && e.type === 'pointerup') tap(e); }; canvasEl.addEventListener('pointerup', drop); canvasEl.addEventListener('pointercancel', drop);
+  const mirar = e => { const r = canvasEl.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam); };
+  // vista de cima: o ambiente sob o ponteiro acende e mostra o nome
+  let zona = null;
+  function nomear(e) {
+    let z = null;
+    if (e && mode === 'dentro' && view === 'cima') { mirar(e); const y = VIEWS[room].y, o = ray.ray.origin, d = ray.ray.direction, t = (y - o.y) / d.y, px = o.x + d.x * t, pz = o.z + d.z * t; z = NOMES[y ? 1 : 0].find(q => px >= q[0] && px <= q[2] && pz >= q[1] && pz <= q[3]) || null; }
+    zona = z; luz.visible = !!z; if (z) { luz.position.set((z[0] + z[2]) / 2, VIEWS[room].y + 0.04, (z[1] + z[3]) / 2); luz.scale.set(z[2] - z[0], z[3] - z[1], 1); }
+    onNome(z ? z[4] : '', e);
+  }
+  canvasEl.addEventListener('pointermove', e => { if (!drag && e.pointerType !== 'touch') nomear(e); });
+  canvasEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') nomear(); });
   function tap(e) {
-    const r = canvasEl.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
-    if (view === 'pano') return;
+    if (view === 'cima' && e.pointerType === 'touch') { const antes = luz.visible && zona; nomear(e); if (zona && zona !== antes) return; } // 1º toque mostra o nome, 2º entra
+    mirar(e);
     if (view === 'cima') { const o = ray.ray.origin, d = ray.ray.direction, y = VIEWS[room].y, t = (y - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t; const to = roomAt(x, z, me.lv); if (to !== room) { if (PLACES[to]) goTo(to); return; } if (!LIVRES.includes(room)) return setView('andar'); const q = nearest(x, z, me.lv); if (!q || !same(q[0], q[1])) return; me.x = q[0]; me.z = q[1]; const v = VIEWS[room]; yaw = Math.atan2(v.top[0], v.top[1]); pitch = 0; setView('andar'); return; }
     const h = ray.intersectObjects(B.hot.filter(m => m.parent.visible))[0]; if (h && PLACES[h.object.userData.go] && h.object.userData.go !== room) return goTo(h.object.userData.go);
     const o = ray.ray.origin, d = ray.ray.direction, lv = me.lv === 's' ? (d.x < 0 ? 1 : 0) : me.lv, y = lv ? floor() : 0; if (d.y > -0.03) return; const t = (o.y - EYE - o.y + (lv === me.lv ? 0 : y - floor())) / d.y, x = o.x + d.x * t, z = o.z + d.z * t;
@@ -237,7 +259,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
   /* ---------- quadro ---------- */
   function size() { const r = el.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); renderer.setSize(w, h, false); cam.aspect = w / h; quarter = null; lens(); need = true; }
   const inside = () => cam.aspect > 1 ? 62 : 74;
-  function lens() { if (mode === 'fora' || mode === 'voo') cam.fov = rua.fov(el.clientWidth, el.clientHeight) + (inside() - rua.fov(el.clientWidth, el.clientHeight)) * ease(clamp(voo * 1.3 - 0.3, 0, 1)); else cam.fov = view === 'cima' ? 40 : view === 'pano' ? (cam.aspect > 1 ? 74 : 86) : cam.aspect > 1 ? 62 : 74; cam.updateProjectionMatrix(); }
+  function lens() { if (mode === 'fora' || mode === 'voo') cam.fov = rua.fov(el.clientWidth, el.clientHeight) + (inside() - rua.fov(el.clientWidth, el.clientHeight)) * ease(clamp(voo * 1.3 - 0.3, 0, 1)); else cam.fov = view === 'cima' ? 40 : cam.aspect > 1 ? 62 : 74; cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(el);
   let last = 0, seen = true, need = true, slow = 0, frames = 0; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(el);
   const tv = new THREE.Vector3(), tq = new THREE.Quaternion(), lm = new THREE.Matrix4();
@@ -263,9 +285,9 @@ export async function createTour(canvasEl, { onRoom, onReady, onEvent, onBlocked
     mode = 'voo'; voo = 0; rua.pose(cam); lens(); visible(); light('recepcao'); const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, p0 = cam.position.clone();
     fly = { t: 0, d: 3.2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, EYE, f.z], [f.x + Math.sin(f.yaw), EYE + 0.02, f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 14, 5.2, 3.2), new THREE.Vector3(W0 + 6, 2.35, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, EYE, f.z)], false, 'centripetal') };
   }
-  function leave() { view = 'andar'; onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
+  function leave() { view = 'andar'; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 
   setLayout('recepcao', 'estar', true); setLayout('auditorio', 'escolar', true); setLayout('plenaria', 'bancadas', true); setEvent(0); rua.pose(cam); size(); visible();
   renderer.compile(scene, cam); requestAnimationFrame(t => { last = t; frame(t); onReady(); });
-  return { quadro: t => { passo = 0; if (fly) fly.t = t; }, enter, leave, goTo, setView, turn, setLayout, setEvent, stick, walls: B.walls, stair: STAIR, state: () => ({ x: me.x, z: me.z, lv: me.lv, yaw, pitch, mode, view, room, walking: !!walk, ratio }), pose: (x, z, lv, y, p = 0) => { Object.assign(me, { x, z, lv }); yaw = y; pitch = p; walk = settle = null; camY = floor() + EYE; } };
+  return { quadro: t => { passo = 0; if (fly) fly.t = t; }, enter, leave, goTo, setView, nomear, turn, setLayout, setEvent, stick, walls: B.walls, stair: STAIR, state: () => ({ x: me.x, z: me.z, lv: me.lv, yaw, pitch, mode, view, room, walking: !!walk, ratio }), pose: (x, z, lv, y, p = 0) => { Object.assign(me, { x, z, lv }); yaw = y; pitch = p; walk = settle = null; camY = floor() + EYE; } };
 }
