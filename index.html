@@ -6,13 +6,13 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e o mesmo quadro vira 3D e entra pela porta da frente. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261230k">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230k","./js/data.js":"./js/data.js?v=20261230k","./js/kit.js":"./js/kit.js?v=20261230k","./js/building.js":"./js/building.js?v=20261230k","./js/tour.js":"./js/tour.js?v=20261230k","./js/facade.js":"./js/facade.js?v=20261230k"}}</script>
-<link rel="modulepreload" href="./js/tour.js?v=20261230k">
-<link rel="modulepreload" href="./js/kit.js?v=20261230k">
-<link rel="modulepreload" href="./js/building.js?v=20261230k">
-<link rel="modulepreload" href="./js/layouts.js?v=20261230k">
-<link rel="modulepreload" href="./js/facade.js?v=20261230k">
+<link rel="stylesheet" href="css/site.css?v=20261230l">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261230l","./js/data.js":"./js/data.js?v=20261230l","./js/kit.js":"./js/kit.js?v=20261230l","./js/building.js":"./js/building.js?v=20261230l","./js/tour.js":"./js/tour.js?v=20261230l","./js/facade.js":"./js/facade.js?v=20261230l"}}</script>
+<link rel="modulepreload" href="./js/tour.js?v=20261230l">
+<link rel="modulepreload" href="./js/kit.js?v=20261230l">
+<link rel="modulepreload" href="./js/building.js?v=20261230l">
+<link rel="modulepreload" href="./js/layouts.js?v=20261230l">
+<link rel="modulepreload" href="./js/facade.js?v=20261230l">
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -21,8 +21,8 @@
   <script>
     // voo da Arena da Amazônia até a porta do Hub; só carrega para quem entra pela abertura
     if (document.documentElement.classList.contains('intro')) { const v = document.getElementById('filme'); v.muted = true;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg'; v.dataset.parado = 1; }
-      else { v.poster = 'assets/abertura-inicio.jpg'; v.src = innerWidth < innerHeight ? 'assets/abertura-celular.mp4' : 'assets/abertura.mp4'; v.play().catch(() => { v.dataset.parado = 1; v.poster = 'assets/fachada-noite.jpg'; v.removeAttribute('src'); v.load(); }); } }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) { v.poster = 'assets/fachada-noite.jpg?v=3'; v.dataset.parado = 1; }
+      else { v.poster = 'assets/abertura-inicio.jpg'; v.src = innerWidth < innerHeight ? 'assets/abertura-celular.mp4?v=3' : 'assets/abertura.mp4?v=3'; v.play().catch(() => { v.dataset.parado = 1; v.poster = 'assets/fachada-noite.jpg?v=3'; v.removeAttribute('src'); v.load(); }); } }
   </script>
   <div class="anel" id="anel" role="status" aria-label="Carregando"><i class="luz"></i><i></i><i class="orbita"></i><img src="assets/simbolo.png" alt="" width="600" height="341"></div>
 </div>
@@ -147,7 +147,7 @@
 
 <nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#simulador">Simular</a><a href="#espacos">Espaços</a><a href="#local">Chegar</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261230k"></script>
+<script type="module" src="js/site.js?v=20261230l"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // O prédio do ALL IN HUB, a partir da planta e das imagens do projeto.
 // Metros. x cresce para a rua, z cresce para o palco do auditório, y para cima.
 import { THREE, Batch, F, place, at, rnd, plant, vines, leafAt, green, picture, sign, glow, ao, makeMaterials } from './kit.js';
-import { TIER_X, TIER_H, arc } from './layouts.js';
+import { TIER_X, TIER_H, FUNDOS, arc } from './layouts.js';
 
 export const UP = 3.8, W = 21.5, D = 15;
 export const STAIR = { x0: 12.3, x1: 17.4, z0: 0.08, z1: 1.25 };
@@ -269,11 +269,13 @@ export function build(art) {
   // plenária
   b1.box('white', -0.06, Y, 0, 0.0, CU, 10.6); wall(1, -0.1, 0, 0.05, 10.6);
   b1.box('wood', 0, Y, 0, 7.8, CU, 0.04);
-  wallX(b1, 1, 10.62, 0, 13, ['wood', 'white'], Y, CU, [[6.55, 7.5, 2.2]]); wallZ(b1, 1, 7.88, 0, 10.6, ['wood', 'white'], Y, CU, [[0.12, 1.1, 2.25]]);
+  wallX(b1, 1, 10.62, 0, 13, ['wood', 'white'], Y, CU, [[...FUNDOS, 2.7]]); wallZ(b1, 1, 7.88, 0, 10.6, ['wood', 'white'], Y, CU, [[0.12, 1.1, 2.25]]);
   b1.box('wood', 7.0, Y, 0.1, 7.8, Y + 2.2, 0.14); b1.box('metal', 7.15, Y + 0.85, 0.15, 7.17, Y + 1.35, 0.17, '#5a3d20');
-  // porta da plenária para o corredor dos banheiros, aberta e encostada na parede
-  for (const x of [6.52, 7.5]) b1.box('paint', x, Y, 10.54, x + 0.03, Y + 2.23, 10.7, '#8d5f35'); b1.box('paint', 6.52, Y + 2.2, 10.54, 7.53, Y + 2.23, 10.7, '#8d5f35');
-  b1.box('wood', 7.56, Y, 10.69, 8.47, Y + 2.17, 10.72); b1.box('metal', 8.36, Y + 0.85, 10.73, 8.38, Y + 1.35, 10.75, '#5a3d20');
+  // porta nos fundos da plenária, aberta: do nível mais alto, os degraus descem para o corredor dos banheiros
+  { const [a, c] = FUNDOS, y = Y + TIER_H[0]; b1.box('carpetD', a, Y, 10.54, c, y, 10.7); b1.box('stone', 0.06, Y, 10.7, c, Y + 0.36, 10.98); b1.box('stone', 0.06, Y, 10.98, c, Y + 0.18, 11.26); b1.box('warm', 0.1, Y + 0.325, 10.98, c - 0.04, Y + 0.34, 10.985); b1.box('warm', 0.1, Y + 0.145, 11.26, c - 0.04, Y + 0.16, 11.265);
+    for (const x of [a - 0.03, c]) b1.box('paint', x, y, 10.54, x + 0.03, Y + 2.73, 10.7, '#8d5f35'); b1.box('paint', a - 0.03, Y + 2.7, 10.54, c + 0.03, Y + 2.73, 10.7, '#8d5f35');
+    b1.box('wood', c + 0.06, y, 10.5, c + 0.99, y + 2.13, 10.53); b1.box('metal', c + 0.86, y + 0.85, 10.48, c + 0.88, y + 1.35, 10.5, '#5a3d20');
+    b1.rod('paint', [c + 0.03, Y + 1.32, 10.74], [c + 0.03, Y + 0.92, 11.24], 0.018, '#1c1d1f'); b1.rod('paint', [c + 0.03, Y, 11.24], [c + 0.03, Y + 0.92, 11.24], 0.018, '#1c1d1f'); }
   const strip = (mat, f0, f1, y0, y1, z0, z1, bt = b1, n = 22) => { // peça curva entre dois arcos
     const p = [], q = (...v) => p.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]);
     for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, c = z0 + (z1 - z0) * (i + 1) / n, A = [f0(a), f1(a)], C = [f0(c), f1(c)];
@@ -283,7 +285,7 @@ export function build(art) {
   for (let i = 0; i < 3; i++) { const e = z => arc(TIER_X[i], z) + 0.36; strip('carpetD', () => 0.0, e, Y, Y + TIER_H[i], 0.04, 10.56, n1); strip('warm', z => e(z) - 0.005, z => e(z) + 0.012, Y + TIER_H[i + 1] + 0.012, Y + TIER_H[i + 1] + 0.03, 0.05, 10.55, n1); }
   // bancadas curvas (só no layout "Bancadas")
   const desks = new THREE.Group(), db = new Batch();
-  TIER_X.forEach((xm, i) => { const y = Y + TIER_H[i] + 0.012; strip('stone', z => arc(xm, z) - 0.25, z => arc(xm, z) + 0.28, y + 0.72, y + 0.765, 1.6, 10.2, db); strip('wood', z => arc(xm, z) + 0.2, z => arc(xm, z) + 0.26, y + 0.08, y + 0.72, 1.62, 10.18, db); for (const z of [1.63, 10.12]) db.box('wood', arc(xm, z) - 0.22, y, z, arc(xm, z) + 0.25, y + 0.72, z + 0.05); });
+  TIER_X.forEach((xm, i) => { const y = Y + TIER_H[i] + 0.012; strip('stone', z => arc(xm, z) - 0.25, z => arc(xm, z) + 0.28, y + 0.72, y + 0.765, 1.15, 9.75, db); strip('wood', z => arc(xm, z) + 0.2, z => arc(xm, z) + 0.26, y + 0.08, y + 0.72, 1.17, 9.73, db); for (const z of [1.18, 9.67]) db.box('wood', arc(xm, z) - 0.22, y, z, arc(xm, z) + 0.25, y + 0.72, z + 0.05); });
   db.flush(desks, M); G.g1.add(desks);
   // telas e painel
   const tvs = [];
@@ -412,7 +414,7 @@ export function build(art) {
     for (const x of [xa + 0.01, xb - 0.04]) b1.box('paint', x, Y, D - 0.6, x + 0.03, Y + 2.1, D - 0.57, '#1c1d1f'); for (const z of [12.75, 13.6]) b1.box('paint', xb - 0.43, Y, z, xb - 0.4, Y + 2.1, z + 0.03, '#1c1d1f');
     solid(1, xa, D - 0.6, xb, D); solid(1, xb - 0.44, 12.7, xb, D); const cad = F.chair(); for (let k = 0; k < 5; k++) place(b1, cad, xa + 0.32, Y + k * 0.13, 13.75, H); solid(1, xa, 13.45, xa + 0.6, 14.05);
     for (const x of [1.1, 3.2, 5.3]) led(n1, x - 0.5, CU - 0.015, 13, x + 0.5, CU, 13.035); for (const x of [1.2, 3.4, 5.6]) n1.cyl('warm', x, CU - 0.01, 11.35, CU, 0.06); ao(G.g1, 0.06, 10.7, 6.4, 12.04, Y, 0.35);
-    sign(G.g1, picture(640, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Banheiros', w / 2, 66); }), 7.02, Y + 2.42, 10.55, 1.0, 0.2, Math.PI, { alpha: true });
+    sign(G.g1, picture(640, 128, (g, w) => { g.fillStyle = '#f6efe2'; g.font = font(600, 74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Banheiros', w / 2, 66); }), 1.62, Y + 2.14, 10.494, 0.8, 0.16, Math.PI, { alpha: true });
   }
   function office(b, x, x0, x1, i) {
     const big = i > 4, z = 13.35; if (big) { b.slab('marble', x, Y + 0.71, z, 2.1, 0.9, 0.05, 0.42); } else b.box('woodT', x - 0.75, Y + 0.71, z - 0.33, x + 0.75, Y + 0.75, z + 0.33);

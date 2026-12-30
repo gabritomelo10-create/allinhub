@@ -13,9 +13,9 @@ export const CONTACT = {
 
 // Eventos na ordem em que aparecem. "photo" é opcional. "wide" deixa o cartão largo e "more" são fotos extras do mesmo evento.
 export const EVENTS = [
-  { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'No ALL IN HUB: encontro de fim de ano dos membros do ALL IN Club.', photo: 'assets/evento-imersao-club-2.jpg', more: ['assets/evento-imersao-club-4.jpg', 'assets/evento-imersao-club-3.jpg', 'assets/evento-imersao-club-6.jpg'], wide: true },
-  { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'No ALL IN HUB: gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.', photo: 'assets/evento-food-summit-1.jpg', more: ['assets/evento-food-summit-2.jpg'], wide: true },
-  { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'No ALL IN HUB: dia de imersão com os membros do ALL IN Food.', photo: 'assets/evento-food-imersao-1.jpg', wide: true },
+  { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'No ALL IN HUB: encontro de fim de ano dos membros do ALL IN Club.', photo: 'assets/evento-imersao-club-2.jpg?v=2', more: ['assets/evento-imersao-club-3.jpg?v=2', 'assets/evento-imersao-club-4.jpg?v=2'], wide: true },
+  { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'No ALL IN HUB: gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.', photo: 'assets/evento-food-summit-1.jpg?v=2', more: ['assets/evento-food-summit-2.jpg?v=2'], wide: true },
+  { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'No ALL IN HUB: dia de imersão com os membros do ALL IN Food.', photo: 'assets/evento-food-imersao-1.jpg?v=2', wide: true },
 ];
 
 // Filmes que passam na seção de eventos. Para trocar, substitua o arquivo em assets/ ou aponte para outro.

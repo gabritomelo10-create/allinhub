@@ -1,7 +1,7 @@
 // Passeio: câmera, caminhada, rotas, troca de layouts e telas da plenária.
 import { THREE, F, merged } from './kit.js';
 import { build, loadArt, telaMarca, UP, STAIR, font, wrap, grid } from './building.js';
-import { LAYOUTS, arrange, tierHeight } from './layouts.js';
+import { LAYOUTS, arrange, tierHeight, pisoAlto } from './layouts.js';
 import { createFacade } from './facade.js';
 
 const EYE = 1.62, R = 0.24, CELL = 0.2, NX = 108, NZ = 76;
@@ -153,7 +153,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     const p = cam.aspect < 1 && TALL[id] ? { ...PLACES[id], ...TALL[id] } : PLACES[id]; if (!p) return; zoomTo = p.zoom || 0; if (instant || reduced) { zoom = zoomTo; lens(); me.x = p.x; me.z = p.z; me.lv = p.lv; const f = free(p.x, p.z, p.lv) ? [p.x, p.z] : nearest(p.x, p.z, p.lv); if (f) { me.x = f[0]; me.z = f[1]; } yaw = p.yaw; pitch = p.pitch; walk = null; camY = floor() + EYE; visible(); return; }
     const r = fullRoute(p.x, p.z, p.lv); if (r) follow(r, 0, p); else goTo(id, true);
   }
-  function floor() { return me.lv === 's' ? rampY(me.x) : me.lv ? UP + (me.x < 7.8 && me.z < 10.6 ? tierHeight(me.x, me.z) : 0) : 0; }
+  function floor() { return me.lv === 's' ? rampY(me.x) : me.lv ? UP + pisoAlto(me.x, me.z) : 0; }
   const keys = new Set(), stick = { x: 0, y: 0 };
   function move(dx, dz) {
     if (free(me.x + dx, me.z, me.lv) && same(me.x + dx, me.z)) me.x += dx;
@@ -239,7 +239,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     const o = ray.ray.origin, d = ray.ray.direction, lv = me.lv === 's' ? (d.x < 0 ? 1 : 0) : me.lv, y = lv ? floor() : 0; if (d.y > -0.03) return; const t = (o.y - EYE - o.y + (lv === me.lv ? 0 : y - floor())) / d.y, x = o.x + d.x * t, z = o.z + d.z * t;
     if (lv === 0 && z < STAIR.z1 && x < STAIR.x1 + 0.2 && x > STAIR.x0) return goTo('plenaria'); if (x < 0 || z < 0 || x > W0 || z > 15) return;
     if (!LIVRES.includes(room)) { if (!walk) onBlocked(); return; } const q0 = nearest(x, z, lv); if (!q0 || !same(q0[0], q0[1])) return;
-    const p = fullRoute(x, z, lv); if (p) { settle = null; follow(p, 3); const q = p[p.length - 1]; dot.position.set(q[0], (lv ? UP + (q[0] < 7.8 && q[1] < 10.6 ? tierHeight(q[0], q[1]) : 0) : 0) + 0.03, q[1]); dot.material.opacity = 0.9; }
+    const p = fullRoute(x, z, lv); if (p) { settle = null; follow(p, 3); const q = p[p.length - 1]; dot.position.set(q[0], (lv ? UP + pisoAlto(q[0], q[1]) : 0) + 0.03, q[1]); dot.material.opacity = 0.9; }
   }
   addEventListener('keydown', e => { if (mode !== 'dentro' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (/^(Key[WASD]|Arrow)/.test(e.code)) { if (e.target.closest?.('[data-arrows]')) return; e.preventDefault(); settle = null; if (view === 'cima') { if (/Left|KeyA/.test(e.code)) turn(-Math.PI / 12); if (/Right|KeyD/.test(e.code)) turn(Math.PI / 12); return; } } keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());

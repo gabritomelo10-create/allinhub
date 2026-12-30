@@ -12,12 +12,18 @@ export const ROOMS = {
 // Plenária: quatro níveis curvos, do fundo (mais alto) até a frente
 export const TIER_X = [1.45, 2.97, 4.5, 6.0];
 export const TIER_H = [0.54, 0.36, 0.18, 0];
-const MID = 5.9, R = 20.8;
+const MID = 5.45, R = 20.8;
 export const arc = (xm, z) => xm + (z - MID) ** 2 / (2 * R);
 export const face = (xm, z) => Math.atan2(R, MID - z);
 export function tierHeight(x, z) {
   for (let i = 0; i < 3; i++) if (x < arc(TIER_X[i], z) + 0.36) return TIER_H[i];
   return 0;
+}
+// piso do andar de cima: os níveis da plenária e os degraus da porta dos fundos, que descem para o corredor dos banheiros
+export const FUNDOS = [0.2, 1.15];
+export function pisoAlto(x, z) {
+  if (x < 7.8 && z < 10.6) return tierHeight(x, z);
+  return x > 0 && x < FUNDOS[1] + 0.03 && z < 11.26 ? z < 10.7 ? 0.54 : z < 10.98 ? 0.36 : 0.18 : 0;
 }
 
 // Cada formato recebe quantas pessoas vêm (n) e se monta para esse número, da frente para o fundo e do centro para fora.
@@ -159,7 +165,7 @@ const PLE = [
   } },
   { id: 'debate', tags: ['palestra'], name: 'Painel', use: 'Debate e entrevista com quatro convidados à frente.', make(o, n) { mesaFrente(o, 6.6); if (n > 4) fila(o, n - 4, 14, -0.35, [2, 1, 0]); } },
   { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Encontro em pé depois da sessão.', make(o, n) {
-    const t = n === Infinity ? 14 : clamp(Math.ceil(n / 5), 4, 14), L = []; for (const i of [3, 2, 1, 0]) for (const z of i % 2 ? [6, 3, 9] : [4.6, 7.2, 2, 9.6]) L.push([arc(TIER_X[i], z) - 0.35, z]); o.high.push(...L.slice(0, t));
+    const t = n === Infinity ? 14 : clamp(Math.ceil(n / 5), 4, 14), L = []; for (const i of [3, 2, 1, 0]) for (const z of i % 2 ? [6, 3, 9] : [4.6, 7.2, 2, 9.2]) L.push([arc(TIER_X[i], z) - 0.35, z]); o.high.push(...L.slice(0, t));
   } },
   { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia: bancadas para o público e quatro convidados à frente.', make(o, n) { o.desks = true; mesaFrente(o, 7.05); if (n > 4) fila(o, n - 4, 10, -0.55); } },
 ];
