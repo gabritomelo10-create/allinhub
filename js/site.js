@@ -1,5 +1,5 @@
 import { LAYOUTS, TETO, arrange, seatLabel } from './layouts.js';
-import { EVENTS, FILMS, CONTACT, PLACES } from './data.js';
+import { EVENTS, CONTACT, PLACES } from './data.js';
 
 const $ = id => document.getElementById(id), body = document.body;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +8,7 @@ const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.s
 
 /* ---------- espaços ---------- */
 const SPACES = [
-  ['Auditório', 'evento-imersao-club-2.jpg?v=2', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
+  ['Auditório', 'galeria-club-1.jpg', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
   ['Plenária', 'espaco-plenaria.jpg', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
   ['Estúdio', 'espaco-estudio.jpg', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
   ['Café', 'espaco-cafe.jpg', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
@@ -70,21 +70,27 @@ const openSim = () => open3D('auditorio', () => abrir(true));
 $('s3d').onclick = $('sim-hero').onclick = openSim;
 
 /* ---------- eventos ---------- */
-let parado = reduced, film = 0; const cine = $('cine');
-function showFilm(i) { film = i; const f = FILMS[i]; cine.poster = f.poster; cine.src = f.src; cine.setAttribute('aria-label', `Cenas do evento ${f.name}`); press($('cine-op'), 'i', String(i)); if (!parado && cine.dataset.on) cine.play().catch(() => {}); }
-$('cine-op').append(...FILMS.map((f, i) => { const b = el('button', { type: 'button', textContent: f.name }); b.dataset.i = i; b.onclick = () => { cine.dataset.on = 1; showFilm(i); }; return b; })); showFilm(0);
-new IntersectionObserver(([e]) => { if (e.isIntersecting) { cine.dataset.on = 1; if (!parado) cine.play().catch(() => {}); } else { delete cine.dataset.on; cine.pause(); } }, { threshold: 0.25 }).observe(cine);
-const decks = [];
-$('cartoes').append(...EVENTS.map(e => {
-  const all = [e.photo, ...(e.more || [])], imgs = all.map((src, i) => el('img', { src, alt: i ? '' : `${e.title}, ${e.date}`, loading: 'lazy', className: i ? '' : 'on' })), n = el('span', { textContent: `1 de ${all.length}` }), art = el('div', { className: 'arte' }, ...imgs); let k = 0;
-  const go = d => { imgs[k].classList.remove('on'); imgs[k].alt = ''; k = (k + d + all.length) % all.length; imgs[k].classList.add('on'); imgs[k].alt = `${e.title}, foto ${k + 1}`; n.textContent = `${k + 1} de ${all.length}`; }, deck = { go, hold: false };
-  const b = (t, d, l) => { const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-label', `${l} de ${e.title}`); x.onclick = () => { deck.hold = true; go(d); }; return x; };
-  art.append(el('div', { className: 'fotos' }, b('←', -1, 'Foto anterior'), n, b('→', 1, 'Próxima foto'))); new IntersectionObserver(([v]) => { deck.seen = v.isIntersecting; }).observe(art); decks.push(deck);
-  return el('article', {}, art, el('span', { className: 'data', textContent: e.date }), el('h3', { textContent: e.title }), el('p', { textContent: e.text }));
-}));
-let turnD = 0; setInterval(() => { if (parado || document.hidden || body.classList.contains('passeio')) return; const d = decks[turnD++ % decks.length]; if (d.seen && !d.hold) d.go(1); }, 1700);
+let parado = reduced, ev = 0, item = 0, vista = false, desde = 0; const tela = $('tela'), cine = $('cine');
+const itens = e => [...e.fotos.map(([src, alt]) => ({ src, alt })), ...(e.filme ? [{ v: e.filme[0], src: e.filme[1], alt: `Filme do evento ${e.title}` }] : [])];
+$('ev-op').append(...EVENTS.map((e, i) => { const b = el('button', { type: 'button', textContent: e.title }); b.dataset.i = i; b.onclick = () => evento(i); return b; }));
+function mostra(k) { // troca a imagem grande com fusão; o filme toca por cima da própria capa
+  const L = itens(EVENTS[ev]); item = (k + L.length) % L.length; const m = L[item], nova = el('img', { src: m.src, alt: m.alt }), velhas = [...tela.querySelectorAll('img')]; desde = Date.now(); nova.className = 'nova'; tela.prepend(nova); if (velhas.length) tela.prepend(...velhas);
+  const entra = () => { requestAnimationFrame(() => nova.classList.add('on')); setTimeout(() => velhas.forEach(v => v.remove()), reduced ? 0 : 700); }; nova.decode ? nova.decode().then(entra, entra) : entra();
+  cine.hidden = !m.v; if (m.v) { if (cine.dataset.src !== m.v) { cine.dataset.src = m.v; cine.poster = m.src; cine.src = m.v; } cine.setAttribute('aria-label', m.alt); toca(); } else cine.pause();
+  $('ev-conta').textContent = `${item + 1} / ${L.length}`; press($('ev-mini'), 'k', String(item));
+}
+const toca = () => { if (vista && !parado && !cine.hidden) cine.play().catch(() => {}); else cine.pause(); };
+function evento(i) {
+  ev = i; const e = EVENTS[i]; press($('ev-op'), 'i', String(i)); $('ev-data').textContent = e.date; $('ev-nome').textContent = e.title; $('ev-texto').textContent = e.text;
+  $('ev-mini').replaceChildren(...itens(e).map((m, k) => { const b = el('button', { type: 'button', className: m.v ? 'filme' : '' }, el('img', { src: m.src, alt: '', loading: 'lazy' })); b.dataset.k = k; b.setAttribute('aria-label', m.alt); b.onclick = () => mostra(k); return b; })); mostra(0);
+}
+$('ev-ant').onclick = () => mostra(item - 1); $('ev-prox').onclick = () => mostra(item + 1); evento(0);
+{ let x0 = null; tela.addEventListener('pointerdown', e => { x0 = e.clientX; }); tela.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) mostra(item + (e.clientX < x0 ? 1 : -1)); x0 = null; }); }
+new IntersectionObserver(([e]) => { vista = e.isIntersecting; desde = Date.now(); toca(); }, { threshold: 0.25 }).observe(tela);
+// passa sozinho: fotos ficam 5 s, o filme 12 s; no fim, segue para o próximo evento
+setInterval(() => { if (parado || !vista || document.hidden || body.classList.contains('passeio') || tela.matches(':hover') || document.activeElement?.closest('.galeria')) return; if (Date.now() - desde < (cine.hidden ? 5000 : 12000)) return; item + 1 < itens(EVENTS[ev]).length ? mostra(item + 1) : evento((ev + 1) % EVENTS.length); }, 500);
 const pausa = () => { $('pausa').setAttribute('aria-pressed', parado); $('pausa').textContent = parado ? 'Passar imagens' : 'Pausar imagens'; };
-$('pausa').onclick = () => { parado = !parado; decks.forEach(d => d.hold = false); pausa(); if (parado) cine.pause(); else cine.play().catch(() => {}); }; pausa();
+$('pausa').onclick = () => { parado = !parado; pausa(); toca(); $('pausa').blur(); }; pausa();
 $('ev3d').onclick = () => open3D('auditorio');
 
 /* ---------- pedido ---------- */
@@ -133,7 +139,7 @@ const FREE = ['auditorio', 'plenaria'], VISTAS = ['recepcao', ...FREE];
 const PHOTOS = {
   recepcao: ['foto-recepcao-1.jpg', 'foto-recepcao-2.jpg', 'espaco-recepcao.jpg', 'espaco-cafe.jpg'].map((p, i) => [p, `${i < 3 ? 'Recepção' : 'Café'}, imagem do projeto`]),
   // primeiro as fotos abertas, que mostram a sala e o telão
-  auditorio: [['imersao-club-2'], ['summit-1', 1], ['imersao-club-4'], ['food-imersao-1', 2], ['imersao-club-3'], ['summit-2', 1]].map(([f, e = 0]) => [`evento-${f.replace(/^summit/, 'food-summit')}.jpg?v=2`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
+  auditorio: [['club-1'], ['summit-1', 1], ['club-2'], ['imersao-food-1', 2], ['summit-2', 1], ['summit-3', 1]].map(([f, e = 0]) => [`galeria-${f}.jpg`, EVENTS[e].title]).concat([1, 2].map(n => [`layout-meia-lua-${n}.jpg`, EVENTS[0].title])),
   plenaria: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']],
 }; PHOTOS.cafe = PHOTOS.recepcao.slice(3);
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';

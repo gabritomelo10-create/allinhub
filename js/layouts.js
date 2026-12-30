@@ -70,7 +70,7 @@ function plateia(o, n, maxR = 9) {
 }
 
 const AUD = [
-  { id: 'escolar', tags: ['treino', 'palestra'], photos: [['evento-food-summit-2.jpg', 'ALL IN Food Summit no auditório']], name: 'Escolar', use: 'Mesas de frente para o palco, para anotar. Com menos gente, as fileiras se afastam e chegam para o centro.', max: 150, make(o, n) {
+  { id: 'escolar', tags: ['treino', 'palestra'], photos: [['galeria-summit-1.jpg', 'ALL IN Food Summit no auditório']], name: 'Escolar', use: 'Mesas de frente para o palco, para anotar. Com menos gente, as fileiras se afastam e chegam para o centro.', max: 150, make(o, n) {
     const m = Math.min(50, Math.ceil(n / 3)), xs = m <= 12 ? [1.5, 3.3] : m <= 30 ? [1.5, 3.3, 5.1] : null, cols = (xs ? xs.flatMap(d => [CX - d, CX + d]) : [11.2, 13, 7.8, 16.4, 6, 18.2, 4.2, 20]);
     for (let R = 1; R <= 7; R++) {
       const p = R > 1 ? clamp(5.88 / (R - 1), 0.98, 1.35) : 0, L = [];
@@ -82,7 +82,7 @@ const AUD = [
   { id: 'banquete', tags: ['jantar'], name: 'Banquete', use: 'Mesas redondas de oito, para jantar, premiação e confraternização.', make(o, n) {
     for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 8)))) around(o, x, z, 1.08, OITO);
   } },
-  { id: 'meialua', photos: [['evento-imersao-club-3.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Mesas redondas de cinco, sem ninguém de costas para o palco.', make(o, n) {
+  { id: 'meialua', photos: [['galeria-club-2.jpg', 'Imersão ALL IN Club, com mesas redondas voltadas para o palco'], ['layout-meia-lua-1.jpg', 'Imersão ALL IN Club'], ['layout-meia-lua-2.jpg', 'Imersão ALL IN Club']], tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Mesas redondas de cinco, sem ninguém de costas para o palco.', make(o, n) {
     for (const [x, z] of rodas(Math.min(15, Math.ceil(n / 5)))) { const t = [x, z]; o.round.push(t); for (const a of [0, -0.62, 0.62, -1.25, 1.25]) seat(o, x + Math.sin(a) * 1.08, z - Math.cos(a) * 1.08, -a * 0.55, t); }
   } },
   { id: 'u', tags: ['reuniao', 'treino'], name: 'Formato U', use: 'Todos se veem e veem o palco. O U cresce com o grupo e ganha um segundo e um terceiro U por dentro.', make(o, n) {

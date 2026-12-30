@@ -11,17 +11,14 @@ export const CONTACT = {
   mapa: 'https://www.google.com/maps/place/Arena+Mall/@-3.0853389,-60.026001,17z/data=!3m1!4b1!4m6!3m5!1s0x926c1a9ffdad1b43:0x58b7911d1bd8b762!8m2!3d-3.0853389!4d-60.026001',
 };
 
-// Eventos na ordem em que aparecem. "photo" é opcional. "wide" deixa o cartão largo e "more" são fotos extras do mesmo evento.
+// Eventos na ordem em que aparecem. "fotos" são [arquivo, descrição]; "filme" é opcional, [vídeo, capa], e entra no fim da galeria.
 export const EVENTS = [
-  { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'No ALL IN HUB: encontro de fim de ano dos membros do ALL IN Club.', photo: 'assets/evento-imersao-club-2.jpg?v=2', more: ['assets/evento-imersao-club-3.jpg?v=2', 'assets/evento-imersao-club-4.jpg?v=2'], wide: true },
-  { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'No ALL IN HUB: gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.', photo: 'assets/evento-food-summit-1.jpg?v=2', more: ['assets/evento-food-summit-2.jpg?v=2'], wide: true },
-  { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'No ALL IN HUB: dia de imersão com os membros do ALL IN Food.', photo: 'assets/evento-food-imersao-1.jpg?v=2', wide: true },
-];
-
-// Filmes que passam na seção de eventos. Para trocar, substitua o arquivo em assets/ ou aponte para outro.
-export const FILMS = [
-  { name: 'Imersão ALL IN Club', src: 'assets/filme-imersao-club.mp4', poster: 'assets/filme-imersao-club.jpg' },
-  { name: 'ALL IN Food', src: 'assets/filme-food.mp4', poster: 'assets/filme-food.jpg' },
+  { date: 'Dezembro de 2026', title: 'Imersão ALL IN Club', text: 'Encontro de fim de ano dos membros do ALL IN Club, com mesas redondas e telão de ponta a ponta.',
+    fotos: [['assets/galeria-club-1.jpg', 'Palestrante no palco, em frente ao telão de LED'], ['assets/galeria-club-2.jpg', 'Público em mesas redondas durante a apresentação']] },
+  { date: '25 de novembro de 2026', title: 'ALL IN Food Summit', text: 'Gestão, experiência e delivery para quem vive de alimentação, com troféus de crescimento e engajamento.',
+    fotos: [['assets/galeria-summit-1.jpg', 'Painel no palco com a plateia à frente'], ['assets/galeria-summit-2.jpg', 'Cinco pessoas no palco do ALL IN Food Summit'], ['assets/galeria-summit-3.jpg', 'Palestrante em frente ao telão'], ['assets/galeria-summit-4.jpg', 'Participantes conversam no intervalo']] },
+  { date: 'Novembro de 2026', title: 'Imersão ALL IN Food', text: 'Dia de imersão com os membros do ALL IN Food.',
+    fotos: [['assets/galeria-imersao-food-1.jpg', 'Três pessoas no palco, em frente ao telão de LED'], ['assets/galeria-imersao-food-2.jpg', 'Participantes falam ao microfone']] },
 ];
 
 // Pontos de referência: nome, detalhe, distância em linha reta (o nome também serve para traçar o caminho no Google Maps)

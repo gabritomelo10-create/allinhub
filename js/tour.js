@@ -29,7 +29,7 @@ const NOMES = [[
   [12.3, 0, 17.4, 1.25, 'Escada para a plenária'], [17.4, 0, 21.4, 4.8, 'Recepção'], [10.6, 0, 17.4, 4.8, 'Sala de espera'], [0, 1.9, 1.45, 4.38, 'Copa de apoio'], [0, 4.38, 1.95, 5.6, 'Banheiro feminino 1'], [0, 5.6, 1.95, 6.82, 'Banheiro feminino 2'], [0, 6.82, 1.95, 8.34, 'Banheiro feminino 3, acessível'], [0, 8.34, 3.2, 11.4, 'Banheiro masculino'], [0, 11.4, 3.2, 15, 'Camarim'], [0, 1.9, 3.2, 8.34, 'Banheiros'], [3.2, 0, 10.6, 4.8, 'Café'], [0, 0, 3.2, 1.9, 'Café'],
 ], [
   [0, 0, 7.9, 10.6, 'Plenária'], [7.9, 1.28, 10.4, 3.2, 'TI e servidores'], [7.9, 3.2, 13, 7.1, 'Estúdio'], [7.9, 7.1, 13, 10.6, 'Sala de conselho'],
-  [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 17.5, 2.2, 'Cabine 1'], [14.2, 2.2, 17.5, 3.1, 'Cabine 2'], [14.2, 3.1, 17.5, 4.05, 'Cabine 3'], [17.5, 0, 21.5, 2.3, 'Sala de reunião'],
+  [12.3, 0, 17.45, 1.3, 'Escada'], [14.2, 1.3, 15.3, 4.05, 'Cabine 1'], [15.3, 1.3, 16.4, 4.05, 'Cabine 2'], [16.4, 1.3, 17.5, 4.05, 'Cabine 3'], [17.5, 0, 21.5, 2.3, 'Sala de reunião'],
   ...[6.4, 8.65, 10.9, 13.15, 15.4].map((x, i) => [x, 12.1, x + 2.25, 15, `Escritório ${i + 1}`]), [17.65, 12.1, 21.5, 15, 'Escritório 6'],
   [0, 12.1, 2.2, 15, 'Banheiro masculino'], [2.2, 12.1, 4.34, 15, 'Banheiro feminino'], [4.34, 12.1, 6.4, 15, 'Depósito'], [0, 10.6, 21.5, 12.1, 'Corredor'], [7.9, 0, 13, 3.2, 'Circulação'], [13, 4.05, 21.5, 10.6, 'Coworking'], [17.5, 2.3, 21.5, 4.05, 'Coworking'], [13, 1.3, 14.2, 4.05, 'Circulação'],
 ]];
@@ -175,7 +175,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
       moving = 1;
     } else if (settle) { const e = 1 - Math.exp(-dt * 5); yaw += angle(yaw, settle.yaw) * e; pitch += (settle.pitch - pitch) * e; if (Math.abs(angle(yaw, settle.yaw)) < 0.004) settle = null; }
     bob += dt * moving * 8; const ty = floor() + EYE; camY += (ty - camY) * (1 - Math.exp(-dt * 14));
-    cam.position.set(me.x, camY + Math.max(0, -zoom) * 0.75 + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
+    const alto = camY + Math.max(0, -zoom) * 0.75; cam.position.set(me.x, (me.lv === 1 ? Math.min(alto, Math.max(camY, UP + 2.3)) : alto) + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
   }
   let settle = null, view = 'andar', orbit = 0;
   const at3 = new THREE.Vector3();
