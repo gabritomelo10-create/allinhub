@@ -298,19 +298,6 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const PLACAS = [M('recepcao', 14.45, 2.75, 4.7, 'Auditório', 'auditorio'), M('recepcao', 15.3, 1.75, 0.66, 'Plenária', 'plenaria'), M('recepcao', 5.5, 1.7, 3.3, 'Café'), M('recepcao', 16.75, 1.25, 4.75, 'Telão de boas-vindas'), M('recepcao', 15.6, 0.85, 3.6, 'Sala de espera'), M('recepcao', 20.4, 1.2, 3.6, 'Balcão de recepção'),
     M('auditorio', 9.65, 2.3, 4.9, 'Recepção', 'recepcao'), M('auditorio', 12.1, 2.9, 14.6, 'Telão de LED'), M('auditorio', 8.2, 0.55, 13.5, 'Palco de madeira'), M('auditorio', 12.05, 2, 6.45, 'Cabine de controle'),
     M('plenaria', 7.4, UP + 2.1, 0.5, 'Recepção', 'recepcao'), M('plenaria', 7.8, UP + 2.2, 5.5, 'Duas telas e um totem'), M('plenaria', 3, UP + 1.45, 5.6, 'Quatro níveis curvos'), M('plenaria', 0.7, UP + 2.1, 10.5, 'Banheiros')]; let placasOn = false;
-  // borrão de movimento na ida de uma sala à outra: o quadro pronto é copiado e espalhado na direção em que a câmera anda e gira
-  const borrao = (() => {
-    const copia = new THREE.FramebufferTexture(1, 1), tam = new THREE.Vector2(), u = { map: { value: copia }, foco: { value: new THREE.Vector2(0.5, 0.5) }, anda: { value: 0 }, gira: { value: new THREE.Vector2() } }; copia.minFilter = copia.magFilter = THREE.LinearFilter;
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 p; void main(){ p = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D map; uniform vec2 foco, gira; uniform float anda; varying vec2 p; void main(){ vec2 d = (p - foco) * anda + gira; float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); vec3 c = vec3(0.0); for (int i = 0; i < ${LEVE ? 8 : 12}; i++) c += texture2D(map, clamp(p + d * ((float(i) + n) / ${LEVE ? '8.0' : '12.0'} - 0.5), 0.001, 0.999)).rgb; gl_FragColor = vec4(c / ${LEVE ? '8.0' : '12.0'}, 1.0); }` })); q.frustumCulled = false;
-    const cena = new THREE.Scene(), olho = new THREE.Camera(), antes = new THREE.Vector3(), v = new THREE.Vector3(), Q0 = new THREE.Quaternion(); cena.add(q); let y0 = 0, p0 = 0, anda = 0, gx = 0, gy = 0;
-    return { prepara: () => renderer.compile(cena, olho),
-      mede(dt) { // devolve true enquanto ainda há borrão na tela
-        v.copy(cam.position).sub(antes); antes.copy(cam.position); const gy1 = angle(y0, yaw), gp = pitch - p0; y0 = yaw; p0 = pitch; const on = rapido && !!walk && mode === 'dentro' && view === 'andar' && v.length() < 3, k = 1 - Math.exp(-dt * 11), t = 1 / Math.max(dt, 0.004), ky = 2 * Math.tan(cam.fov * Math.PI / 360);
-        v.applyQuaternion(Q0.copy(cam.quaternion).invert()).multiplyScalar(t); const f = -v.z; anda += ((on ? clamp(f * 0.02, 0, 0.2) : 0) - anda) * k; gx += ((on ? clamp(gy1 * t * 0.022 / (ky * cam.aspect), -0.09, 0.09) : 0) - gx) * k; gy += ((on ? clamp(gp * t * 0.022 / ky, -0.05, 0.05) : 0) - gy) * k;
-        if (on && f > 0.5) u.foco.value.set(clamp(0.5 + v.x / f / (ky * cam.aspect), 0, 1), clamp(0.5 + v.y / f / ky, 0, 1)); u.anda.value = anda; u.gira.value.set(gx, gy); return anda > 0.004 || Math.abs(gx) + Math.abs(gy) > 0.003; },
-      aplica() { renderer.getDrawingBufferSize(tam); if (copia.image.width !== tam.x || copia.image.height !== tam.y) { copia.dispose(); copia.image.width = tam.x; copia.image.height = tam.y; copia.needsUpdate = true; } renderer.copyFramebufferToTexture(copia); renderer.autoClear = false; renderer.render(cena, olho); renderer.autoClear = true; } };
-  })(); let borra = false;
   function placas() {
     const on = mode === 'dentro' && view === 'andar' && !walk && PLACAS.some(q => q.sala === room); if (!on && !placasOn) return; placasOn = on; cam.updateMatrixWorld();
     onPlacas(PLACAS.map(q => { let em = null; if (on && q.sala === room && (q.t !== 'Sala de espera' || B.lounge.visible) && q.p.distanceTo(cam.position) > 1.6) { v1.copy(q.p).project(cam); if (Math.abs(v1.x) < 0.98 && Math.abs(v1.y) < 0.95 && v1.z < 1) em = [(v1.x + 1) / 2, (1 - v1.y) / 2]; } return { t: q.t, go: q.go, em }; }));
@@ -329,11 +316,11 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     placas();
     if (dot.material.opacity > 0) dot.material.opacity = Math.max(0, dot.material.opacity - dt * 0.6);
     // parado, o quadro anterior serve: só desenha quando a câmera, os móveis ou os destaques mudam
-    cam.updateMatrixWorld(); const E = cam.matrixWorld.elements, Pm = cam.projectionMatrix.elements; let mudou = need || desenha || shadowDirty > 0 || dot.material.opacity > 0 || !!fly || borra || now - feito > 1000; borra = borrao.mede(dt);
+    cam.updateMatrixWorld(); const E = cam.matrixWorld.elements, Pm = cam.projectionMatrix.elements; let mudou = need || desenha || shadowDirty > 0 || dot.material.opacity > 0 || !!fly || now - feito > 1000;
     for (let i = 0; i < 16; i++) { if (Math.abs(E[i] - visto[i]) > 1e-5 || Math.abs(Pm[i] - visto[i + 16]) > 1e-5) mudou = true; visto[i] = E[i]; visto[i + 16] = Pm[i]; }
     if (!mudou) { parada = true; return; }
     desenha = shadowDirty > 0; if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
-    renderer.render(scene, cam); if (borra) borrao.aplica(); need = false; frames++; feito = now; if (parada) { parada = false; return; } // o 1º quadro depois da pausa não conta na medida de velocidade
+    renderer.render(scene, cam); need = false; frames++; feito = now; if (parada) { parada = false; return; } // o 1º quadro depois da pausa não conta na medida de velocidade
     if (frames > 30 && raw < 200) { slow = slow * 0.93 + raw * 0.07; if (slow > 23 && ratio > MIN) { ratio = Math.max(MIN, ratio * 0.82); renderer.setPixelRatio(ratio); size(); slow = 14; } }
   }
   function enter(place = 'recepcao', done = () => {}) {

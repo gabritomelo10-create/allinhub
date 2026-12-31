@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Site oficial do ALL IN HUB, a casa do empreendedor do Norte, em Manaus. Abre com um voo de drone que para em cima do Hub, onde surgem as boas-vindas, e fica na fachada; um clique leva para dentro do prédio em 3D. O prédio tem passeio livre no auditório e na plenária e vista de cima do andar inteiro. Tem filmes e fotos dos eventos, um simulador dentro do 3D que pergunta quantas pessoas vão e troca mesas e cadeiras na hora, mapa perto da Arena da Amazônia e pedido de evento pelo WhatsApp. Visual quente em creme, madeira e verde. Tour virtual, espaço para eventos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/site.css?v=20261231zb">
-<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231zb","./js/data.js":"./js/data.js?v=20261231zb","./js/kit.js":"./js/kit.js?v=20261231zb","./js/building.js":"./js/building.js?v=20261231zb","./js/tour.js":"./js/tour.js?v=20261231zb","./js/facade.js":"./js/facade.js?v=20261231zb","./js/fundo.js":"./js/fundo.js?v=20261231zb"}}</script>
+<link rel="stylesheet" href="css/site.css?v=20261231ze">
+<script type="importmap">{"imports":{"./js/layouts.js":"./js/layouts.js?v=20261231ze","./js/data.js":"./js/data.js?v=20261231ze","./js/kit.js":"./js/kit.js?v=20261231ze","./js/building.js":"./js/building.js?v=20261231ze","./js/tour.js":"./js/tour.js?v=20261231ze","./js/facade.js":"./js/facade.js?v=20261231ze","./js/fundo.js":"./js/fundo.js?v=20261231ze"}}</script>
 <script>if(!location.hash)document.documentElement.classList.add('intro')</script>
 </head>
 <body>
@@ -132,8 +132,8 @@
         <label>Pessoas<input id="f-pessoas" type="number" inputmode="numeric" min="1" max="180" value="80"></label>
         <label>Layout<select id="f-layout"></select></label>
         <label>Data desejada<input id="f-data" type="date"></label>
-        <label>Nome ou empresa<input id="f-nome" type="text" autocomplete="organization"></label>
-        <label class="full">Observações<textarea id="f-obs" rows="2"></textarea></label>
+        <label>Nome ou empresa<input id="f-nome" type="text" placeholder="Como te chamar" autocomplete="organization"></label>
+        <label class="full">Observações<textarea id="f-obs" rows="2" placeholder="Opcional"></textarea></label>
       </form>
     </div>
     <aside><p class="cabe" id="cabe" role="status"></p><pre id="texto"></pre><div class="acts"><button class="go" type="button" id="copiar">Copiar pedido</button><span id="links"></span></div><p class="nota" id="aviso" role="status"></p></aside>
@@ -146,7 +146,7 @@
 <a class="fale" id="fale" target="_blank" rel="noopener" aria-label="Fale conosco no WhatsApp" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>Fale conosco</span></a>
 <nav class="base" id="base" aria-label="Atalhos"><a href="#eventos">Eventos</a><a href="#local">Chegar</a><a href="#simulador">Simular</a><a href="#incluso">Incluso</a><a href="#pedido" class="cta">Pedir</a></nav>
 
-<script type="module" src="js/site.js?v=20261231zb"></script>
+<script type="module" src="js/site.js?v=20261231ze"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

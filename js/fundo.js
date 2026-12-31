@@ -18,7 +18,7 @@ export async function criaFundo(tela, area, porta) {
     const y0 = area.getBoundingClientRect().top, ps = [...texto.querySelectorAll('h1,p:not(.carga)')].map(e => e.getBoundingClientRect().bottom - y0), ceu = Math.max(...ps) + 22, chao = texto.querySelector('.acts').getBoundingClientRect().top - y0 - 26;
     const m = PE.matches ? Math.max(18, Math.min(w * 0.7 / (ESQUERDA - DIREITA), (chao - ceu) / ALTO)) : Math.min(h * 0.66 / TOPO, w * 0.45 / (ESQUERDA - DIREITA)); // pixels por metro na fachada
     B = PE.matches ? { m, x: w / 2 + (ESQUERDA - DIREITA) / 2 * m, y: chao - Math.max(0, chao - ceu - ALTO * m) * 0.35 } : { m, x: w * 0.985, y: h * 0.5 + TOPO * m * 0.51 }; // onde fica, na tela, o pé direito do Hub
-    f.horizonte.em(PE.matches, PE.matches ? 3.9 : ((B.x - w * 0.121) / m), PE.matches ? 6.75 : 4.9); // a Arena: atrás do Hub no celular, à esquerda dele no computador
+    f.horizonte.em(PE.matches, (B.x - w * (PE.matches ? 0.17 : 0.121)) / m, PE.matches ? 6.75 : 4.9); // a Arena fica à esquerda do Hub, como na foto
   }
   const texto = area.parentElement.querySelector('.hero-text'), olho = new ResizeObserver(() => { mede(); mexe?.(); }); olho.observe(area); olho.observe(texto); document.fonts?.ready.then(() => { mede(); mexe(); }); mede();
   function camera(e, x, y, perto) { // e: 0 = foto, 1 = de frente para o Hub; perto: avanço até a porta quando a pessoa entra
