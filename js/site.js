@@ -106,6 +106,7 @@ function brief() {
   $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 if (CONTACT.whatsapp) $('links').append(el('a', { id: 'wa', className: 'alt', textContent: 'Enviar no WhatsApp', target: '_blank', rel: 'noopener' }));
+if (CONTACT.whatsapp) { $('fale').href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent('Olá, quero falar sobre um evento no ALL IN HUB.')}`; $('fale').hidden = false; }
 // rodapé: cada contato é uma linha fácil de tocar
 const contato = (rotulo, texto, href) => el('a', { href, target: '_blank', rel: 'noopener' }, el('small', { textContent: rotulo }), el('span', { textContent: texto }));
 $('onde').replaceChildren(contato('Endereço', `${CONTACT.endereco}, Manaus, Amazonas`, CONTACT.mapa), ...(CONTACT.whatsapp ? [contato('WhatsApp', CONTACT.whatsapp.replace(/^55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'), `https://wa.me/${CONTACT.whatsapp}`)] : []), ...(CONTACT.instagram ? [contato('Instagram', `@${CONTACT.instagram}`, `https://www.instagram.com/${CONTACT.instagram}/`)] : []), ...(CONTACT.email ? [contato('E-mail', CONTACT.email, `mailto:${CONTACT.email}`)] : []));
