@@ -25,7 +25,7 @@ export async function criaFundo(tela, area, porta) {
     cam.position.lerpVectors(p0, p1, e); cam.quaternion.slerpQuaternions(q0, q1, e); cam.position.z += x * 2.6 * e; cam.position.y += y * 0.7 * e; cam.position.x -= perto * 5;
     const D = 17.2 - 0.22, z = 3.9 + x * 2.6, alt = 4.8 + y * 0.7, b = B.m * D, fx = Math.exp(Math.log(A[0]) * (1 - e) + Math.log(b) * e), cx = A[1] + (B.x - B.m * (z - DIREITA) - A[1]) * e, cy = A[2] + (B.y - B.m * (alt - CHAO) - A[2]) * e, n = 0.5, k = n / fx;
     cam.projectionMatrix.makePerspective(-cx * k, (w - cx) * k, cy * k, (cy - h) * k, n, 400); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    f.acende(e);
+    f.horizonte.move(A, [fx, cx, cy], cam, e); f.acende(e);
   }
   // a porta de vidro é um botão: acompanha a posição dela na tela
   const quina = new THREE.Vector3(); let onde = '';
@@ -35,7 +35,7 @@ export async function criaFundo(tela, area, porta) {
     if (v !== onde) { onde = v; [porta.style.transform, porta.style.width, porta.style.height] = v.split('|'); }
   }
   const suave = t => t * t * t * (t * (t * 6 - 15) + 10);
-  let vista = true, rodando = false, ultimo = 0, chega = 0, sai = 0, mexendo = true, mx = 0, my = 0, x = 0, y = 0, puxa = null, giro = 0, parado = false, antes = 0, tempos = [];
+  let surge = 0, vista = true, rodando = false, ultimo = 0, chega = 0, sai = 0, mexendo = true, mx = 0, my = 0, x = 0, y = 0, puxa = null, giro = 0, parado = false, antes = 0, tempos = [];
   const dentro = () => document.body.classList.contains('passeio'), livre = () => vista && !document.hidden && (dentro() ? sai < 1 : !parado || sai > 0);
   // aparelho que não acompanha: primeiro baixa a resolução, depois para e fica como imagem, já no enquadramento final
   function folego(t) {
@@ -46,7 +46,7 @@ export async function criaFundo(tela, area, porta) {
   // com a câmera parada, só o telão se mexe: menos quadros
   function quadro(t) {
     if (!livre()) { rodando = false; return; } requestAnimationFrame(quadro); if (t - ultimo < (document.body.classList.contains('montando') ? 700 : mexendo ? LEVE ? 30 : 0 : LEVE ? 60 : 38)) return; folego(t); const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t; 
-    chega = Math.min(1, chega + dt / 3.6); sai = dentro() ? Math.min(1, sai + dt / 0.9) : 0;
+    if ((surge += dt) > 0.9) chega = Math.min(1, chega + dt / 3.6); sai = dentro() ? Math.min(1, sai + dt / 0.9) : 0;
     if (!puxa) giro *= Math.exp(-dt * 0.5);
     const ax = Math.max(-1, Math.min(1, mx * 0.8 + giro)), ay = my * 0.7, k = 1 - Math.exp(-dt * (puxa ? 9 : 2.6)); x += (ax - x) * k; y += (ay - y) * k;
     mexendo = chega < 1 || sai > 0 || !!puxa || Math.abs(ax - x) + Math.abs(ay - y) + Math.abs(giro) > 0.002; 

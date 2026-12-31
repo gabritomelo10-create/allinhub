@@ -10,38 +10,8 @@ const press = (box, key, val) => box.querySelectorAll('button').forEach(b => b.s
 let chegou; const naFachada = new Promise(f => { chegou = f; if (!document.documentElement.classList.contains('intro')) f(); });
 
 let pedir; const pedido = new Promise(f => { pedir = f; });
-/* ---------- espaços ---------- */
-const SPACES = [
-  ['recepcao', 'Recepção', 'O primeiro abraço do evento: balcão, sala de espera, bar e telão de boas-vindas.', ['Credenciamento', 'Sala de espera', 'Muda de layout'], 'recepcao', 'Entrar na recepção'],
-  ['auditorio', 'Auditório', 'Para o público grande. Palco de madeira e telão de LED de ponta a ponta.', ['Até 180 lugares', 'Camarim', `${LAYOUTS.auditorio.length} formatos`], 'auditorio', 'Entrar no auditório'],
-  ['plenaria', 'Plenária', 'Para decidir de perto. Quatro níveis curvos, com todo mundo vendo e sendo visto.', ['Até 50 pessoas', 'Duas telas e totem', 'Banheiros ao lado'], 'plenaria', 'Entrar na plenária'],
-  ['conselho', 'Sala de conselho', 'A diretoria senta em volta da mesa estilo poker do ALL IN HUB e sai com a decisão tomada.', ['Mesa estilo poker', 'Tela', 'Ambiente reservado']],
-  ['estudio', 'Estúdio', 'Para gravar podcast e entrevista, ou transformar o seu evento em conteúdo.', ['Mesa de gravação', 'Luz de cena', 'Sofás para conversa']],
-  ['cafe', 'Café', 'Bar e bancadas para o intervalo, onde muita conversa boa continua.', ['Bar', 'Mesa alta', 'Ao lado do auditório']],
-];
-// visita em 360°: nomes em cima, vista no meio, texto e planta por cima da vista
-const PLANTAS = [['Térreo', [['auditorio', 3.2, 4.8, 21.5, 15], ['cafe', 0, 0, 10.6, 4.8], ['recepcao', 10.6, 0, 21.5, 4.8]]], ['Andar de cima', [['plenaria', 0, 0, 7.9, 10.6], ['estudio', 7.9, 3.2, 13, 7.1], ['conselho', 7.9, 7.1, 13, 10.6], [null, 13, 4.05, 21.5, 10.6]]]];
-let visita, querSala = 'recepcao'; const irPara = id => { querSala = id; mostra(id); visita?.vai(id); };
-const nomesV = Object.fromEntries(SPACES.map(a => [a[0], a[1]]));
-function mostra(id) {
-  $('v-nomes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
-  $('v-planta').querySelectorAll('[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-  textoSala($('v-texto'), id);
-}
-function textoSala(t, id) {
-  const [, name, text, tags, r, cta] = SPACES.find(a => a[0] === id); t.replaceChildren(el('h3', { textContent: name }), el('p', { textContent: text }), el('p', { className: 'v-tags', textContent: tags.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join(', ') }));
-  if (r) { const b = el('button', { type: 'button', className: 'go', textContent: cta }); b.onclick = () => open3D(r); t.append(b); }
-}
-SPACES.forEach(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => irPara(id); $('v-nomes').append(b); });
-$('v-planta').innerHTML = PLANTAS.map(([t, rs]) => { const h = Math.max(...rs.map(a => a[4])); return `<figure><svg viewBox="-.2 -.2 21.9 ${h + 0.4}">${rs.map(([id, a, b, c, d]) => `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx=".3"${id ? ` data-id="${id}"` : ' class="fora"'}>${id ? `<title>${nomesV[id]}</title>` : ''}</rect>`).join('')}<g class="aqui"><path d="M0 0L-1.7 4L1.7 4Z"/><circle r=".75"/></g></svg><figcaption>${t}</figcaption></figure>`; }).join('');
-$('v-planta').onclick = e => { const id = e.target.dataset?.id; if (id) irPara(id); }; mostra(querSala);
 // imagens da página só começam a baixar depois da abertura, e quando a seção está chegando
 const perto = (alvo, faz, margem = '700px') => naFachada.then(() => { const io = new IntersectionObserver(es => { const e = es.at(-1); if (e.isIntersecting) { io.disconnect(); faz(); } }, { rootMargin: margem }); io.observe(alvo); });
-perto($('v-caixa'), () => import('./visita.js').then(({ criaVisita, SALAS }) => {
-  const aqui = id => [...$('v-planta').querySelectorAll('.aqui')].map((g, i) => [g, i === (SALAS[id].p[1] > 3 ? 1 : 0)]);
-  visita = criaVisita($('visita'), $('v-caixa'), { nomes: nomesV, quieto: reduced, onSala(id, yaw, so) { if (!so) { querSala = id; mostra(id); } const p = SALAS[id].p; for (const [g, on] of aqui(id)) { g.style.display = on ? '' : 'none'; if (on) g.setAttribute('transform', `translate(${p[0]} ${p[2]}) rotate(${(-yaw * 180 / Math.PI).toFixed(1)})`); } } });
-  window.visita360 = visita; visita.vai(querSala);
-}).catch(() => { $('v-caixa').classList.add('sem'); }), '400px');
 
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
@@ -49,7 +19,7 @@ const INCLUSO = [ // item, detalhe, situação num espaço vazio
   ['Gerador', 'Energia garantida se faltar luz', 'Alugar'], ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
   ['Camarim', 'Ao lado do palco, para quem vai se apresentar', 'Improvisar'], ['Espaço de café', 'Bar, bancadas e concierge para o intervalo', 'Improvisar'], ['Banheiros', 'Nos dois andares, com um acessível', 'Conferir antes'],
 ];
-$('itens').append(...INCLUSO.map(([a, b, c]) => el('tr', {}, el('th', { scope: 'row', textContent: a }), el('td', { textContent: c }), el('td', {}, el('b', { textContent: 'Já incluso' }), el('small', { textContent: b })))));
+$('itens').append(...INCLUSO.map(([a, b, c]) => el('tr', {}, el('th', { scope: 'row', textContent: a }), el('td', { textContent: c }), el('td', {}, el('b', { textContent: 'Já incluso' }), el('span', { textContent: b })))));
 $('placar').textContent = `${INCLUSO.length} coisas para resolver antes`;
 
 // serviços opcionais que entram no texto do pedido
@@ -136,11 +106,10 @@ function brief() {
   $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 if (CONTACT.whatsapp) $('links').append(el('a', { id: 'wa', className: 'alt', textContent: 'Enviar no WhatsApp', target: '_blank', rel: 'noopener' }));
-if (CONTACT.whatsapp) $('onde').after(el('a', { href: `https://wa.me/${CONTACT.whatsapp}`, textContent: `WhatsApp ${CONTACT.whatsapp.replace(/^55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3')}`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
-if (CONTACT.instagram) $('onde').after(el('a', { href: `https://www.instagram.com/${CONTACT.instagram}/`, textContent: `@${CONTACT.instagram} no Instagram`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
+// rodapé: cada contato é uma linha fácil de tocar
+const contato = (rotulo, texto, href) => el('a', { href, target: '_blank', rel: 'noopener' }, el('small', { textContent: rotulo }), el('span', { textContent: texto }));
+$('onde').replaceChildren(contato('Endereço', `${CONTACT.endereco}, Manaus, Amazonas`, CONTACT.mapa), ...(CONTACT.whatsapp ? [contato('WhatsApp', CONTACT.whatsapp.replace(/^55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'), `https://wa.me/${CONTACT.whatsapp}`)] : []), ...(CONTACT.instagram ? [contato('Instagram', `@${CONTACT.instagram}`, `https://www.instagram.com/${CONTACT.instagram}/`)] : []), ...(CONTACT.email ? [contato('E-mail', CONTACT.email, `mailto:${CONTACT.email}`)] : []));
 if (CONTACT.instagram && !CONTACT.whatsapp) $('links').append(el('a', { className: 'alt', href: `https://www.instagram.com/${CONTACT.instagram}/`, textContent: `Abrir Instagram do ${CONTACT.instagramNome}`, target: '_blank', rel: 'noopener' }));
-if (CONTACT.email) $('onde').after(el('a', { href: `mailto:${CONTACT.email}`, textContent: CONTACT.email, style: 'color:#fff' }));
-if (CONTACT.endereco) $('onde').replaceChildren(el('a', { href: CONTACT.mapa, textContent: `${CONTACT.endereco}, Manaus, Amazonas`, target: '_blank', rel: 'noopener', style: 'color:#fff' }));
 // distâncias em linha reta a partir do Arena Mall
 $('pontos').append(...PLACES.map(([name, note, d]) => { const b = el('button', { type: 'button' }, el('span', {}, el('b', { textContent: name }), el('small', { textContent: note })), el('span', { className: 'dist', textContent: d })); b.dataset.p = name; b.onclick = () => mapa(b.getAttribute('aria-pressed') === 'true' ? '' : name); return el('li', {}, b); }));
 // Google Maps incorporado, sem chave: o Hub no satélite ou no mapa, ou o caminho a partir de um ponto de referência
@@ -151,8 +120,8 @@ const mapa = de => {
     : `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1100!2d${CONTACT.lng}!3d${CONTACT.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${encodeURIComponent(CONTACT.lugar)}!2sArena%20Mall!5e${tipo === 'sat' ? 1 : 0}!3m2!1spt-BR!2sbr`;
 };
 $('mapa-op').onclick = e => { const m = e.target.dataset.m; if (m) { tipo = m; mapa(''); } };
-document.addEventListener('securitypolicyviolation', e => { if (/frame/.test(e.effectiveDirective)) { $('gmaps').hidden = $('mapa-op').hidden = true; $('sem-mapa').hidden = false; } }); perto($('mapa'), () => mapa(''), '250px'); // o mapa do Google é pesado: só carrega quando a pessoa chega perto
-$('ir-maps').href = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT.lat},${CONTACT.lng}`; $('ir-waze').href = `https://waze.com/ul?ll=${CONTACT.lat},${CONTACT.lng}&navigate=yes`; $('ver-maps').href = CONTACT.mapa;
+document.addEventListener('securitypolicyviolation', e => { if (/frame/.test(e.effectiveDirective)) { $('gmaps').hidden = $('mapa-op').hidden = true; $('sem-mapa').hidden = false; $('mapa').classList.add('foto'); } }); perto($('mapa'), () => mapa(''), '250px'); // o mapa do Google é pesado: só carrega quando a pessoa chega perto
+$('ir-maps').href = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT.lat},${CONTACT.lng}`; $('ir-waze').href = `https://waze.com/ul?ll=${CONTACT.lat},${CONTACT.lng}&navigate=yes`;
 fillLayouts(); brief();
 $('form').addEventListener('input', e => { if (e.target.id === 'f-sala') fillLayouts(); brief(); }); $('form').addEventListener('submit', e => e.preventDefault());
 $('copiar').onclick = async () => { try { await navigator.clipboard.writeText($('texto').textContent); $('aviso').textContent = 'Pedido copiado. Agora é só colar na conversa com o Hub.'; } catch { getSelection().selectAllChildren($('texto')); $('aviso').textContent = 'Não deu para copiar sozinho. O texto está selecionado: copie pelo menu do aparelho.'; } };
@@ -176,7 +145,13 @@ const PHOTOS = {
 const WALK = matchMedia('(pointer: coarse)').matches ? 'Arraste para olhar. Toque no chão ou use o controle para andar.' : 'Arraste para olhar. Clique no chão ou use W A S D para andar.';
 const PASS = 'Para andar livre, escolha Auditório ou Plenária.';
 const TITLES = { recepcao: 'Recepção', cafe: 'Café', auditorio: 'Auditório', plenaria: 'Plenária' }; // o resto do andar de cima é só passagem
-$('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => { tour.goTo(id); hint(); }; return b; }));
+// quem está na vista de cima continua nela ao trocar de sala; quem está andando vai a pé
+function vaiPara(id) {
+  if (tour.state().view !== 'cima') { tour.goTo(id); hint(); return; }
+  const muda = (id === 'plenaria') !== (here === 'plenaria'), troca = () => { tour.irDeCima(id); hint(VHINT.cima); }; if (!muda || reduced) return troca();
+  $('veu').classList.add('on'); setTimeout(() => { troca(); setTimeout(() => $('veu').classList.remove('on'), 90); }, 260);
+}
+$('ir').append(...NAV.map(([id, name]) => { const b = el('button', { type: 'button', textContent: name }); b.dataset.id = id; b.onclick = () => vaiPara(id); return b; }));
 const btn = (text, on, pressed, label) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = on; if (pressed !== undefined) b.setAttribute('aria-pressed', pressed); if (label) b.setAttribute('aria-label', label); return b; };
 // o que a recepção monta para o público do evento
 const naRecepcao = l => { const a = sim.on && arrange(l, sim.n); return a && a.nota ? (a.label ? `${a.label}. ` : '') + a.nota : l.use; };
@@ -189,7 +164,7 @@ function results(r) {
   } else {
     const other = FREE.find(o => o !== r && matches(o).length);
     out.push(el('p', { className: 'nao', textContent: other ? `${cabe(r, sim.n) ? '' : `A plenária recebe até ${TETO.plenaria} pessoas. `}Esse grupo fica melhor ${other === 'auditorio' ? 'no auditório' : 'na plenária'}.` : sim.n > 180 ? 'Sentadas, cabem até 180 pessoas no auditório. Fale com o Hub para pensar em outra solução.' : 'Nenhum formato desse tipo chega a esse número. Tente outro tipo de encontro.' }));
-    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; arruma(other, true); tour.goTo(other); }));
+    if (other) out.push(btn(`Ver ${other === 'auditorio' ? 'no auditório' : 'na plenária'}`, () => { chosen[other] = matches(other)[0].id; arruma(other, true); vaiPara(other); }));
     out.push(fim);
   }
   if (fit.length && FREE.includes(r)) fim.append(Object.assign(btn('Usar no meu pedido', () => toOrder(r)), { className: 'madeira' }));
@@ -207,7 +182,7 @@ function panel() {
   const p = $('painel'); $('hud').classList.toggle('simulando', aberto); $('simular').setAttribute('aria-expanded', aberto); $('simular').textContent = aberto ? 'Ver fotos' : 'Simular evento';
   if (!aberto) return p.replaceChildren();
   if (FREE.includes(here)) p.replaceChildren(...layoutPanel(here), ...(here === 'auditorio' ? [recepcaoJunto()] : []));
-  else p.replaceChildren(el('h3', { textContent: 'Onde vai ser o evento?' }), el('div', { className: 'lista onde3d' }, btn('Auditório', () => tour.goTo('auditorio')), btn('Plenária', () => tour.goTo('plenaria'))), el('p', { className: 'data', textContent: 'Ou arrume a recepção para receber o público' }), ...layoutPanel('recepcao'));
+  else p.replaceChildren(el('h3', { textContent: 'Onde vai ser o evento?' }), el('div', { className: 'lista onde3d' }, btn('Auditório', () => vaiPara('auditorio')), btn('Plenária', () => vaiPara('plenaria'))), el('p', { className: 'data', textContent: 'Ou arrume a recepção para receber o público' }), ...layoutPanel('recepcao'));
 }
 function abrir(on) { aberto = on; todos = false; panel(); shot = 0; photo(); if (on && matchMedia('(pointer: fine)').matches && FREE.includes(here)) simQ.focus({ preventScroll: true }); }
 $('simular').onclick = () => abrir(!aberto);
@@ -234,13 +209,23 @@ setInterval(() => { if (!mexeu && !aberto && !document.hidden && !$('hud').hidde
 function zoom(on) { $('foto').classList.toggle('grande', on); $('foto-abrir').setAttribute('aria-label', on ? 'Reduzir foto' : 'Ampliar foto'); $('foto-fechar').hidden = !on; }
 $('foto-abrir').onclick = () => { if (!$('foto').dataset.arrastou) zoom(!$('foto').classList.contains('grande')); }; $('foto-fechar').onclick = () => { zoom(false); $('foto-abrir').focus(); };
 // visões da sala
-const setas = [['auditorio', '← Auditório'], ['plenaria', 'Plenária ↑']].map(([id, t]) => { const b = el('button', { type: 'button', className: 'nome placa', textContent: t, hidden: true }); b.onclick = () => { tour.goTo(id); hint(); }; return b; }); $('hud').prepend(...setas);
-function onPlacas(ps) { const w = $('cena').clientWidth, h = $('cena').clientHeight; ps.forEach((p, i) => { setas[i].hidden = !p; if (p) setas[i].style.translate = `${p[0] * w}px ${p[1] * h}px`; }); }
+// identificações dentro do 3D: verdes levam até a sala, escuras dizem o que é cada coisa
+let marcas = [];
+function onPlacas(ps) {
+  const w = $('cena').clientWidth, h = $('cena').clientHeight;
+  while (marcas.length < ps.length) { const { t, go } = ps[marcas.length], b = go ? el('button', { type: 'button', className: 'nome placa', textContent: t }) : el('p', { className: 'nome pino', textContent: t }); if (go) b.onclick = () => { tour.goTo(go); hint(); }; b.hidden = true; $('hud').prepend(b); marcas.push({ b, l: 0 }); }
+  if (!ps.some(p => p.em)) { for (const m of marcas) m.b.hidden = true; return; }
+  const [x0, y0, x1, y1] = area(), usados = [];
+  ps.forEach(({ em }, i) => {
+    const m = marcas[i]; let on = !!em; if (on) { m.b.hidden = false; m.l ||= m.b.offsetWidth; let x = em[0] * w; const y = em[1] * h; if (!ps[i].go && x > x0 * w && x < x1 * w) x = Math.max(x0 * w + m.l / 2, Math.min(x1 * w - m.l / 2, x)); const c = [x - m.l / 2, y - 62, x + m.l / 2, y]; on = c[0] > x0 * w - 8 && c[2] < x1 * w + 8 && c[1] > y0 * h - 10 && y < y1 * h && !usados.some(u => c[0] < u[2] + 6 && c[2] > u[0] - 6 && c[1] < u[3] && c[3] > u[1]); if (on) { usados.push(c); m.b.style.translate = `${x}px ${y}px`; } }
+    m.b.hidden = !on;
+  });
+}
 let nomeT; function onNome(n, e) { // etiqueta que segue o ponteiro; no toque, some sozinha
   const q = $('nome'), r = $('hud').getBoundingClientRect(); clearTimeout(nomeT); q.hidden = !n; if (!n) return;
   q.textContent = n; const w = q.offsetWidth / 2 + 8; q.style.left = Math.min(r.width - w, Math.max(w, e.clientX - r.left)) + 'px'; q.style.top = Math.max(48, e.clientY - r.top) + 'px'; if (e.pointerType === 'touch') nomeT = setTimeout(() => tour.nomear(), 2500);
 }
-const VHINT = { cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque para ver o nome. Toque de novo para entrar.' : 'Passe o mouse para ver os nomes. Clique em uma sala para descer.' };
+const VHINT = { cima: matchMedia('(pointer: coarse)').matches ? 'Arraste para girar. Toque para ver o nome. Toque de novo para entrar.' : 'Passe o mouse para ver os nomes. Clique na sala em que você está para descer.' };
 $('cima').onclick = () => { const v = tour.state().view === 'cima' ? 'andar' : 'cima'; $('veu').classList.add('on'); setTimeout(() => { tour.setView(v); hint(VHINT[v] || (FREE.includes(here) ? WALK : '')); setTimeout(() => $('veu').classList.remove('on'), 90); }, reduced ? 0 : 260); };
 $('zoom').querySelectorAll('button').forEach(b => b.onclick = () => tour.zoomBy(+b.dataset.z));
 $('giro').querySelectorAll('button').forEach(b => b.onclick = () => tour.turn(b.dataset.g * Math.PI / 6));

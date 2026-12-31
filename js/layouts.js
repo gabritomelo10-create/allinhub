@@ -29,7 +29,7 @@ export function pisoAlto(x, z) {
 // Cada formato recebe quantas pessoas vêm (n) e se monta para esse número, da frente para o fundo e do centro para fora.
 // Sem número, mostra a lotação máxima. As cadeiras entram em ordem de prioridade: o que passar de n sai do fim da lista.
 export const TETO = { auditorio: 180, plenaria: 50 }; // público máximo de cada sala, informado pelo Hub
-const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], buffet: [], cafe: [], desks: false });
+const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], buffet: [], cafe: [], balcao: [], desks: false });
 const CX = 12.1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // onde pode ter cadeira no auditório: longe das paredes, do palco, das portas e do ponto de controle
 const livre = (x, z) => x > 3.55 && x < 20.65 && z > 5.3 && z < 12.85 && !(x > 10.05 && x < 14.05 && z < 6.9) && !(x > 8.6 && x < 15.5 && z < 6.15);
@@ -176,12 +176,21 @@ const REC = [
     const k = porGente(n, 60, 1, 3); for (const x of [12.95, 11.1, 16.5].slice(0, k)) { o.rect.push([x, 3.75, 0]); for (const d of [-0.4, 0.4]) o.chairs.push([x + d, 4.3, Math.PI]); }
     o.high.push(...[[8.2, 3.9], [7.3, 2.6], [11.6, 2.35]].slice(0, k)); o.label = conta(k, 'balcão', 'balcões') + ' de atendimento'; o.nota = 'Um balcão para cada 60 pessoas, para a fila andar.';
   } },
-  { id: 'coffee', tags: ['coquetel', 'apoio'], name: 'Welcome coffee', use: 'Mesa de buffet entre as portas, com café, sucos e salgados, e bistrôs para conversar em pé.', make(o, n) {
-    const m = porGente(n, 60, 1, 2), k = porGente(n, 12, 3, 10); o.cafe.push(...[[12.05, 4.3, Math.PI], [10.2, 0.5, 0]].slice(0, m));
-    o.high.push(...[[11.2, 2.6], [12.9, 2.6], [8.6, 3.1], [16.4, 2.7], [7.2, 2.5], [16.9, 4], [7.4, 3.9], [15.2, 2.1], [10.1, 2.3], [8.5, 1.95]].slice(0, k)); o.nota = `${conta(m, 'mesa de buffet', 'mesas de buffet')} e ${conta(k, 'bistrô', 'bistrôs')}.`;
+  { id: 'coffee', tags: ['coquetel', 'apoio'], name: 'Welcome coffee', use: 'Café, sucos e salgados na parede de madeira e no balcão do bar, com bistrôs para conversar em pé.', make(o, n) {
+    const m = porGente(n, 60, 1, 2), k = porGente(n, 12, 3, 10); o.cafe.push(...[[7.45, 4.3, Math.PI], [12.05, 4.3, Math.PI]].slice(0, m)); o.balcao.push([5.47, 3.22, Q]);
+    o.high.push(...[[11.2, 2.6], [12.9, 2.6], [9.6, 1.5], [16.4, 2.7], [7.2, 2.5], [16.9, 4], [6.8, 1.6], [15.2, 2.1], [11.2, 1], [8.3, 1.3]].slice(0, k)); o.nota = `${conta(m, 'mesa de buffet', 'mesas de buffet')} e ${conta(k, 'bistrô', 'bistrôs')}.`;
   } },
-  { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Mesas redondas postas ao lado do bar, com o buffet servido junto à parede.', make(o, n) {
-    o.buffet.push([10.2, 0.5, 0]); for (const x of [12.05, 7.75, 16.6]) around(o, x, 3.25, 1.08, OITO); if (n > 24 && n < Infinity) o.nota = `Cabem 24 por vez. Para ${n}, sirva em ${Math.ceil(n / 24)} turnos${n <= 120 ? ' ou use o Banquete no auditório' : ''}.`;
+  { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Buffet na parede de madeira e no balcão do bar. As mesas redondas se intercalam e aumentam com o número de pessoas.', places: 41, make(o, n) {
+    // posições alternadas entre a parede e a escada: sobra corredor até as portas e a fila do buffet
+    const lugar = [[9.8, 1.4, 8], [12.1, 3.45, 8], [7.3, 1.75, 8], [16.85, 3.35, 8]], m = Math.min(n, 32); let t = 0, cabe = 0; while (cabe < m) cabe += lugar[t++][2];
+    let falta = m; o.buffet.push([7.45, 4.3, Math.PI]); o.balcao.push([5.47, 3.22, Q]);
+    for (let i = 0; i < t; i++) { const [x, z, max] = lugar[i], resto = lugar.slice(i + 1, t).reduce((s, l) => s + l[2], 0), k = Math.min(max, Math.max(falta - resto, Math.ceil(falta * max / (max + resto)))); falta -= k;
+      // gira o conjunto até as cadeiras se encaixarem entre as da mesa vizinha
+      let melhor = [-1]; const p = 2 * Math.PI / k; for (let g = 0; g < 16; g++) {
+        const as = Array.from({ length: k }, (_, j) => (j + g / 16) * p), d = Math.min(9, ...as.flatMap(a => { const cx = x + Math.sin(a) * 1.08, cz = z + Math.cos(a) * 1.08; return [(cz - 0.05) * 1.6, (4.85 - cz) * 1.6, ...o.chairs.map(c => Math.hypot(c[0] - cx, c[1] - cz))]; }));
+        if (d > melhor[0] + 0.001) melhor = [d, as]; }
+      around(o, x, z, 1.08, melhor[1]); }
+    if (n < Infinity) o.nota = n <= 32 ? `${conta(t, 'mesa', 'mesas')} para ${n} pessoas.` : n <= 41 ? `4 mesas com 32 lugares e mais ${n - 32} na bancada da parede.` : `Cabem 41 por vez: 32 nas mesas e 9 na bancada. Para ${n}, sirva em ${Math.ceil(n / 41)} turnos${n <= 120 ? ' ou use o Banquete no auditório' : ''}.`;
   } },
 ];
 

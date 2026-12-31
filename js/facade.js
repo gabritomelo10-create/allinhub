@@ -48,7 +48,7 @@ void main(){
       fragmentShader: `uniform sampler2D map; uniform float corte, luz; varying vec4 q; void main(){ vec2 u = q.xy / q.w * 0.5 + 0.5; u.y = 1.0 - (1.0 - u.y) / corte; if (corte < 1.0) u.x = abs(u.x + 0.16 * luz); vec3 c = texture2D(map, clamp(u, 0.004, 0.996)).rgb; if (corte < 1.0) c = mix(vec3(0.006, 0.008, 0.009), c * (1.0 + 1.5 * luz), smoothstep(-0.03, 0.05, u.y)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}` });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, y0, z0, x, y0, z1, x, y1, z1, x, y0, z0, x, y1, z1, x, y1, z0], 3)); const o = new THREE.Mesh(g, m); o.frustumCulled = false; group.add(o); return o;
   };
-  const noite = { value: abertura ? 0 : 1 }; projeta(ceuT, drone, CEU / PH, noite, -80, -260, 260, -60, 160);
+  const noite = { value: abertura ? 0 : 1 }; if (!abertura) projeta(ceuT, drone, CEU / PH, noite, -80, -260, 260, -60, 160);
   if (abertura) { // nosso prédio por dentro, visto da rua, recuado atrás dos vidros
     const o = new THREE.PerspectiveCamera(), k = 0.5 / 16.98; o.position.set(X + 17.2, 4.8, 3.9); o.rotation.set(0, Math.PI / 2, 0); o.updateMatrixWorld(); o.projectionMatrix.makePerspective(-5.1 * k, 5.1 * k, 1.6 * k, -5.2 * k, 0.5, 200);
     projeta(dentro, o, 1, noite, F - 3.4, -2.2, 9.6, -1.3, 6.5);
@@ -58,11 +58,22 @@ void main(){
     const ferro = basico({ color: 0x17130f }), inox = basico({ color: 0xb9b4aa }), caixa = (m, x0, y0, z0, x1, y1, z1) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); group.add(b); };
     for (const z of [1.65, 3.05]) caixa(ferro, F - 0.05, 0.05, z - 0.018, F, 2.7, z + 0.018); caixa(ferro, F - 0.05, 2.22, 0.28, F, 2.26, 4.5); for (const z of [1.53, 1.77]) caixa(inox, F + 0.03, 0.85, z - 0.012, F + 0.055, 1.45, z + 0.012);
   }
-  // céu do fim de tarde e a Arena da Amazônia no horizonte: entram quando a câmera chega de frente. Medidas em metros da fachada, vistas da câmera parada
+  // céu do fim de tarde e a Arena da Amazônia. É uma Arena só: começa onde ela aparece no vídeo e desliza até o lugar final, acompanhando a câmera
   let horizonte; if (abertura) {
-    const longe2 = (map, d, ordem) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false })); o.rotation.y = Math.PI / 2; o.renderOrder = ordem; o.frustumCulled = false; group.add(o); return { o, k: (d + 16.98) / 16.98, x: F - d }; };
-    const c = longe2(tarde, 68, -3), a = longe2(arena, 60, -1), mata = longe2(null, 61, -2); mata.o.material.color.setRGB(0.0022, 0.0032, 0.0036); const poe = (q, z, y0, larg, alt) => { q.o.scale.set(larg * q.k, alt * q.k, 1); q.o.position.set(q.x, 4.8 + (y0 + alt / 2 - 4.8) * q.k, 3.9 + (z - 3.9) * q.k); };
-    horizonte = { em: (pe, z, base) => { poe(c, 3.9, base - 0.4, pe ? 34 : 60, pe ? 27 : 16); poe(a, z, base, 23, 2.3); poe(mata, z, base - 3.8, 60, 4); }, luz: t => { const k = Math.min(1, Math.max(0, (t - 0.45) / 0.45)); for (const q of [c, a, mata]) { q.o.material.opacity = k * k * (3 - 2 * k); q.o.visible = k > 0; } } }; horizonte.luz(0);
+    const plano = (map, ordem, pai) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); o.renderOrder = ordem; o.frustumCulled = false; pai.add(o); return o; };
+    const ceu = plano(tarde, -3, group), estadio = new THREE.Group(), mata = plano(null, -2, estadio); plano(arena, -1, estadio); group.add(estadio);
+    for (const i of [0, 1, 2, 3]) { const o = plano(arena, -1, estadio), uv = o.geometry.attributes.uv; for (let n = 0; n < 4; n++) { const u = uv.getX(n); uv.setX(n, (i % 2 ? u : 1 - u) * 0.24 + 0.76); } o.scale.x = 0.24; o.position.x = 0.62 + i * 0.24; }
+    // acima: a fileira de árvores continua para a direita
+    mata.material.color.setRGB(0.0022, 0.0032, 0.0036); mata.scale.set(3.4, 1.74, 1); mata.position.y = -1.28;
+    const v = new THREE.Vector3(), q1 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), fim = {}, LONGE = 190;
+    const final = (d, z, y0, larg, alt) => { const k = (d + 16.98) / 16.98; return { p: new THREE.Vector3(F - d, 4.8 + (y0 + alt / 2 - 4.8) * k, 3.9 + (z - 3.9) * k), l: larg * k, a: alt * k }; };
+    // foto: centro e tamanho no quadro de 1920 x 1080 do vídeo; A e L: foco e centro da imagem no começo e agora, em pixels
+    const leva = (o, f, [x, y, l, a], A, L, cam, e) => { const s = A[0] / 1610 / L[0] * LONGE, sx = A[1] + (x - 960) * A[0] / 1610 - L[1], sy = A[2] + (y - 540) * A[0] / 1610 - L[2];
+      v.set(sx / L[0] * LONGE, -sy / L[0] * LONGE, -LONGE).applyQuaternion(cam.quaternion).add(cam.position); o.position.lerpVectors(v, f.p, e); o.quaternion.slerpQuaternions(cam.quaternion, q1, e); o.scale.set(Math.exp(Math.log(l * s) * (1 - e) + Math.log(f.l) * e), Math.exp(Math.log(a * s) * (1 - e) + Math.log(f.a) * e), 1); };
+    horizonte = {
+      em: (pe, z, base) => { fim.ceu = final(68, 3.9, base - 0.4, pe ? 34 : 60, pe ? 27 : 16); fim.arena = final(60, z, base, 23, 2.3); },
+      move: (A, L, cam, e) => { leva(ceu, fim.ceu, [960, -170, 3600, 960], A, L, cam, e); leva(estadio, fim.arena, [0, 200, 2133, 213], A, L, cam, e); },
+    };
   }
   const claro = luzes.map(m => m.color.clone());
   return {
@@ -72,7 +83,7 @@ void main(){
     pose: cam => { cam.position.set(X + 17.2, 4.1, 3.9); cam.rotation.set(0, Math.PI / 2, 0); },
     fade: () => {},
     // do escuro do vídeo (0) para a noite iluminada (1)
-    acende: t => { noite.value = t; horizonte?.luz(t); luzes.forEach((m, i) => m.color.copy(claro[i]).multiplyScalar(0.72 + 0.28 * t)); },
+    acende: t => { noite.value = t; luzes.forEach((m, i) => m.color.copy(claro[i]).multiplyScalar(0.72 + 0.28 * t)); },
     show: (on, ext, doors) => { group.visible = on; const d = doors.map(v => v.p); for (const c of ext.children) if (!d.includes(c)) c.visible = !on; },
   };
 }

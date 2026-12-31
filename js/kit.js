@@ -261,6 +261,12 @@ export const F = {
       for (let i = 0; i < 9; i++) b.cyl('paint', 0.02 + Math.cos(i * 0.7) * 0.1, 0.9, -0.2 + Math.sin(i * 0.7) * 0.07, 0.97, 0.035, ['#d8342c', '#f1b32e', '#6f9b32'][i % 3], undefined, 0.03, 8);
     });
   },
+  balcao() { // comida servida em cima do balcão do bar, a 1,08 m do chão; a frente é +z
+    const b = new Batch(), p = (...a) => b.box('paint', ...a), y = 1.08; p(-0.72, y, -0.3, 0.72, y + 0.008, 0.3, '#f4f1ea');
+    for (const [x, c] of [[-0.42, '#c8642f'], [0.1, '#e2b45a']]) { p(x - 0.22, y + 0.045, -0.16, x + 0.22, y + 0.13, 0.18, '#c9cdd0'); for (const s of [-1, 1]) b.cyl('paint', x + s * 0.17, y, 0, y + 0.045, 0.03, K); p(x - 0.19, y + 0.13, -0.13, x + 0.19, y + 0.14, 0.15, c); p(x - 0.22, y + 0.14, -0.2, x + 0.22, y + 0.38, -0.16, '#dfe3e5'); }
+    b.cyl('paint', 0.53, y, 0.02, y + 0.09, 0.03, '#c9cdd0'); b.cyl('paint', 0.53, y + 0.09, 0.02, y + 0.105, 0.17, '#ffffff', undefined, 0.17, 22); for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = i % 2 ? 0.12 : 0.06; b.cyl('paint', 0.53 + Math.cos(a) * q, y + 0.105, 0.02 + Math.sin(a) * q, y + 0.15, 0.03, i % 3 ? '#8a4a25' : '#d8342c', undefined, 0.022, 8); }
+    return b;
+  },
   runway() { const b = new Batch(); b.box('paint', -0.8, 0, -3, 0.8, 0.3, 3, '#c99a63'); b.box('paint', -0.82, 0.02, -3.02, 0.82, 0.05, 3.02, '#fff1d6'); return b; },
   high() { const b = new Batch(); b.cyl('paint', 0, 1.06, 0, 1.09, 0.34, '#eceae4', undefined, 0.34, 28); b.cyl('paint', 0, 0.02, 0, 1.06, 0.03, K); b.cyl('paint', 0, 0, 0, 0.02, 0.23, K); b.cyl('paint', 0, 1.09, 0, 1.2, 0.03, '#67c465', undefined, 0.035, 10); return b; },
 };
