@@ -261,6 +261,16 @@ export const F = {
       for (let i = 0; i < 9; i++) b.cyl('paint', 0.02 + Math.cos(i * 0.7) * 0.1, 0.9, -0.2 + Math.sin(i * 0.7) * 0.07, 0.97, 0.035, ['#d8342c', '#f1b32e', '#6f9b32'][i % 3], undefined, 0.03, 8);
     });
   },
+  agua() { // aparador estreito de café e água para o público se servir; a frente é +z
+    const b = new Batch(), p = (...a) => b.box('paint', ...a); p(-0.88, 0, -0.2, 0.88, 0.86, 0.2, '#f4f1ea'); p(-0.9, 0.86, -0.22, 0.9, 0.885, 0.22, '#ffffff'); p(-0.885, 0.64, 0.2, 0.885, 0.86, 0.206, '#00602e'); for (let i = -6; i <= 6; i++) p(i * 0.135 - 0.006, 0.02, 0.2, i * 0.135 + 0.006, 0.62, 0.208, '#dcd7cb');
+    for (const x of [-0.74, -0.55]) { b.cyl('paint', x, 0.885, -0.07, 1.2, 0.07, '#b9bec2', undefined, 0.065, 14); b.cyl('paint', x, 1.2, -0.07, 1.25, 0.055, K, undefined, 0.04, 12); p(x - 0.015, 1.12, -0.01, x + 0.015, 1.15, 0.07, K); }
+    for (let i = 0; i < 8; i++) { const x = -0.4 + (i % 4) * 0.105, z = -0.08 + (i >> 2) * 0.14; b.cyl('paint', x, 0.885, z, 0.895, 0.048, '#ffffff', undefined, 0.048, 12); b.cyl('paint', x, 0.895, z, 0.95, 0.024, '#ffffff', undefined, 0.035, 12); }
+    p(-0.42, 0.885, 0.13, -0.1, 0.92, 0.19, '#5a3b22');
+    b.cyl('paint', 0.18, 0.885, -0.06, 0.93, 0.085, K); b.cyl('paint', 0.18, 0.93, -0.06, 1.24, 0.08, '#bfe0ea', undefined, 0.08, 16); b.cyl('paint', 0.18, 1.24, -0.06, 1.27, 0.083, '#d7dadc', undefined, 0.05, 14); p(0.165, 0.95, 0.01, 0.195, 0.98, 0.07, '#8e9497');
+    for (let i = 0; i < 15; i++) { const x = 0.38 + (i % 5) * 0.095, z = -0.13 + (i / 5 | 0) * 0.1; b.cyl('paint', x, 0.885, z, 1.05, 0.03, '#cfe4ee', undefined, 0.028, 8); b.cyl('paint', x, 0.95, z, 1.0, 0.0312, '#00602e', undefined, 0.0305, 8); b.cyl('paint', x, 1.05, z, 1.09, 0.014, '#2f7fc0', undefined, 0.014, 8); }
+    for (let i = 0; i < 4; i++) b.cyl('paint', 0.08 + i * 0.07, 0.885, 0.13, 0.98, 0.024, '#e8f0f2', undefined, 0.03, 8);
+    return b;
+  },
   balcao() { // comida servida em cima do balcão do bar, a 1,08 m do chão; a frente é +z
     const b = new Batch(), p = (...a) => b.box('paint', ...a), y = 1.08; p(-0.72, y, -0.3, 0.72, y + 0.008, 0.3, '#f4f1ea');
     for (const [x, c] of [[-0.42, '#c8642f'], [0.1, '#e2b45a']]) { p(x - 0.22, y + 0.045, -0.16, x + 0.22, y + 0.13, 0.18, '#c9cdd0'); for (const s of [-1, 1]) b.cyl('paint', x + s * 0.17, y, 0, y + 0.045, 0.03, K); p(x - 0.19, y + 0.13, -0.13, x + 0.19, y + 0.14, 0.15, c); p(x - 0.22, y + 0.14, -0.2, x + 0.22, y + 0.38, -0.16, '#dfe3e5'); }

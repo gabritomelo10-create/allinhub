@@ -29,7 +29,7 @@ export function pisoAlto(x, z) {
 // Cada formato recebe quantas pessoas vêm (n) e se monta para esse número, da frente para o fundo e do centro para fora.
 // Sem número, mostra a lotação máxima. As cadeiras entram em ordem de prioridade: o que passar de n sai do fim da lista.
 export const TETO = { auditorio: 180, plenaria: 50 }; // público máximo de cada sala, informado pelo Hub
-const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], buffet: [], cafe: [], balcao: [], desks: false });
+const empty = () => ({ chairs: [], rect: [], round: [], high: [], run: [], buffet: [], cafe: [], balcao: [], agua: [], desks: false });
 const CX = 12.1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // onde pode ter cadeira no auditório: longe das paredes, do palco, das portas e do ponto de controle
 const livre = (x, z) => x > 3.55 && x < 20.65 && z > 5.3 && z < 12.85 && !(x > 10.05 && x < 14.05 && z < 6.9) && !(x > 8.6 && x < 15.5 && z < 6.15);
@@ -181,8 +181,8 @@ const REC = [
     o.high.push(...[[11.2, 2.6], [12.9, 2.6], [9.6, 1.5], [16.4, 2.7], [7.2, 2.5], [16.9, 4], [6.8, 1.6], [15.2, 2.1], [11.2, 1], [8.3, 1.3]].slice(0, k)); o.nota = `${conta(m, 'mesa de buffet', 'mesas de buffet')} e ${conta(k, 'bistrô', 'bistrôs')}.`;
   } },
   { id: 'almoco', tags: ['jantar'], photos: [['layout-banquete.jpg', 'Mesas postas para o almoço da Imersão ALL IN Club']], name: 'Almoço', use: 'Buffet na parede de madeira e no balcão do bar. As mesas redondas se intercalam e aumentam com o número de pessoas.', places: 41, make(o, n) {
-    // posições alternadas entre a parede e a escada: sobra corredor até as portas e a fila do buffet
-    const lugar = [[9.8, 1.4, 8], [12.1, 3.45, 8], [7.3, 1.75, 8], [16.85, 3.35, 8]], m = Math.min(n, 32); let t = 0, cabe = 0; while (cabe < m) cabe += lugar[t++][2];
+    // posições alternadas entre as duas paredes, uma embaixo da parte alta da escada, e nenhuma na frente dos telões: sobra corredor até as portas e a fila do buffet
+    const lugar = [[9.65, 1.45, 8], [11.85, 3.42, 8], [14, 1.36, 8], [7.25, 1.8, 8]], m = Math.min(n, 32); let t = 0, cabe = 0; while (cabe < m) cabe += lugar[t++][2];
     let falta = m; o.buffet.push([7.45, 4.3, Math.PI]); o.balcao.push([5.47, 3.22, Q]);
     for (let i = 0; i < t; i++) { const [x, z, max] = lugar[i], resto = lugar.slice(i + 1, t).reduce((s, l) => s + l[2], 0), k = Math.min(max, Math.max(falta - resto, Math.ceil(falta * max / (max + resto)))); falta -= k;
       // gira o conjunto até as cadeiras se encaixarem entre as da mesa vizinha
@@ -195,11 +195,20 @@ const REC = [
 ];
 
 // monta o formato para n pessoas: tira as cadeiras que sobram e as mesas que ficaram sem ninguém
+// café e água para o público se servir: uma mesa estreita de cada lado do auditório, na parede do fundo ou na lateral,
+// onde sobrar espaço para a pessoa parar na frente sem encostar em nenhuma cadeira
+const LUGARES = s => [...Array.from({ length: 21 }, (_, i) => [s < 0 ? 7.6 - i * 0.17 : 16.7 + i * 0.17, 5.11, 0]), ...Array.from({ length: 34 }, (_, i) => [s < 0 ? 3.5 : 21.08, 6 + i * 0.18, s < 0 ? Q : -Q])].filter(p => p[0] > 3.4 && p[0] < 21.1 && (p[2] || (p[0] > 4.15 && p[0] < 20.35)) && p[1] < 11.9);
+function servir(o) {
+  const cabe = ([x, z, a], folga) => { const c = Math.cos(a), s = Math.sin(a), perto = (px, pz, r) => { const u = (px - x) * c - (pz - z) * s, v = (px - x) * s + (pz - z) * c; return Math.abs(u) < 0.9 + r && v < 0.22 + folga + r; };
+    return !o.chairs.some(k => perto(k[0], k[1], 0.25)) && !o.round.some(k => perto(k[0], k[1], 0.75)) && !o.high.some(k => perto(k[0], k[1], 0.3)) && !o.rect.some(k => [-0.7, 0, 0.7].some(q => perto(k[0] + q * Math.cos(k[2]), k[1] - q * Math.sin(k[2]), 0.2))); };
+  for (const s of [-1, 1]) { const L = LUGARES(s), p = L.find(q => cabe(q, 0.75)) || L.find(q => cabe(q, 0.55)); if (p) o.agua.push(p); }
+}
 export function arrange(l, n = Infinity) {
   const o = { ...l, ...empty() }, lim = Math.min(n, l.max || Infinity); l.make(o, lim); if (l.label || l.base) return o;
   if (o.chairs.length) { o.chairs.length = Math.min(o.chairs.length, lim); const usadas = new Set(o.chairs.map(c => c[3])); for (const k of ['rect', 'round']) o[k] = o[k].filter(t => usadas.has(t)); }
+  if (l.servir) servir(o);
   return o;
 }
 const build = list => list.map(l => { const o = { photos: [], base: false, ...l }, a = arrange(o); return Object.assign(o, { seats: l.label ? 0 : l.places || a.chairs.length, high: a.high }); });
-export const LAYOUTS = { auditorio: build(AUD), plenaria: build(PLE), recepcao: build(REC) };
+export const LAYOUTS = { auditorio: build(AUD.map(l => ({ ...l, servir: true }))), plenaria: build(PLE), recepcao: build(REC) };
 export const seatLabel = l => l.label ? l.label : l.seats ? `até ${l.seats} lugares` : 'público em pé';

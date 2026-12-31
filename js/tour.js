@@ -64,7 +64,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
 
   await folga(true);   onPasso(0.1); const B = await build(art), { G } = B; onPasso(0.45); await folga(true); scene.add(G.ext, G.g0, G.g1, G.stair, G.cap);
   // topo das paredes, visível só na visão superior
-  const tops = B.walls.map((list, lv) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xf2f0ea }); for (const [a, b, c, d, stair] of list) { if (stair || c - a < 0.02 || d - b < 0.02) continue; const q = new THREE.Mesh(new THREE.BoxGeometry(c - a, 0.03, d - b), m); q.position.set((a + c) / 2, (lv ? UP : 0) + 2.225, (b + d) / 2); g.add(q); } g.visible = false; scene.add(g); return g; });
+  const tops = B.walls.map((list, lv) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xf2f0ea }); for (const [a, b, c, d, stair] of list) { if (stair || c - a < 0.02 || d - b < 0.02) continue; const q = new THREE.Mesh(new THREE.BoxGeometry(c - a, 0.03, d - b), m); q.position.set((a + c) / 2, (lv ? UP : 0) + 2.225, (b + d) / 2); g.add(q); } g.visible = g.matrixAutoUpdate = false; scene.add(g); return g; });
   const hemi = new THREE.HemisphereLight(0xfffaf3, 0xb3aba1, 0.85); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff8ee, 1.25); sun.castShadow = true; sun.shadow.mapSize.set(LEVE ? 1024 : 2048, LEVE ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; scene.add(sun, sun.target);
   const lamps = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffe3c2, 6, 9, 1.6); scene.add(l); return l; });
@@ -89,7 +89,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const fm = B.M.paint;
   const pool = (piece, n) => { const m = new THREE.InstancedMesh(merged(piece), fm, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G[n < 0 ? 'g0' : 'g0'].add(m); return { m, n, cur: Array.from({ length: n }, () => [12, 0, 9, 0, 0]), from: null, to: null }; };
   const sets = {
-    auditorio: { chairs: pool(F.chair(), 180), rect: pool(F.desk(), 50), round: pool(F.banquet('#1a1b1e', true), 16), high: pool(F.high(), 22), run: pool(F.runway(), 1), y: () => 0 },
+    auditorio: { chairs: pool(F.chair(), 180), rect: pool(F.desk(), 50), round: pool(F.banquet('#1a1b1e', true), 16), high: pool(F.high(), 22), run: pool(F.runway(), 1), agua: pool(F.agua(), 2), y: () => 0 },
     recepcao: { chairs: pool(F.chair(), 40), rect: pool(F.desk(), 6), round: pool(F.banquet(), 4), high: pool(F.high(), 10), buffet: pool(F.buffet(), 1), cafe: pool(F.cafe(), 2), balcao: pool(F.balcao(), 1), y: () => 0 },
     plenaria: { chairs: pool(F.office(), 56), round: pool(F.round(), 16), high: pool(F.high(), 14), y: (x, z) => UP + tierHeight(x, z) + 0.012 },
   };
@@ -100,16 +100,16 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function write(p) { p.cur.forEach(([x, y, z, a, s], i) => p.m.setMatrixAt(i, m4.compose(v1.set(x, y, z), q4.setFromAxisAngle(up, a), v2.setScalar(Math.max(s, 0.0001))))); p.m.instanceMatrix.needsUpdate = true; }
   function setLayout(room, id, instant, n) {
     const base = LAYOUTS[room].find(v => v.id === id); if (!base) return; const l = arrange(base, n); current[room] = id; const S = sets[room];
-    for (const k of ['chairs', 'rect', 'round', 'high', 'run', 'buffet', 'cafe', 'balcao']) { const p = S[k]; if (!p) continue; const list = l[k]; p.from = p.cur.map(v => v.slice());
+    for (const k of ['chairs', 'rect', 'round', 'high', 'run', 'buffet', 'cafe', 'balcao', 'agua']) { const p = S[k]; if (!p) continue; const list = l[k]; p.from = p.cur.map(v => v.slice());
       p.to = p.cur.map((v, i) => { const t = list[i]; if (!t) return [v[0], v[1], v[2], v[3], 0]; return [t[0], S.y(t[0], t[1]), t[1], t[2] || 0, 1]; });
       p.from.forEach((f, i) => { if (f[4] === 0) { const t = p.to[i]; f[0] = t[0]; f[1] = t[1]; f[2] = t[2]; f[3] = t[3]; } else p.to[i][3] = f[3] + angle(f[3], p.to[i][3]); }); }
-    dyn[room] = [...l.chairs.map(([x, z]) => [x - 0.23, z - 0.23, x + 0.23, z + 0.23]), ...l.rect.map(([x, z, a]) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = 0.85 * c + 0.2 * s, d = 0.85 * s + 0.2 * c; return [x - w, z - d, x + w, z + d]; }), ...l.round.map(([x, z]) => { const r = room === 'plenaria' ? 0.35 : 0.7; return [x - r, z - r, x + r, z + r]; }), ...l.high.map(([x, z]) => [x - 0.28, z - 0.28, x + 0.28, z + 0.28]), ...[...l.buffet, ...l.cafe].map(([x, z]) => [x - 1.25, z - 0.42, x + 1.25, z + 0.42]), ...l.run.map(([x, z]) => [x - 0.8, z - 3, x + 0.8, z + 3])];
+    dyn[room] = [...l.chairs.map(([x, z]) => [x - 0.23, z - 0.23, x + 0.23, z + 0.23]), ...l.rect.map(([x, z, a]) => { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = 0.85 * c + 0.2 * s, d = 0.85 * s + 0.2 * c; return [x - w, z - d, x + w, z + d]; }), ...l.round.map(([x, z]) => { const r = room === 'plenaria' ? 0.35 : 0.7; return [x - r, z - r, x + r, z + r]; }), ...l.high.map(([x, z]) => [x - 0.28, z - 0.28, x + 0.28, z + 0.28]), ...[...l.buffet, ...l.cafe].map(([x, z]) => [x - 1.25, z - 0.42, x + 1.25, z + 0.42]), ...l.run.map(([x, z]) => [x - 0.8, z - 3, x + 0.8, z + 3]), ...l.agua.map(([x, z, a]) => a ? [x - 0.24, z - 0.92, x + 0.24, z + 0.92] : [x - 0.92, z - 0.24, x + 0.92, z + 0.24])];
     if (room === 'recepcao') { B.lounge.visible = l.base; if (l.base) dyn[room] = [...B.loungeSolids, ...dyn[room]]; }
     if (room === 'plenaria') { B.desks.visible = l.desks; }
     grids = [null, null]; anim[room] = instant || reduced ? 1 : 0; if (anim[room]) step(room, 1); if (!walk && me.lv !== 's' && !free(me.x, me.z, me.lv)) { const f = nearest(me.x, me.z, me.lv); if (f) { me.x = f[0]; me.z = f[1]; } }
   }
   function step(room, t) {
-    for (const k of ['chairs', 'rect', 'round', 'high', 'run', 'buffet', 'cafe', 'balcao']) { const p = sets[room][k]; if (!p || !p.to) continue; const n = p.cur.length;
+    for (const k of ['chairs', 'rect', 'round', 'high', 'run', 'buffet', 'cafe', 'balcao', 'agua']) { const p = sets[room][k]; if (!p || !p.to) continue; const n = p.cur.length;
       p.cur = p.from.map((f, i) => { const e = ease(clamp(t * 1.5 - 0.5 * i / n, 0, 1)), g = p.to[i]; return f.map((v, j) => v + (g[j] - v) * e); }); write(p); }
     shadowDirty = 1;
   }
@@ -151,12 +151,13 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   let yaw = -1.35, pitch = 0, bob = 0, walk = null, mode = 'fora', fly = null, room = null, camY = EYE;
   let ergue = 0; const alturaDe = () => walk?.end || me.lv === 's' ? 0 : ERGUE[roomAt(me.x, me.z, me.lv)] || 0;
   let passo = 1, voo = 0; // 0 no quadro do vídeo, 1 dentro da recepção
-  function follow(pts, speed, end) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); walk = { pts, i: 1, v: speed || clamp(L / 7, 2.4, 5.2), end, look: true, left: L }; }
+  function follow(pts, speed, end) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); walk = { pts, i: 1, v: speed || clamp(L / 2.7, 3.8, 10), end, look: true, left: L }; }
   function goTo(id, instant) {
     if (view !== 'andar') setView('andar');
     const p = cam.aspect < 1 && TALL[id] ? { ...PLACES[id], ...TALL[id] } : PLACES[id]; if (!p) return; zoomTo = p.zoom || 0; if (instant || reduced) { zoom = zoomTo; lens(); me.x = p.x; me.z = p.z; me.lv = p.lv; const f = free(p.x, p.z, p.lv) ? [p.x, p.z] : nearest(p.x, p.z, p.lv); if (f) { me.x = f[0]; me.z = f[1]; } yaw = p.yaw; pitch = p.pitch; walk = null; camY = floor() + EYE; ergue = alturaDe(); visible(); return; }
     const r = fullRoute(p.x, p.z, p.lv); if (r) follow(r, 0, p); else goTo(id, true);
   }
+  let rapido = 0; // 1 enquanto a câmera vai sozinha de uma sala à outra
   function floor() { return me.lv === 's' ? rampY(me.x) : me.lv ? UP + pisoAlto(me.x, me.z) : 0; }
   const keys = new Set(), stick = { x: 0, y: 0 };
   function move(dx, dz) {
@@ -170,16 +171,16 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
       walk = null; const n = Math.max(1, Math.hypot(f, s)), v = (k('ShiftLeft') ? 4.6 : 2.7) * dt; f *= v / n; s *= v / n; const n2 = Math.ceil(Math.hypot(f, s) / 0.08);
       for (let i = 0; i < n2; i++) move((Math.sin(yaw) * f - Math.cos(yaw) * s) / n2, (Math.cos(yaw) * f + Math.sin(yaw) * s) / n2); moving = 1;
     } else if (walk) {
-      let d = walk.v * dt * clamp(walk.left / 0.8, 0.35, 1) * (walk.t = Math.min(1, (walk.t || 0.2) + dt * 2)); const p = walk.pts; walk.left -= d;
+      let d = walk.v * dt * clamp(walk.left / (walk.end ? 0.3 * walk.v : 0.8), 0.2, 1) * (walk.t = Math.min(1, (walk.t || 0.2) + dt * 2.6)); const p = walk.pts; walk.left -= d;
       while (d > 0 && walk.i < p.length) { const t = p[walk.i], L = Math.hypot(t[0] - me.x, t[1] - me.z); me.lv = p[walk.i - 1][2] === 's' ? 's' : t[2] === 's' && p[walk.i - 1][2] !== 's' ? p[walk.i - 1][2] : t[2]; if (L <= d) { me.x = t[0]; me.z = t[1]; d -= L; walk.i++; } else { me.x += (t[0] - me.x) * d / L; me.z += (t[1] - me.z) * d / L; d = 0; } }
       if (me.lv === 's' && me.x > STAIR.x1 + 0.2) me.lv = 0; if (me.lv === 's' && me.x < STAIR.x0 - 0.2) me.lv = 1;
       if (walk.i >= p.length) { if (walk.end) settle = { yaw: walk.end.yaw, pitch: walk.end.pitch }; walk = null; }
-      else if (walk.look) { let i = walk.i, rem = 1.5, x = me.x, z = me.z; while (i < p.length) { const L = Math.hypot(p[i][0] - x, p[i][1] - z); if (L >= rem || i === p.length - 1) { const q = Math.min(1, rem / (L || 1)); x += (p[i][0] - x) * q; z += (p[i][1] - z) * q; break; } rem -= L; x = p[i][0]; z = p[i][1]; i++; }
-        const w = walk.end && walk.left < 1.6 ? walk.end.yaw : Math.atan2(x - me.x, z - me.z), e = 1 - Math.exp(-dt * 4); yaw += angle(yaw, w) * e; const sp = me.lv === 's' ? (Math.sin(yaw) < 0 ? 0.32 : -0.4) : 0; pitch += (sp - pitch) * e * 0.8; }
+      else if (walk.look) { let i = walk.i, rem = walk.end ? 2.2 : 1.5, x = me.x, z = me.z; while (i < p.length) { const L = Math.hypot(p[i][0] - x, p[i][1] - z); if (L >= rem || i === p.length - 1) { const q = Math.min(1, rem / (L || 1)); x += (p[i][0] - x) * q; z += (p[i][1] - z) * q; break; } rem -= L; x = p[i][0]; z = p[i][1]; i++; }
+        const w = walk.end && walk.left < 1.6 ? walk.end.yaw : Math.atan2(x - me.x, z - me.z), e = 1 - Math.exp(-dt * (walk.end ? 7.5 : 4)); yaw += angle(yaw, w) * e; const sp = me.lv === 's' ? (Math.sin(yaw) < 0 ? 0.32 : -0.4) : 0; pitch += (sp - pitch) * e * 0.8; }
       moving = 1;
     } else if (settle) { const e = 1 - Math.exp(-dt * 5); yaw += angle(yaw, settle.yaw) * e; pitch += (settle.pitch - pitch) * e; if (Math.abs(angle(yaw, settle.yaw)) < 0.004) settle = null; }
-    bob += dt * moving * 8; const ty = floor() + EYE; camY += (ty - camY) * (1 - Math.exp(-dt * 14));
-    ergue += (alturaDe() - ergue) * (reduced ? 1 : 1 - Math.exp(-dt * 2.6)); const alto = camY + ergue + Math.max(0, -zoom) * 0.75; cam.position.set(me.x, (me.lv === 1 ? Math.min(alto, Math.max(camY, UP + 2.45)) : alto) + (reduced ? 0 : Math.sin(bob) * 0.012 * moving), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
+    rapido = walk?.end ? 1 : 0; bob += dt * moving * 8; const ty = floor() + EYE; camY += (ty - camY) * (1 - Math.exp(-dt * 14));
+    ergue += (alturaDe() - ergue) * (reduced ? 1 : 1 - Math.exp(-dt * 2.6)); const alto = camY + ergue + Math.max(0, -zoom) * 0.75; cam.position.set(me.x, (me.lv === 1 ? Math.min(alto, Math.max(camY, UP + 2.45)) : alto) + (reduced ? 0 : Math.sin(bob) * 0.012 * moving * (rapido ? 0 : 1)), me.z); cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
   }
   let settle = null, view = 'andar', orbit = 0;
   const at3 = new THREE.Vector3();
@@ -216,7 +217,8 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   function visible() {
     const inn = mode === 'dentro', r = inn ? roomAt(me.x, me.z, me.lv === 's' ? (me.x > 15 ? 0 : 1) : me.lv) : 'rua', st = me.lv === 's';
     G.g0.visible = !inn || me.lv === 0 || st || r === 'hall'; G.g1.visible = !inn || me.lv === 1 || st; G.stair.visible = true; G.cap.visible = me.lv === 0; rua.show(!inn, G.ext, B.doors); G.ext.visible = !inn || me.x > 13;
-    const up = inn && view === 'cima', lv = up ? VIEWS[room].y > 0 : 0; cut.constant = up ? VIEWS[room].y + 2.25 : 1e4; if (LEVE && up !== !!renderer.clippingPlanes.length) renderer.clippingPlanes = up ? [cut] : []; tops[0].visible = up && !lv; tops[1].visible = sombra.visible = up && !!lv; scene.userData.sky.visible = !up;
+    const up = inn && view === 'cima', lv = up ? VIEWS[room].y > 0 : 0; const cai = up && room === 'auditorio' ? 0.085 : 0; cut.normal.set(0, -1, cai); cut.constant = up ? VIEWS[room].y + (cai ? 1.5 - 4.8 * cai : 2.25) : 1e4; // no auditório o corte desce em direção à recepção, para a parede não esconder as mesas de café e água
+    tops[0].matrix.set(1, 0, 0, 0, 0, 1, cai, cai ? -0.75 - 4.8 * cai : 0, 0, 0, 1, 0, 0, 0, 0, 1); if (LEVE && up !== !!renderer.clippingPlanes.length) renderer.clippingPlanes = up ? [cut] : []; tops[0].visible = up && !lv; tops[1].visible = sombra.visible = up && !!lv; scene.userData.sky.visible = !up;
     if (up) { G.g0.visible = !lv; G.g1.visible = !!lv; G.ext.visible = G.cap.visible = false; }
     const andares = (G.g0.visible ? 1 : 0) + (G.g1.visible ? 2 : 0) + (up ? 4 : 0); if (andares !== vistos) { vistos = andares; shadowDirty = 2; } // o outro andar não deixa sombra no piso
     light(r); if (inn && r !== room) { room = r; onRoom(r); }
@@ -296,6 +298,19 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const PLACAS = [M('recepcao', 14.45, 2.75, 4.7, 'Auditório', 'auditorio'), M('recepcao', 15.3, 1.75, 0.66, 'Plenária', 'plenaria'), M('recepcao', 5.5, 1.7, 3.3, 'Café'), M('recepcao', 16.75, 1.25, 4.75, 'Telão de boas-vindas'), M('recepcao', 15.6, 0.85, 3.6, 'Sala de espera'), M('recepcao', 20.4, 1.2, 3.6, 'Balcão de recepção'),
     M('auditorio', 9.65, 2.3, 4.9, 'Recepção', 'recepcao'), M('auditorio', 12.1, 2.9, 14.6, 'Telão de LED'), M('auditorio', 8.2, 0.55, 13.5, 'Palco de madeira'), M('auditorio', 12.05, 2, 6.45, 'Cabine de controle'),
     M('plenaria', 7.4, UP + 2.1, 0.5, 'Recepção', 'recepcao'), M('plenaria', 7.8, UP + 2.2, 5.5, 'Duas telas e um totem'), M('plenaria', 3, UP + 1.45, 5.6, 'Quatro níveis curvos'), M('plenaria', 0.7, UP + 2.1, 10.5, 'Banheiros')]; let placasOn = false;
+  // borrão de movimento na ida de uma sala à outra: o quadro pronto é copiado e espalhado na direção em que a câmera anda e gira
+  const borrao = (() => {
+    const copia = new THREE.FramebufferTexture(1, 1), tam = new THREE.Vector2(), u = { map: { value: copia }, foco: { value: new THREE.Vector2(0.5, 0.5) }, anda: { value: 0 }, gira: { value: new THREE.Vector2() } }; copia.minFilter = copia.magFilter = THREE.LinearFilter;
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 p; void main(){ p = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D map; uniform vec2 foco, gira; uniform float anda; varying vec2 p; void main(){ vec2 d = (p - foco) * anda + gira; float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); vec3 c = vec3(0.0); for (int i = 0; i < ${LEVE ? 8 : 12}; i++) c += texture2D(map, clamp(p + d * ((float(i) + n) / ${LEVE ? '8.0' : '12.0'} - 0.5), 0.001, 0.999)).rgb; gl_FragColor = vec4(c / ${LEVE ? '8.0' : '12.0'}, 1.0); }` })); q.frustumCulled = false;
+    const cena = new THREE.Scene(), olho = new THREE.Camera(), antes = new THREE.Vector3(), v = new THREE.Vector3(), Q0 = new THREE.Quaternion(); cena.add(q); let y0 = 0, p0 = 0, anda = 0, gx = 0, gy = 0;
+    return { prepara: () => renderer.compile(cena, olho),
+      mede(dt) { // devolve true enquanto ainda há borrão na tela
+        v.copy(cam.position).sub(antes); antes.copy(cam.position); const gy1 = angle(y0, yaw), gp = pitch - p0; y0 = yaw; p0 = pitch; const on = rapido && !!walk && mode === 'dentro' && view === 'andar' && v.length() < 3, k = 1 - Math.exp(-dt * 11), t = 1 / Math.max(dt, 0.004), ky = 2 * Math.tan(cam.fov * Math.PI / 360);
+        v.applyQuaternion(Q0.copy(cam.quaternion).invert()).multiplyScalar(t); const f = -v.z; anda += ((on ? clamp(f * 0.02, 0, 0.2) : 0) - anda) * k; gx += ((on ? clamp(gy1 * t * 0.022 / (ky * cam.aspect), -0.09, 0.09) : 0) - gx) * k; gy += ((on ? clamp(gp * t * 0.022 / ky, -0.05, 0.05) : 0) - gy) * k;
+        if (on && f > 0.5) u.foco.value.set(clamp(0.5 + v.x / f / (ky * cam.aspect), 0, 1), clamp(0.5 + v.y / f / ky, 0, 1)); u.anda.value = anda; u.gira.value.set(gx, gy); return anda > 0.004 || Math.abs(gx) + Math.abs(gy) > 0.003; },
+      aplica() { renderer.getDrawingBufferSize(tam); if (copia.image.width !== tam.x || copia.image.height !== tam.y) { copia.dispose(); copia.image.width = tam.x; copia.image.height = tam.y; copia.needsUpdate = true; } renderer.copyFramebufferToTexture(copia); renderer.autoClear = false; renderer.render(cena, olho); renderer.autoClear = true; } };
+  })(); let borra = false;
   function placas() {
     const on = mode === 'dentro' && view === 'andar' && !walk && PLACAS.some(q => q.sala === room); if (!on && !placasOn) return; placasOn = on; cam.updateMatrixWorld();
     onPlacas(PLACAS.map(q => { let em = null; if (on && q.sala === room && (q.t !== 'Sala de espera' || B.lounge.visible) && q.p.distanceTo(cam.position) > 1.6) { v1.copy(q.p).project(cam); if (Math.abs(v1.x) < 0.98 && Math.abs(v1.y) < 0.95 && v1.z < 1) em = [(v1.x + 1) / 2, (1 - v1.y) / 2]; } return { t: q.t, go: q.go, em }; }));
@@ -314,11 +329,11 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     placas();
     if (dot.material.opacity > 0) dot.material.opacity = Math.max(0, dot.material.opacity - dt * 0.6);
     // parado, o quadro anterior serve: só desenha quando a câmera, os móveis ou os destaques mudam
-    cam.updateMatrixWorld(); const E = cam.matrixWorld.elements, Pm = cam.projectionMatrix.elements; let mudou = need || desenha || shadowDirty > 0 || dot.material.opacity > 0 || !!fly || now - feito > 1000;
+    cam.updateMatrixWorld(); const E = cam.matrixWorld.elements, Pm = cam.projectionMatrix.elements; let mudou = need || desenha || shadowDirty > 0 || dot.material.opacity > 0 || !!fly || borra || now - feito > 1000; borra = borrao.mede(dt);
     for (let i = 0; i < 16; i++) { if (Math.abs(E[i] - visto[i]) > 1e-5 || Math.abs(Pm[i] - visto[i + 16]) > 1e-5) mudou = true; visto[i] = E[i]; visto[i + 16] = Pm[i]; }
     if (!mudou) { parada = true; return; }
     desenha = shadowDirty > 0; if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty--; }
-    renderer.render(scene, cam); need = false; frames++; feito = now; if (parada) { parada = false; return; } // o 1º quadro depois da pausa não conta na medida de velocidade
+    renderer.render(scene, cam); if (borra) borrao.aplica(); need = false; frames++; feito = now; if (parada) { parada = false; return; } // o 1º quadro depois da pausa não conta na medida de velocidade
     if (frames > 30 && raw < 200) { slow = slow * 0.93 + raw * 0.07; if (slow > 23 && ratio > MIN) { ratio = Math.max(MIN, ratio * 0.82); renderer.setPixelRatio(ratio); size(); slow = 14; } }
   }
   function enter(place = 'recepcao', done = () => {}) {
@@ -327,7 +342,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     mode = 'voo'; voo = 0; const f = cam.aspect < 1 ? { ...PLACES.recepcao, ...TALL.recepcao } : PLACES.recepcao, fy = EYE + ERGUE.recepcao - f.zoom * 0.75; zoom = zoomTo = f.zoom; rua.pose(cam); lens(); visible(); light('recepcao'); const p0 = cam.position.clone();
     fly = { t: 0, d: 2, a: cam.quaternion.clone(), b: lookQ([24, 1.65, 1.5], [18, 1.6, 1.62]), e: lookQ([f.x, fy, f.z], [f.x + Math.sin(f.yaw), fy + Math.tan(f.pitch), f.z + Math.cos(f.yaw)]), done: start, c: new THREE.CatmullRomCurve3([p0, new THREE.Vector3(W0 + 11, 3.1, 3), new THREE.Vector3(W0 + 5, 2.0, 1.75), new THREE.Vector3(W0 + 1.2, 1.68, 1.5), new THREE.Vector3(f.x, fy, f.z)], false, 'centripetal') };
   }
-  function leave() { view = 'andar'; zoom = zoomTo = 0; nomear(); onView(view); voo = 0; rua.fade(0); cut.constant = 1e4; tops[0].visible = tops[1].visible = sombra.visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
+  function leave() { view = 'andar'; zoom = zoomTo = 0; nomear(); onView(view); voo = 0; rua.fade(0); cut.normal.set(0, -1, 0); cut.constant = 1e4; tops[0].visible = tops[1].visible = sombra.visible = false; scene.userData.sky.visible = true; mode = 'fora'; walk = settle = fly = null; keys.clear(); room = null; B.doors.forEach(d => { d.p.rotation.y = 0; }); G.g0.visible = G.g1.visible = G.ext.visible = true; light('rua'); rua.pose(cam); size(); visible(); }
 
   setLayout('recepcao', 'estar', true); setLayout('auditorio', 'escolar', true); setLayout('plenaria', 'bancadas', true); rua.pose(cam); size(); visible();
   // texturas e programas sobem para a placa de vídeo aos poucos, antes do primeiro quadro
