@@ -16,7 +16,7 @@ const perto = (alvo, faz, margem = '700px') => naFachada.then(() => { const io =
 /* ---------- o que já vem incluso ---------- */
 const INCLUSO = [ // item, detalhe, situação num espaço vazio
   ['Telão de LED', 'De ponta a ponta do palco', 'Alugar'], ['Som e iluminação', 'Instalados e prontos para o palco', 'Alugar'],
-  ['Gerador', 'Energia garantida se faltar luz', 'Alugar'], ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
+  ['Gerador', 'Entra em ação se faltar luz', 'Alugar'], ['Equipe técnica', 'Opera tudo durante o evento', 'Contratar'], ['Mesas e cadeiras', 'No formato que você escolher', 'Alugar e montar'], ['Recepção', 'Balcão e recepcionista para receber e credenciar', 'Improvisar'],
   ['Camarim', 'Ao lado do palco, para quem vai se apresentar', 'Improvisar'], ['Espaço de café', 'Bar, bancadas e concierge para o intervalo', 'Improvisar'], ['Banheiros', 'Nos dois andares, com um acessível', 'Conferir antes'],
 ];
 $('itens').append(...INCLUSO.map(([a, b, c]) => el('tr', {}, el('th', { scope: 'row', textContent: a }), el('td', { textContent: c }), el('td', {}, el('b', { textContent: 'Já incluso' }), el('span', { textContent: b })))));
@@ -24,7 +24,7 @@ $('placar').textContent = `${INCLUSO.length} coisas para resolver antes`;
 
 // serviços opcionais que entram no texto do pedido
 const extras = new Set(), alem = document.querySelector('.alem');
-alem.onclick = e => { const b = e.target.closest('[data-extra]'); if (!b) return; const x = b.dataset.extra, on = !extras.has(x); on ? extras.add(x) : extras.delete(x); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ No pedido' : 'Quero no pedido'; brief(); };
+alem.onclick = e => { const b = e.target.closest('[data-extra]'); if (!b) return; const x = b.dataset.extra, on = !extras.has(x); on ? extras.add(x) : extras.delete(x); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ No pedido' : 'Quero no pedido'; const k = extras.size; $('ir-pedido').textContent = k ? `Ir para o meu pedido, com ${k} ${k > 1 ? 'extras' : 'extra'}` : 'Ir para o meu pedido'; brief(); };
 
 /* ---------- simulador, dentro do 3D ---------- */
 const SALAS = { auditorio: 'Auditório', plenaria: 'Plenária', recepcao: 'Recepção' };
@@ -84,11 +84,11 @@ mural.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.delt
 mural.addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); passo(e.key === 'ArrowRight' ? 1 : -1); } });
 new IntersectionObserver(es => { const e = es.at(-1); vista = e.isIntersecting; acorda(); }).observe(mural);
 // as fotos carregam quando a seção está perto; no celular, a versão menor
-perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; if (TOQUE) { f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', '-p.jpg'); } else f.src = s; } }, '150px');
+perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s = f.dataset.src; f.onerror = () => { f.onerror = null; f.src = s; }; f.src = s.replace('.jpg', TOQUE ? '-p.webp' : '.webp'); } }, '150px');
 // vídeo em tela cheia na segunda seção: um para tela deitada, outro para celular; toca só enquanto está à vista
 { const v = $('loop'), pe = matchMedia('(orientation: portrait)'); let quer = !reduced, perto2 = false, vendo = false, qual = '';
   const poe = () => { const n = `assets/evento-loop${pe.matches ? '-celular' : ''}`; if (qual === n || !perto2) return; qual = n; v.poster = `${n}.jpg`; if (quer) carrega(); else v.removeAttribute('src'); };
-  const carrega = () => { if (!v.src.endsWith(`${qual}.mp4`)) v.src = `${qual}.mp4`; }, toca = () => { if (quer && vendo && qual) { carrega(); v.play().catch(() => {}); } else v.pause(); };
+  const carrega = () => { if (!v.src.endsWith(`${qual}.mp4?v=2`)) v.src = `${qual}.mp4?v=2`; }, toca = () => { if (quer && vendo && qual) { carrega(); v.play().catch(() => {}); } else v.pause(); };
   v.onclick = () => { quer = !quer; toca(); }; // tocar no vídeo pausa e volta
   pe.addEventListener('change', () => { poe(); toca(); });
   const chega2 = () => { if (perto2) return; perto2 = true; if (quer) v.preload = 'auto'; poe(); toca(); }; perto(v, chega2, '0px'); if (!TOQUE) naFachada.then(() => setTimeout(chega2, 4500));
@@ -96,17 +96,21 @@ perto(mural, () => { for (const f of trilho.querySelectorAll('img')) { const s =
 
 /* ---------- pedido ---------- */
 function fillLayouts() { const s = $('f-layout'), keep = s.value; s.replaceChildren(...LAYOUTS[$('f-sala').value].map(l => el('option', { value: l.id, textContent: `${l.name}, ${seatLabel(l)}` }))); if ([...s.options].some(o => o.value === keep)) s.value = keep; }
+// de onde a pessoa veio: um link com ?utm_source=instagram aparece na mensagem, e o comercial sabe qual canal trouxe o contato
+const origem = (new URLSearchParams(location.search).get('utm_source') || '').replace(/[^\p{L}\d ._-]/gu, '').slice(0, 30), vim = `Olá, vim pelo site${origem ? ` (${origem})` : ''} e quero`, zap = t => `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(t)}`;
+const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); $('f-data').min = hoje;
 function brief() {
   const r = $('f-sala').value, n = +$('f-pessoas').value || 0, l = LAYOUTS[r].find(v => v.id === $('f-layout').value) || LAYOUTS[r][0], fits = LAYOUTS[r].filter(v => v.seats >= n), rn = $('f-sala').selectedOptions[0].textContent;
-  $('cabe').textContent = !n ? 'Informe quantas pessoas vão participar.' : !cabe(r, n) ? `A plenária recebe até ${TETO.plenaria} pessoas. Para ${n}, escolha o auditório.` : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${fits.map(v => v.name).join(', ')}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
-  const d = $('f-data').value.split('-'), lines = ['Olá, quero fazer um evento no ALL IN HUB.', `Evento: ${$('f-tipo').value}`, `Sala: ${rn}, layout ${l.name}`, `Pessoas: ${n || 'a definir'}`, `Data: ${d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : 'a definir'}`];
+  const passou = $('f-data').value && $('f-data').value < hoje; $('cabe').textContent = passou ? 'Essa data já passou. Escolha outra.' : !n ? 'Informe quantas pessoas vão participar.' : !cabe(r, n) ? `A plenária recebe até ${TETO.plenaria} pessoas. Para ${n}, escolha o auditório.` : l.label ? `O formato ${l.name} apoia a chegada. O Hub ajuda a combinar com a sala do evento.` : !l.seats ? `No formato ${l.name} o público fica em pé. O Hub confirma se ${n} pessoas cabem.` : l.seats >= n ? `${n} pessoas cabem no layout ${l.name}, que tem ${l.seats} lugares.` : fits.length ? `O layout ${l.name} tem ${l.seats} lugares. Para ${n} pessoas, use ${new Intl.ListFormat('pt-BR', { type: 'disjunction' }).format(fits.map(v => v.name))}.` : `Nenhum layout com cadeiras desta sala chega a ${n} lugares.${r === 'auditorio' ? ' Consulte o Hub.' : ' Veja o auditório.'}`;
+  const d = $('f-data').value.split('-'), lines = [`${vim} fazer um evento no ALL IN HUB.`, `Evento: ${$('f-tipo').value}`, `Sala: ${rn}, layout ${l.name}`, `Pessoas: ${n || 'a definir'}`, `Data: ${d.length === 3 && !passou ? `${d[2]}/${d[1]}/${d[0]}` : 'a definir'}${$('f-periodo').value ? `, ${$('f-periodo').value.toLowerCase()}` : ''}`];
   if (r !== 'recepcao' && chosen.recepcao !== 'estar') lines.splice(3, 0, `Recepção: ${layoutOf('recepcao').name}`);
-  if (extras.size) lines.push(`Quero o valor de: ${[...extras].join(' e ')}`);
+  if (extras.size) lines.push(`Quero o valor de: ${new Intl.ListFormat('pt-BR').format(extras)}`); $('mais').hidden = !extras.size; $('mais').textContent = `Com ${new Intl.ListFormat('pt-BR').format([...extras].map(x => x.toLowerCase()))}`;
   if ($('f-nome').value.trim()) lines.push(`Contato: ${$('f-nome').value.trim()}`); if ($('f-obs').value.trim()) lines.push(`Observações: ${$('f-obs').value.trim()}`);
-  $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+  $('texto').textContent = lines.join('\n'); const w = $('wa'); if (w) w.href = zap(lines.join('\n'));
 }
-if (CONTACT.whatsapp) $('links').append(el('a', { id: 'wa', className: 'alt', textContent: 'Enviar no WhatsApp', target: '_blank', rel: 'noopener' }));
-if (CONTACT.whatsapp) { $('fale').href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent('Olá, quero falar sobre um evento no ALL IN HUB.')}`; $('fale').hidden = false; new IntersectionObserver(es => $('fale').classList.toggle('longe', es.at(-1).isIntersecting)).observe(document.querySelector('.pedido aside .acts')); } // no celular, o botão some quando o de enviar o pedido está na tela
+if (CONTACT.whatsapp) $('links').append(el('a', { id: 'wa', className: 'go', textContent: 'Enviar no WhatsApp', target: '_blank', rel: 'noopener' }));
+if (CONTACT.whatsapp) document.querySelector('.pedido aside .acts').after(el('a', { className: 'visita', href: zap(`${vim} agendar uma visita ao ALL IN HUB.`), textContent: 'Prefiro visitar o Hub antes', target: '_blank', rel: 'noopener' }));
+if (CONTACT.whatsapp) { $('fale').href = zap(`${vim} falar sobre um evento no ALL IN HUB.`); $('fale').hidden = false; new IntersectionObserver(es => $('fale').classList.toggle('longe', es.at(-1).isIntersecting)).observe(document.querySelector('.pedido aside .acts')); } // no celular, o botão some quando o de enviar o pedido está na tela
 // rodapé: cada contato é uma linha fácil de tocar
 const contato = (rotulo, texto, href) => el('a', { href, target: '_blank', rel: 'noopener' }, el('small', { textContent: rotulo }), el('span', { textContent: texto }));
 $('onde').replaceChildren(contato('Endereço', `${CONTACT.endereco}, Manaus, Amazonas`, CONTACT.mapa), ...(CONTACT.whatsapp ? [contato('WhatsApp', CONTACT.whatsapp.replace(/^55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'), `https://wa.me/${CONTACT.whatsapp}`)] : []), ...(CONTACT.instagram ? [contato('Instagram', `@${CONTACT.instagram}`, `https://www.instagram.com/${CONTACT.instagram}/`)] : []), ...(CONTACT.email ? [contato('E-mail', CONTACT.email, `mailto:${CONTACT.email}`)] : []));
@@ -192,7 +196,7 @@ function onRoom(r) {
   $('sala').textContent = TITLES[r] || 'Andar de cima'; $('ir').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.id === r)); todos = false; if (chegou) shot = 0; panel(); photo();
 }
 // fotos do ambiente, em destaque ao lado do 3D
-const menor = f => TOQUE && f.startsWith('galeria-') ? f.replace('.jpg', '-p.jpg') : f;
+const menor = f => f.startsWith('galeria-') ? f.replace('.jpg', TOQUE ? '-p.webp' : '.webp') : f;
 let shot = 0, minis = '';
 const lista = () => aberto && LAYOUTS[here] ? layoutOf(here).photos : PHOTOS[here] || PHOTOS.recepcao;
 function photo() {

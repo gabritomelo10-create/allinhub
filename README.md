@@ -16,7 +16,9 @@ Depois acesse http://localhost:8000
 - `js/layouts.js`: layouts de mesas e cadeiras do auditório, da plenária e da recepção (alimenta o 3D e o simulador, que fica dentro do 3D).  `photos` mostra fotos reais do formato
 - `js/building.js`: prédio, paredes e móveis fixos
 - `js/facade.js`: fachada modelada em 3D, com a luz já gravada nas texturas (`assets/fachada.bin`, `fachada-perto` e `fachada-longe`)
-- `js/visita.js`: visita em 360° da seção Espaços (`assets/v-*.webp`)
+- Fotos dos eventos: o mural usa `galeria-*.webp` (e `-p.webp` no celular). Se não houver o `.webp`, abre o `.jpg` do mesmo nome
+- `assets/compartilhar.jpg`: foto que aparece quando o link é compartilhado
+- Links de divulgação: `?utm_source=instagram` faz a origem aparecer na mensagem do WhatsApp
 - `js/tour.js`: câmera, caminhada e rotas
 - `assets/`: logos, fontes e imagens
 
