@@ -245,7 +245,7 @@ function open3D(place = 'recepcao', then) {
   else { $('veu').classList.add('on'); body.classList.add('passeio'); tour.enter(place, () => { show(); setTimeout(() => $('veu').classList.remove('on'), 250); }); }
 }
 function close3D() { $('hud').hidden = true; body.classList.remove('passeio'); acorda(); tour.leave(); scrollTo({ top: +body.dataset.y || 0, behavior: 'instant' }); back?.focus?.({ preventScroll: true }); }
-$('tour-topo').onclick = () => open3D(); if (!TOQUE) for (const b of ['entrar', 'porta', 'tour-topo', 's3d', 'p3d']) $(b)?.addEventListener('pointerenter', () => pedir(), { once: true }); $('p3d').onclick = () => $('s3d').click(); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
+$('tour-topo').onclick = () => open3D(); if (!TOQUE) for (const b of ['entrar', 'porta', 'tour-topo', 's3d']) $(b)?.addEventListener('pointerenter', () => pedir(), { once: true }); $('sair').onclick = close3D; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hud').hidden) $('foto').classList.contains('grande') ? zoom(false) : close3D(); });
 addEventListener('focusin', e => { if (!$('hud').hidden && !$('stage').contains(e.target)) $('sair').focus(); });
 
 // controle de toque
