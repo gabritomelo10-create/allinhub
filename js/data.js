@@ -5,7 +5,7 @@ export const CONTACT = {
   instagram: 'allinclub',  // sem @. Perfil do ALL IN Club, até o Hub ter o seu
   instagramNome: 'ALL IN Club',
   email: '',
-  endereco: 'Arena Mall, Av. Pedro Teixeira, 3077, Flores',   // rua, número e bairro
+  endereco: 'Arena Mall, Av. Pedro Teixeira, 2421, Loja 01, Dom Pedro',   // rua, número e bairro
   lat: -3.0853389, lng: -60.026001,
   lugar: '0x926c1a9ffdad1b43:0x58b7911d1bd8b762', // código do Arena Mall no Google Maps
   mapa: 'https://www.google.com/maps/place/Arena+Mall/@-3.0853389,-60.026001,17z/data=!3m1!4b1!4m6!3m5!1s0x926c1a9ffdad1b43:0x58b7911d1bd8b762!8m2!3d-3.0853389!4d-60.026001',

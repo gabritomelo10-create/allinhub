@@ -110,7 +110,7 @@ function brief() {
 }
 if (CONTACT.whatsapp) $('links').append(el('a', { id: 'wa', className: 'go', textContent: 'Enviar no WhatsApp', target: '_blank', rel: 'noopener' }));
 if (CONTACT.whatsapp) document.querySelector('.pedido aside .acts').after(el('a', { className: 'visita', href: zap(`${vim} agendar uma visita ao ALL IN HUB.`), textContent: 'Prefiro visitar o Hub antes', target: '_blank', rel: 'noopener' }));
-if (CONTACT.whatsapp) { $('fale').href = zap(`${vim} falar sobre um evento no ALL IN HUB.`); $('fale').hidden = false; new IntersectionObserver(es => $('fale').classList.toggle('longe', es.at(-1).isIntersecting)).observe(document.querySelector('.pedido aside .acts')); } // no celular, o botão some quando o de enviar o pedido está na tela
+if (CONTACT.whatsapp) { $('fale').href = zap(`${vim} falar sobre um evento no ALL IN HUB.`); $('fale').hidden = false; const cobre = new Set(), io = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? cobre.add(e.target) : cobre.delete(e.target); $('fale').classList.toggle('longe', cobre.size > 0); }); document.querySelectorAll('.pedido aside .acts, .onde .acts').forEach(x => io.observe(x)); } // no celular, o botão some quando os botões de rota ou de enviar o pedido estão na tela
 // rodapé: cada contato é uma linha fácil de tocar
 const contato = (rotulo, texto, href) => el('a', { href, target: '_blank', rel: 'noopener' }, el('small', { textContent: rotulo }), el('span', { textContent: texto }));
 $('onde').replaceChildren(contato('Endereço', `${CONTACT.endereco}, Manaus, Amazonas`, CONTACT.mapa), ...(CONTACT.whatsapp ? [contato('WhatsApp', CONTACT.whatsapp.replace(/^55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'), `https://wa.me/${CONTACT.whatsapp}`)] : []), ...(CONTACT.instagram ? [contato('Instagram', `@${CONTACT.instagram}`, `https://www.instagram.com/${CONTACT.instagram}/`)] : []), ...(CONTACT.email ? [contato('E-mail', CONTACT.email, `mailto:${CONTACT.email}`)] : []));
@@ -121,7 +121,7 @@ $('pontos').append(...PLACES.map(([name, note, d]) => { const b = el('button', {
 let tipo = 'sat';
 const mapa = de => {
   press($('pontos'), 'p', de); press($('mapa-op'), 'm', de ? '' : tipo);
-  $('gmaps').src = de ? `https://www.google.com/maps?${new URLSearchParams({ saddr: `${de}, Manaus`, daddr: CONTACT.endereco + ', Manaus', hl: 'pt-BR', output: 'embed' })}`
+  $('gmaps').src = de ? `https://www.google.com/maps?${new URLSearchParams({ saddr: `${de}, Manaus`, daddr: 'Arena Mall, Av. Pedro Teixeira, Manaus', hl: 'pt-BR', output: 'embed' })}`
     : `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1100!2d${CONTACT.lng}!3d${CONTACT.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${encodeURIComponent(CONTACT.lugar)}!2sArena%20Mall!5e${tipo === 'sat' ? 1 : 0}!3m2!1spt-BR!2sbr`;
 };
 $('mapa-op').onclick = e => { const m = e.target.dataset.m; if (m) { tipo = m; mapa(''); } };
