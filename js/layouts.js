@@ -151,20 +151,16 @@ const fila = (o, n, per, dx, niveis = [3, 2, 1, 0]) => {
   for (let r = 0; r < R; r++) { const k = Math.ceil(falta / (R - r)); falta -= k; for (const z of centro(k, Math.min(7.9 / (per - 1), 0.95), MID)) { const i = niveis[r]; seat(o, arc(TIER_X[i], z) + dx, z, face(TIER_X[i], z)); } }
 };
 const mesaFrente = (o, x) => { for (const z of [4.4, 5.4, 6.4, 7.4]) seat(o, x, z, -Q); };
+// as quatro bancadas curvas são fixas: em todo formato da plenária o que muda é quem senta e onde
 const PLE = [
-  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação. O grupo menor fica nas bancadas da frente.', make(o, n) { o.desks = true; fila(o, n, 10, -0.55); } },
-  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Teatro', use: 'Palestra e apresentação de resultados.', max: TETO.plenaria, make(o, n) { fila(o, n, 14, -0.35); } },
-  { id: 'meialua', tags: ['treino', 'dinamica'], name: 'Meia-lua', use: 'Trabalho em grupos de três, de frente para o telão.', make(o, n) {
-    for (const i of [3, 2, 1, 0]) for (const z of centro(4, 2.2, MID)) {
-      const x = arc(TIER_X[i], z) - 0.12, t = [x, z]; o.round.push(t); seat(o, x - 0.68, z, Q, t); seat(o, x - 0.02, z - 0.68, 0.55, t); seat(o, x - 0.02, z + 0.68, Math.PI - 0.55, t);
-    }
+  { id: 'bancadas', tags: ['reuniao', 'treino'], photos: [['espaco-plenaria.jpg', 'Plenária, imagem do projeto']], name: 'Bancadas', use: 'Aula, conselho ampliado e votação. O grupo menor fica nas bancadas da frente.', make(o, n) { fila(o, n, 10, -0.55); } },
+  { id: 'teatro', tags: ['palestra', 'lancamento'], name: 'Plateia', use: 'Palestra e apresentação de resultados, com as cadeiras mais próximas nas bancadas.', max: TETO.plenaria, make(o, n) { fila(o, n, 13, -0.55); } },
+  { id: 'meialua', tags: ['treino', 'dinamica'], name: 'Grupos', use: 'Trabalho em grupos de três, com espaço entre eles na bancada.', make(o) {
+    for (const i of [3, 2, 1, 0]) for (const c of centro(3, 2.95, MID)) for (const d of [0, -0.74, 0.74]) { const z = c + d; seat(o, arc(TIER_X[i], z) - 0.55, z, face(TIER_X[i], z)); }
   } },
-  { id: 'debate', tags: ['palestra'], name: 'Painel', use: 'Debate e entrevista com quatro convidados à frente.', make(o, n) { mesaFrente(o, 6.6); if (n > 4) fila(o, n - 4, 14, -0.35, [2, 1, 0]); } },
-  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Encontro em pé depois da sessão.', make(o, n) {
-    const t = n === Infinity ? 14 : clamp(Math.ceil(n / 5), 4, 14), L = []; for (const i of [3, 2, 1, 0]) for (const z of i % 2 ? [6, 3, 9] : [4.6, 7.2, 2, 9.2]) L.push([arc(TIER_X[i], z) - 0.35, z]); o.high.push(...L.slice(0, t));
-  } },
-  { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia: bancadas para o público e quatro convidados à frente.', make(o, n) { o.desks = true; mesaFrente(o, 7.05); if (n > 4) fila(o, n - 4, 10, -0.55); } },
-];
+  { id: 'mesa', tags: ['reuniao', 'palestra'], name: 'Mesa diretora', use: 'Assembleia, painel ou debate: quatro convidados à frente, de cara para o público nas bancadas.', make(o, n) { mesaFrente(o, 7.05); if (n > 4) fila(o, n - 4, 10, -0.55); } },
+  { id: 'coquetel', tags: ['coquetel'], name: 'Coquetel', use: 'Encontro em pé depois da sessão, com as bancadas de apoio para pratos e copos.', make() {} },
+].map(l => ({ ...l, make(o, n) { o.desks = true; l.make(o, n); } }));
 
 // Recepção: balcão, bar e sofá são fixos. O resto da mobília muda, na quantidade que o público do evento pede.
 const porGente = (n, cada, min, max) => n === Infinity ? max : clamp(Math.ceil(n / cada), min, max), conta = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;

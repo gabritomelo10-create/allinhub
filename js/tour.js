@@ -165,7 +165,9 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
     if (free(me.x, me.z + dz, me.lv) && same(me.x, me.z + dz)) me.z += dz;
   }
   function tick(dt) {
-    let f = 0, s = 0; const k = c => keys.has(c); f += (k('KeyW') || k('ArrowUp')) - (k('KeyS') || k('ArrowDown')); s += (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')); f -= stick.y; s += stick.x;
+    let f = 0, s = 0; const k = c => keys.has(c); f += (k('KeyW') || k('ArrowUp')) - (k('KeyS') || k('ArrowDown')); s += (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft')); f -= stick.y;
+    // no controle do celular, os lados viram a câmera; ao andar, o olhar volta sozinho para a altura da sala
+    if ((stick.x || stick.y) && LIVRES.includes(room)) { settle = null; const x = Math.abs(stick.x) < 0.18 ? 0 : stick.x; yaw -= x * 1.4 * dt; pitch += ((PLACES[room]?.pitch ?? -0.2) - pitch) * (1 - Math.exp(-dt * 3)); if (Math.abs(stick.y) < 0.18) f = 0; }
     let moving = 0; if ((f || s) && !LIVRES.includes(room)) { f = s = 0; if (!walk) onBlocked(); }
     if (Math.abs(f) + Math.abs(s) > 0.05) {
       walk = null; const n = Math.max(1, Math.hypot(f, s)), v = (k('ShiftLeft') ? 4.6 : 2.7) * dt; f *= v / n; s *= v / n; const n2 = Math.ceil(Math.hypot(f, s) / 0.08);
@@ -231,7 +233,7 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
   const luz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x67c465, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false })); luz.rotation.x = -Math.PI / 2; luz.renderOrder = 20; luz.visible = false; scene.add(luz);
   const dot = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.22, 40), new THREE.MeshBasicMaterial({ color: 0x67c465, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); dot.rotation.x = -Math.PI / 2; dot.renderOrder = 9; scene.add(dot);
   canvasEl.addEventListener('pointerdown', e => { if (mode !== 'dentro') return; drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, t: performance.now() }; canvasEl.setPointerCapture(e.pointerId); });
-  canvasEl.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = (e.pointerType === 'touch' ? 0.0052 : 0.0036); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; settle = null; if (walk) { walk.look = false; } } if (view === 'cima') { orbit = orbitTo = orbitTo - (e.clientX - drag.x) * k; if (drag.moved) nomear(); drag.x = e.clientX; drag.y = e.clientY; return; } yaw += (e.clientX - drag.x) * k; pitch = clamp(pitch + (e.clientY - drag.y) * k * 0.8, -1.1, 1.1); drag.x = e.clientX; drag.y = e.clientY; });
+  canvasEl.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = (e.pointerType === 'touch' ? 0.0052 : 0.0036); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; settle = null; if (walk) { walk.look = false; } } if (view === 'cima') { orbit = orbitTo = orbitTo - (e.clientX - drag.x) * k; if (drag.moved) nomear(); drag.x = e.clientX; drag.y = e.clientY; return; } const toque = e.pointerType === 'touch'; yaw += (e.clientX - drag.x) * k; pitch = clamp(pitch + (e.clientY - drag.y) * k * (toque ? 0.45 : 0.8), toque ? -0.6 : -1.1, toque ? 0.12 : 0.6); drag.x = e.clientX; drag.y = e.clientY; });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.moved && e.type === 'pointerup') tap(e); }; canvasEl.addEventListener('pointerup', drop); canvasEl.addEventListener('pointercancel', drop);
   const mirar = e => { const r = canvasEl.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam); };
   // vista de cima: o ambiente sob o ponteiro acende e mostra o nome
@@ -271,15 +273,15 @@ export async function createTour(canvasEl, { onRoom, onReady, onBlocked, onView,
 
   /* ---------- quadro ---------- */
   function size() { const r = el.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); renderer.setSize(w, h, false); cam.aspect = w / h; quarter = null; lens(); need = true; }
-  const inside = () => { const b = cam.aspect > 1 ? 68 : 80; return zoom < 0 ? b - zoom * (cam.aspect > 1 ? 26 : 22) : b - zoom * 30; };
+  const inside = () => { const b = cam.aspect > 1 ? 68 : 88; return zoom < 0 ? b - zoom * (cam.aspect > 1 ? 26 : 14) : b - zoom * 30; };
   // zoom de -1 (afasta e sobe um pouco a câmera) a 1 (aproxima)
   let zoom = 0, zoomTo = 0; const zoomBy = d => { zoomTo = clamp(zoomTo + d, -1, 1); };
   function zoomTick(dt) { if (Math.abs(zoomTo - zoom) < 0.002) return; zoom += (zoomTo - zoom) * (reduced ? 1 : 1 - Math.exp(-dt * 9)); lens(); }
   canvasEl.addEventListener('wheel', e => { if (mode !== 'dentro') return; e.preventDefault(); zoomBy(-clamp(e.deltaY, -120, 120) * 0.0022); }, { passive: false });
   const dedos = new Map(); let pinca = 0; // dois dedos no celular
   canvasEl.addEventListener('pointerdown', e => { dedos.set(e.pointerId, e); if (dedos.size === 2) { drag = null; const [a, b] = [...dedos.values()]; pinca = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
-  canvasEl.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); if (dedos.size !== 2) return; const [a, b] = [...dedos.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); zoomBy((d - pinca) / 180); pinca = d; });
-  for (const t of ['pointerup', 'pointercancel']) canvasEl.addEventListener(t, e => dedos.delete(e.pointerId));
+  canvasEl.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); if (dedos.size !== 2) return; const [a, b] = [...dedos.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); zoomBy((d - pinca) / 180); if (view !== 'cima') zoomTo = Math.max(zoomTo, Math.min(0, PLACES[room]?.zoom || 0)); pinca = d; });
+  for (const t of ['pointerup', 'pointercancel']) canvasEl.addEventListener(t, e => { dedos.delete(e.pointerId); const [r] = dedos.values(); if (r && mode === 'dentro') drag = { x: r.clientX, y: r.clientY, sx: r.clientX, sy: r.clientY, id: r.pointerId, t: 0, moved: true }; }); // soltou um dedo da pinça: o outro continua olhando
   // desloca o centro da imagem para o espaço que sobra ao lado das fotos
   const desvio = [0, 0];
   function centrar(dt) {
